@@ -45,7 +45,7 @@ def find_operation(facade, request):
     task = request.get('target_id') or request['session_id']
     digest = facade.domain.store.revision_digest(task, request['expected_revision'])
     raw = {key:request[key] for key in ('project_id','action','idempotency_key')}
-    raw.update(session_id=task,target_id=task,expected_revision=digest,arguments={key:value for key,value in request.get('arguments',{}).items() if key!='expected_native_generation'})
+    raw.update(session_id=task,target_id=task,expected_revision=digest,arguments={key:value for key,value in request.get('arguments',{}).items() if key not in ('expected_native_generation','expected_input_epoch')})
     result = facade.domain.store.existing(raw)
     return facade.result(result,task) if result else None
 

@@ -20,6 +20,8 @@ class Runtime:
         command = await self.direct(text,conversation,selection)
         if command:
             yield {'type':'answer','text':command['message'],'operation':command.get('operation')}
+            if command.get('sources'): yield {'type':'sources','sources':command['sources']}
+            if command.get('performance'): yield {'type':'performance',**command['performance']}
             return
         load,message = await self.availability(selection)
         if message:
@@ -72,7 +74,10 @@ class Runtime:
         from fastapi import HTTPException
         try:
             command = await execute(self,text,selection)
-        except (ValueError,PermissionError,KeyError,HTTPException,httpx.HTTPError) as error:
+            if not command:
+                from .quick_answers import execute as readback
+                command = await readback(self,text,selection)
+        except (ValueError,PermissionError,KeyError,OSError,HTTPException,httpx.HTTPError) as error:
             command = {'message':str(error.detail) if isinstance(error,HTTPException) else str(error)}
         if command:
             self.store.history(conversation,'user',text)
@@ -116,8 +121,9 @@ class Runtime:
             async with asyncio.timeout(900 if role=='coordinator' else 600):
                 async for event in self.queued(scope['events']):
                     yield event
-                await process.wait()
-            if process.returncode:
+                if scope.get('delegated_complete'): await self.terminate(process)
+                else: await process.wait()
+            if process.returncode and not scope.get('delegated_complete'):
                 raise OSError('OpenCode returned '+str(process.returncode))
         finally:
             collector.cancel()
@@ -128,8 +134,8 @@ class Runtime:
         finished = False
         while not finished:
             event = await queue.get()
-            finished = event is None
-            if event is not None:
+            finished = event is None or event.get('type')=='specialist_complete'
+            if not finished:
                 if event['type']=='runtime_error':
                     raise OSError(event['message'])
                 yield event
@@ -181,6 +187,10 @@ class Runtime:
             self.store.audit('agent_delegation', result)
             if failure and parent_queue:
                 await parent_queue.put({'type':'runtime_error','message':'Specialist investigation is incomplete: '+failure+'. A tool or resource failure does not establish an episode rejection cause'})
+            if not failure and parent_queue:
+                parent['delegated_complete'] = True
+                await parent_queue.put({'type':'answer','text':''.join(event['text'] for event in events if event['type']=='answer')})
+                await parent_queue.put({'type':'specialist_complete'})
             return {'investigation_complete':failure is None,'failure':failure,'role': role, 'child_request': child,
                     'answer': ''.join(event['text'] for event in events if event['type']=='answer')[:1600],
                     'source_refs':self.source_refs(sources), 'source_count': len(sources)}

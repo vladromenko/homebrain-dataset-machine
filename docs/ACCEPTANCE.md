@@ -24,4 +24,6 @@ Private runtime receipts contain exact native IDs and workstation paths and are 
 
 Computer-use browser surfaces were unavailable in this session (`iab` unavailable; inventory empty). API checks and successful frontend compilation are not described as browser interaction or screenshots.
 
-Final source verification: 51 application tests and 24 targeted Studio lease, scoped Finish, camera recovery and teleoperation tests passed. Explorer’s 23 adapter/readiness/fake-writer tests passed against its deployed patch. These are software regressions, not attended physical demonstrations. The frontend production build and owned-source size/control-flow checks passed.
+Final source verification: 57 application tests and 24 targeted Studio lease, scoped Finish, camera recovery and teleoperation tests passed. Explorer’s 23 adapter/readiness/fake-writer tests passed against its deployed patch. These are software regressions, not attended physical demonstrations. The frontend production build and owned-source size/control-flow checks passed.
+
+28 November operator correction: Robots now opens with one explicit Start control, a large primary camera and press-and-hold mobile direction controls. Start performs native preparation, then enable; original STOP generation and browser input identity are checked. Fake-transport rendering checks cover cancellation, STOP during preparation and replacement ownership. Browser visual confirmation remains operator-attended.

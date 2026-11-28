@@ -1,0 +1,26 @@
+import { useEffect, useRef, useState } from 'react';
+import { startControl } from './startControl';
+
+export function useStartControl(robot: string, session: any, retain: any, control: any) {
+  const request = useRef<AbortController | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [phase, setPhase] = useState('');
+  const [error, setError] = useState('');
+  const stop = () => {request.current?.abort(); control.clear();};
+  useEffect(() => {
+    const cancel = () => {if (request.current) stop();};
+    const hidden = () => {if (document.hidden) cancel();};
+    const input = () => {if (document.activeElement?.matches('input,textarea,[contenteditable=true]') || document.querySelector('[role=dialog]')) cancel();};
+    window.addEventListener('blur', cancel); document.addEventListener('visibilitychange', hidden); document.addEventListener('focusin', input);
+    return () => {cancel(); window.removeEventListener('blur', cancel); document.removeEventListener('visibilitychange', hidden); document.removeEventListener('focusin', input);};
+  }, [robot]);
+  async function begin() {
+    if (request.current) return;
+    const pending = new AbortController(); request.current = pending;
+    setBusy(true); setError(''); setPhase('Checking devices…'); control.clearInputs();
+    try {await startControl(robot, session, {retain, phase: setPhase, ready: control.ready}, pending.signal);}
+    catch (failure) {setError(pending.signal.aborted ? 'Control cancelled. Press Start control when this view is focused.' : String(failure));}
+    finally {request.current = null; setBusy(false);}
+  }
+  return {busy, phase, error, begin, stop};
+}

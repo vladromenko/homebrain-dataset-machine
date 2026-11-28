@@ -38,3 +38,9 @@ The attended comparison must use the native recorder's actual profile and integr
 ## References
 
 [Qwen model card](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507), [pinned quantization repository](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF), [OpenCode agents](https://opencode.ai/docs/agents/), [OpenCode MCP](https://opencode.ai/docs/mcp-servers/). Exact installed package manifests take precedence over examples for a different OpenCode generation.
+
+## 28 November latency work
+
+Exact native-state questions now read live status/receipts directly instead of using model inference. Actual local readbacks took 0.184 s for next-step guidance, 0.232 s for a retained-quarantine receipt and 0.097 s for unavailable Tank front video. These are structured factual responses, not model generation benchmarks. General investigation still uses the permissioned OpenCode runtime. A completed specialist answer is returned directly rather than making a second coordinator model pass over it; its native sources and tool trace remain attached.
+
+The optional CUDA build is capped at 1.1 GiB, uses low CPU/I/O priority and yields on native control/recording or memory pressure. It did yield during an operator Tank session, with at least 8.81 GiB still available. This is resource protection evidence, not qualification of recording under an AI load. No GPU profile is adopted merely because a build starts.

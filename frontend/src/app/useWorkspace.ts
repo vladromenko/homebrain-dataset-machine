@@ -77,7 +77,7 @@ export function useAction(session: Session | null, setSession: (value: Session |
         target_id: current.task_id, expected_revision: current.revision,
         idempotency_key: crypto.randomUUID(), arguments: { ...args,
           ...(['enable_control', 'start_recording'].includes(action)
-            ? { expected_native_generation: current.readiness.native_stop_generation } : {}),
+            ? { expected_native_generation: current.readiness.native_stop_generation, expected_input_epoch: current.readiness.input_epoch } : {}),
         },
       });
       if (['rejected', 'unknown'].includes(result.status)) setError(result.message);

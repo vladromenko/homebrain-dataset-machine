@@ -11,10 +11,11 @@ import { Advisories } from '@/features/Advisories';
 import { Records } from '@/features/Records';
 import { Projects, SettingsView, Navigation } from './Navigation';
 import { useAction, useOverview, useSession, useTasks, useTaskCard } from './useWorkspace';
+import { useOperatorPage } from './useOperatorPage';
 
 export function App() {
-  const [page, setPage] = useState('Projects');
-  const [chat, setChat] = useState(true);
+  const [page, setPage] = useOperatorPage();
+  const [chat, setChat] = useState(page !== 'Robots');
   const [project, setProject] = useState('demonstrations');
   const [group, setGroup] = useState('');
   const [robotControlSession, setRobotControlSession] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function App() {
   return <div className={`app-shell ${chat ? 'with-chat' : ''}`}>
     <Navigation page={page} connected={!!data.overview} onPage={(value: string) => {
       control.clearInputs(); if (!['Projects', 'Robots'].includes(value)) control.clear();
-      setRobotControlSession(value === 'Robots' ? session?.session_id || null : null); setPage(value);
+      setRobotControlSession(value === 'Robots' ? session?.session_id || null : null); if (value === 'Robots') setChat(false); setPage(value);
     }}/>
     <div className="app-body">
       <Header page={page} session={session} control={control} toggleChat={() => setChat(!chat)} setError={data.setError}/>

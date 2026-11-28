@@ -30,6 +30,7 @@ async def execute(runtime, text, selection):
         arguments = {'explicit_user_start':True} if action=='start_recording' else {}
         if action in ('enable_control','start_recording'):
             arguments['expected_native_generation'] = session['readiness']['native_stop_generation']
+            arguments['expected_input_epoch'] = session['readiness'].get('input_epoch')
         key = hashlib.sha256(json.dumps([session['session_id'],session['revision'],action]).encode()).hexdigest()
         request = ActionRequest(action=action,project_id=session['project_id'],session_id=session['session_id'],
             target_id=session['task_id'],expected_revision=session['revision'],idempotency_key='utterance-'+key,

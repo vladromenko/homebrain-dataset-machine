@@ -33,7 +33,7 @@ def test_timeout_and_repeated_start_do_not_repeat_effect(tmp_path):
     async def unknown(*args):
         calls.append('start')
         raise OSError('Native response lost after acceptance')
-    lab.controls = SimpleNamespace(require=lambda scope: {})
+    lab.controls = SimpleNamespace(require=lambda scope: {},connections={})
     lab.studio = SimpleNamespace(start=unknown)
     async def observed(*args):
         return {'hardware_stop_generation':7}
@@ -229,3 +229,34 @@ def test_replaced_studio_owner_is_not_attached_as_our_partial_receipt():
     assert session['state']=='incomplete'
     assert session['receipts'][0]['native_recording']=={'state':'ownership_changed','session_id':'our-session'}
     assert 'episode_id' not in session['native_ids']
+
+
+def test_cancelled_control_focus_cannot_be_refreshed_by_a_later_heartbeat(tmp_path):
+    from homebrain.lab.transitions import enable
+    calls=[]
+    async def effect(*args):
+        calls.append('native enable')
+    lab=Lab({'runtime':str(tmp_path)})
+    session=selected(lab)
+    lab.controls=SimpleNamespace(require=lambda scope:{'input_epoch':'after-cancel'})
+    lab.studio=SimpleNamespace(enable=effect)
+    with pytest.raises(PermissionError,match='focus changed'):
+        asyncio.run(enable(lab,session,{'expected_input_epoch':'before-cancel'}))
+    assert calls==[]
+
+
+def test_key_release_after_focus_loss_does_not_renew_control_lease():
+    from homebrain.native_adapters.control import Controls
+    from fastapi import WebSocketDisconnect
+    from unittest.mock import AsyncMock,Mock
+    controls=Controls(None)
+    controls.input=AsyncMock();controls.release=AsyncMock()
+    controls.leases=SimpleNamespace(heartbeat=Mock())
+    packets=[{'kind':'heartbeat'},{'kind':'clear'},{'kind':'key','pressed':False},WebSocketDisconnect()]
+    socket=SimpleNamespace(receive_json=AsyncMock(side_effect=packets),send_json=AsyncMock())
+    entry={'last_packet':0,'input_epoch':'old-focus'}
+    with pytest.raises(WebSocketDisconnect):
+        asyncio.run(controls.browser(socket,{'session_id':'our-session','robot_id':'tank'},entry))
+    controls.leases.heartbeat.assert_called_once_with('our-session')
+    assert entry['last_packet']==0 and entry['input_epoch']!='old-focus'
+    assert socket.send_json.call_args.args[0]['focused'] is False

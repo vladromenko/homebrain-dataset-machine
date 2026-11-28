@@ -3,8 +3,8 @@ import { api, lab, type Session } from '@/lib/api';
 const tasks: Record<string, string> = {so101: 'so101-placement', tank: 'tank-docking', rosmaster: 'rosmaster-docking'};
 
 export function blocksNewControl(session: Session | null) {
-  return !!session && (['enabled', 'starting', 'recording', 'saving', 'checking'].includes(session.state)
-    || session.recording.active || !!session.pending_work.length);
+  return !!(session && (['enabled', 'starting', 'recording', 'saving', 'checking'].includes(session.state)
+    || session.recording.active || session.pending_work.length));
 }
 
 export async function prepareControl(robot: string, retain: (session: Session) => void) {

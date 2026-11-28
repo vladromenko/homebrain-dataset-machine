@@ -164,6 +164,8 @@ class Lab:
         if session['revision'] != request.expected_revision:
             raise ValueError('Project revision changed; refresh before acting')
         entry = self.controls.require(session)
+        from .fencing import input_epoch
+        input_epoch(request.arguments,entry)
         if request.action in ('enable_control', 'start_recording'):
             entry['owned'] = True
         if request.action == 'enable_control':

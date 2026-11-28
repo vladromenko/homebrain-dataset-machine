@@ -1,6 +1,6 @@
 """One explicit native transition for each common action."""
 from . import catalog
-from .fencing import expected
+from .fencing import expected, input_epoch
 
 
 def state(session, name, instruction, actions):
@@ -31,6 +31,7 @@ async def prepare(lab, session, arguments):
 
 async def enable(lab, session, arguments):
     entry = lab.controls.require(session)
+    input_epoch(arguments,entry)
     entry["owned"] = True
     if session["robot_id"] == "so101":
         observed = await lab.native.request('studio', '/api/lab/status')
@@ -69,7 +70,7 @@ async def start(lab, session, arguments):
     geometry = lab.journal.profile('camera_geometry') or {}
     if geometry.get('requires_recheck') and geometry.get('generic_reviewed_revision') != geometry.get('revision'):
         raise ValueError('The overview references changed or were interrupted. Review the workspace before recording a new attempt.')
-    lab.controls.require(session)
+    input_epoch(arguments,lab.controls.require(session))
     if session["robot_id"] == "so101":
         receipt = await lab.studio.start(session, lambda status: lab.controls.record_permit(session, status, session['native_ids']['dataset_id'], arguments))
     elif session["robot_id"] == "tank":

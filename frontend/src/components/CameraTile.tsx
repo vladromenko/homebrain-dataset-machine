@@ -5,8 +5,8 @@ import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { api, lab } from '@/lib/api';
 
-export function CameraTile({robot, role, recordingState}: {robot: string; role: string; recordingState: string}) {
-  const frame = useNativeFrame(robot, role);
+export function CameraTile({robot, role, recordingState, refreshMs = 1000}: {robot: string; role: string; recordingState: string; refreshMs?: number}) {
+  const frame = useNativeFrame(robot, role, refreshMs);
   const [focused, setFocused] = useState(false);
   const label = role === 'top' ? 'Workspace · top' : role === 'wrist' ? 'Gripper · wrist' : 'Robot · front';
   return <section className="camera-tile">
@@ -26,7 +26,7 @@ export function CameraTile({robot, role, recordingState}: {robot: string; role: 
   </section>;
 }
 
-function useNativeFrame(robot: string, role: string) {
+function useNativeFrame(robot: string, role: string, refreshMs: number) {
   const [source, setSource] = useState('');
   const [age, setAge] = useState<number | null>(null);
   const [failed, setFailed] = useState(true);
@@ -49,9 +49,9 @@ function useNativeFrame(robot: string, role: string) {
       } catch { if (active) setFailed(true); }
       finally { pending = false; }
     };
-    refresh(); const timer = setInterval(refresh, 1000);
+    refresh(); const timer = setInterval(refresh, Math.max(200, refreshMs));
     return () => {active = false; clearInterval(timer); if (current.current) URL.revokeObjectURL(current.current);};
-  }, [robot, role]);
+  }, [robot, role, refreshMs]);
   return {source, age, failed};
 }
 

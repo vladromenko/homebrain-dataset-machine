@@ -10,15 +10,17 @@ import { api, lab } from '@/lib/api';
 
 export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView}: any) {
   const [robot, setRobot] = useState(session?.robot_id || 'so101');
+  useEffect(() => {if (session) setRobot(session.robot_id);}, [session?.session_id]);
   const capability = overview?.robots.find((row: any) => row.robot_id === robot);
-  return <div className="projects"><div className="eyebrow">NATIVE CAPABILITIES</div><h1>Robots & their workspace</h1>
+  return <div className="projects"><div className="eyebrow">ROBOT WORKSPACE</div><h1>Choose your robot</h1>
     <div className="robot-tabs">{['so101', 'tank', 'rosmaster'].map(id =>
       <Button key={id} variant={robot === id ? 'default' : 'outline'} onClick={() => setRobot(id)}>{id.toUpperCase()}</Button>)}</div>
     <Tabs defaultValue="control"><TabsList>
       <TabsTrigger value="control">Control</TabsTrigger><TabsTrigger value="sensors">Sensors & models</TabsTrigger>
       <TabsTrigger value="simulation">Simulation</TabsTrigger></TabsList>
       <TabsContent value="control"><RobotControl key={robot} robot={robot} session={session} retain={retain}
-        task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}/><Capability robot={robot} capability={capability}/></TabsContent>
+        task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}/>
+        <details><summary>Robot capabilities & native recovery</summary><Capability robot={robot} capability={capability}/></details></TabsContent>
       <TabsContent value="sensors"><Sensors robot={robot} capability={capability}/></TabsContent>
       <TabsContent value="simulation"><Simulation key={robot} robot={robot}/></TabsContent>
     </Tabs>

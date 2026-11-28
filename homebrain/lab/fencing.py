@@ -15,6 +15,8 @@ async def decorate(lab, session):
         return session
     key = 'hardware_stop_generation' if robot == 'so101' else 'generation'
     session['readiness']['native_stop_generation'] = observed[key]
+    entry = lab.controls.connections.get(session['session_id']) if lab.controls else None
+    session['readiness']['input_epoch'] = entry.get('input_epoch') if entry else None
     return session
 
 
@@ -28,5 +30,10 @@ def expected(arguments, observed):
 def project_request(request):
     payload = request.model_dump() if hasattr(request, 'model_dump') else dict(request)
     payload['arguments'] = {key:value for key,value in payload.get('arguments', {}).items()
-                            if key != 'expected_native_generation'}
+                            if key not in ('expected_native_generation','expected_input_epoch')}
     return payload
+
+
+def input_epoch(arguments, entry):
+    if 'expected_input_epoch' in arguments and arguments['expected_input_epoch'] != entry.get('input_epoch'):
+        raise PermissionError('Control focus changed. Press Start control again explicitly.')

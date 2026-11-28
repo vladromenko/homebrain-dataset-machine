@@ -1,0 +1,33 @@
+"""Fast readbacks remain scoped evidence and never become hardware commands."""
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from homebrain.agent_runtime.quick_answers import execute, intent, saved
+from homebrain.agent_runtime.runtime import Runtime
+
+
+def test_questions_never_capture_an_action_or_an_unrelated_inquiry():
+    assert intent('What should I do next?')==('next',None)
+    assert intent('What can Tank see right now?')==('view','tank')
+    assert intent('Start recording')==(None,None)
+    assert intent('Why was this episode rejected? Inspect validation code.')==(None,None)
+
+
+def test_retained_quarantine_does_not_become_an_accepted_episode():
+    result=saved(None,{'selected_receipts':[{'storage':'quarantine','receipt':{
+        'status':'superseded','reason':'operator_rejected_first_episode','frames':539}}]})
+    assert 'quarantine' in result and 'superseded' in result and '539' in result
+    assert 'does not establish technical validation or scientific admission' in result
+
+
+def test_status_question_bypasses_model_and_writes_shared_history():
+    history=[]
+    store=SimpleNamespace(history=lambda *args:history.append(args),audit=lambda *args:None)
+    runtime=Runtime({},store,None,'token')
+    runtime.run=AsyncMock(side_effect=AssertionError('No model needed'))
+    async def collect():
+        return [event async for event in runtime.answer('What next?','operator',None)]
+    events=asyncio.run(collect())
+    assert 'Robots' in events[0]['text']
+    assert events[1]['type']=='sources' and events[2]['route']=='native_readback'
+    assert len(history)==2 and not runtime.queue.locked()

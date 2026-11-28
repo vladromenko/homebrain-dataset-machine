@@ -1163,3 +1163,139 @@ th,td {
   color:#92a196;
   overflow-wrap:anywhere;
 }
+
+.operator-workspace {
+  margin: 18px 0 26px;
+}
+.operator-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+.operator-bar h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+.operator-bar > button {
+  min-width: 210px;
+  min-height: 56px;
+  font-size: 18px;
+}
+.operator-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 22px;
+  align-items: start;
+}
+.operator-camera {
+  min-width: 0;
+}
+.operator-camera .camera-image {
+  aspect-ratio: auto;
+  height: min(62vh, 640px);
+  min-height: 320px;
+}
+.operator-camera .camera-head {
+  height: 44px;
+  font-size: 14px;
+}
+.operator-camera .camera-head [data-slot=badge] {
+  font-size: 10px;
+}
+.operator-camera .camera-head button {
+  height: 32px;
+  width: 32px;
+}
+.operator-camera-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.operator-panel {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: white;
+}
+.operator-panel h3 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+.operator-panel p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.direction-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 22px 0;
+}
+.direction-pad > button:first-child {
+  grid-column: 2;
+}
+.direction-pad > button:nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+}
+.direction-pad > button:nth-child(3) {
+  grid-column: 2;
+  grid-row: 2;
+}
+.direction-pad > button:nth-child(4) {
+  grid-column: 3;
+  grid-row: 2;
+}
+.hold-direction {
+  min-height: 78px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  touch-action: none;
+  user-select: none;
+  font-size: 11px;
+}
+.rotation-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.leader-instruction {
+  padding: 16px;
+  background: #eef5ee;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+.operator-recording {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 20px;
+}
+.operator-recording > summary {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.operator-recording .action-bar {
+  position: static;
+  flex-wrap: wrap;
+}
+@media (max-width: 1000px) {
+  .operator-grid {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 14px;
+  }
+}
+@media (max-width: 700px) {
+  .operator-grid {
+    grid-template-columns: 1fr;
+  }
+  .operator-bar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+}

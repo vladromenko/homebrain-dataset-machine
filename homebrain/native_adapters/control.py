@@ -27,7 +27,8 @@ class Controls:
             await socket.close(code=4409, reason="Another browser owns this control connection")
             return
         await socket.accept()
-        entry = {"last_packet": 0, "native": None, "state": {}, "owner": None, "owned": False, 'robot_id': session['robot_id']}
+        entry = {"last_packet": 0, "native": None, "state": {}, "owner": None, "owned": False,
+                 'robot_id': session['robot_id'],'input_epoch':uuid.uuid4().hex}
         self.connections[identifier] = entry
         try:
             if session["robot_id"] != "so101":
@@ -70,15 +71,18 @@ class Controls:
         while True:
             packet = await asyncio.wait_for(socket.receive_json(), timeout=1)
             if packet.get("kind") == "clear":
+                entry['last_packet'] = 0
+                entry['input_epoch'] = uuid.uuid4().hex
                 await self.release(session, entry)
             elif packet.get("kind") in ("heartbeat", "key", "input", "native_action", "clear_inputs"):
-                entry["last_packet"] = time.monotonic()
-                self.leases.heartbeat(session["session_id"])
+                if packet['kind']=='heartbeat':
+                    entry["last_packet"] = time.monotonic()
+                    self.leases.heartbeat(session["session_id"])
                 await self.input(session, entry, packet)
             else:
                 raise ValueError("Unsupported direct control packet")
-            if session["robot_id"] == "so101":
-                await socket.send_json({"kind": "browser_lease", "focused": True})
+            await socket.send_json({'kind':'browser_lease','focused':time.monotonic()-entry['last_packet']<.7,
+                                    'input_epoch':entry['input_epoch']})
 
     async def input(self, session, entry, packet):
         downstream = entry["native"]

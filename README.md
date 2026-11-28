@@ -8,7 +8,9 @@ Homebrain Lab is one local operator workspace over the existing SO101 Studio and
 
 ## Direct control
 
-Open **Robots → choose the robot → Control → Prepare … control → Enable control**. The primary action is visible on the Control page. Preparation uses the existing native station profile and does not enable motors or start recording. **Disable control** releases the owned native controller; STOP remains independent. An active attempt must be resumed rather than replaced.
+Open **Robots → choose the robot → Control → Start control**. This explicit click checks the saved station profile and starts the existing native controller. A large live camera stays beside the controls; the assistant collapses to give it room. SO101 follows the physical leader arm. Tank and ROSMASTER also provide press-and-hold direction buttons, keyboard and gamepad input. Release a direction to stop that input; **Stop control** releases the owned controller. Dataset recording is optional and separate.
+
+Starting is cancelled on focus loss, tab hiding, target change or STOP. The STOP generation captured before preparation and the current input identity must still match before native enable. An active attempt is resumed rather than replaced.
 
 ## First recording
 

@@ -28,3 +28,22 @@ def test_optional_visual_inference_yields_to_native_ros_manual_control(monkeypat
     result=asyncio.run(vision.inspect(runtime,{'robot_id':'rosmaster','role':'front','question':'Describe'}))
     assert 'deferred' in result['interpretation']
     perception.describe.assert_not_called()
+
+
+def test_completed_specialist_is_returned_without_a_second_coordinator_generation():
+    import asyncio
+    from types import SimpleNamespace
+    from homebrain.agent_runtime.runtime import Runtime
+    runtime=Runtime({},SimpleNamespace(audit=lambda *args:None),None,'token')
+    async def exercise():
+        runtime.requests['parent']={'role':'coordinator','delegations':0,'selection':None,'sources':[],
+                                    'events':asyncio.Queue(),'text':'Investigate'}
+        async def child(*args):
+            return [{'type':'answer','text':'The native receipt gives an operator reason.'}],None
+        runtime.child_inquiry=child
+        result=await runtime.delegate('parent','dataset','Read actual evidence')
+        events=[event async for event in runtime.queued(runtime.requests['parent']['events'])]
+        return result,events
+    result,events=asyncio.run(exercise())
+    assert result['investigation_complete'] and runtime.requests['parent']['delegated_complete']
+    assert [event['text'] for event in events if event['type']=='answer']==['The native receipt gives an operator reason.']
