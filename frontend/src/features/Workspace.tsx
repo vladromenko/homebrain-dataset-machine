@@ -37,7 +37,7 @@ export function Workspace({ session, task, control, busy, onAction }: any) {
       <Button variant="outline" disabled={busy || !control.connected || !!session.recording.active || !!session.pending_work.length}
         onClick={() => onAction('enable_control', {})}>Enable native control</Button>
       <ProjectAction session={session} busy={busy} onAction={onAction}/>
-    </> : <Actions key={session.session_id} session={session} busy={busy} onAction={onAction}/>}
+    </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected}/>}
   </div>;
 }
 
@@ -62,7 +62,7 @@ function ControlCard({session, control}: any) {
   </Card>;
 }
 
-function Actions({session, busy, onAction}: any) {
+export function SessionActions({session, busy, onAction, enableReady = true, prepareLabel = 'Prepare session'}: any) {
   const [outcome, setOutcome] = useState('unknown');
   const [assisted, setAssisted] = useState(false);
   const primary = session.permitted_actions.find((action: string) => action !== 'retry_validation') || session.permitted_actions[0];
@@ -76,8 +76,8 @@ function Actions({session, busy, onAction}: any) {
         <option value="unknown">Unknown outcome</option><option value="success">Observed success</option><option value="failure">Observed failure</option>
       </select><label><input type="checkbox" checked={assisted} onChange={event => setAssisted(event.target.checked)}/> Assisted</label>
     </div>}
-    {primary ? <Button size="lg" disabled={busy} onClick={() => onAction(primary, arguments_)}>
-      {busy ? <LoaderCircle className="spin" size={16}/> : <ArrowRight size={16}/>} {labels[primary] || primary.replaceAll('_', ' ')}
+    {primary ? <Button size="lg" disabled={busy || (primary === 'enable_control' && !enableReady)} onClick={() => onAction(primary, arguments_)}>
+      {busy ? <LoaderCircle className="spin" size={16}/> : <ArrowRight size={16}/>} {primary === 'prepare_session' ? prepareLabel : labels[primary] || primary.replaceAll('_', ' ')}
     </Button> : <span className="pending"><LoaderCircle className="spin" size={17}/> Waiting for native readback</span>}
   </div>;
 }
@@ -108,7 +108,7 @@ function Diagnostics({ session }: {session: Session}) {
   </Dialog>;
 }
 
-function ViewpointReview({session, onAction, busy}: any) {
+export function ViewpointReview({session, onAction, busy}: any) {
   const [checked, setChecked] = useState(false);
   const geometry = session.project_state.overview_geometry || {};
   if (!geometry.requires_recheck || geometry.generic_reviewed_revision === geometry.revision) return null;

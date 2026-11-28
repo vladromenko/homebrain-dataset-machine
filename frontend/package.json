@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "check:control": "node scripts/check-control.mjs"
   },
   "dependencies": {
     "@assistant-ui/react": "0.15.38",

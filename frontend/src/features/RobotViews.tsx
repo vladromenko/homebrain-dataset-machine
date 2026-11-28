@@ -5,10 +5,11 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ControllerReadings } from './ControllerReadings';
 import { Simulation } from './Simulation';
+import { RobotControl } from './RobotControl';
 import { api, lab } from '@/lib/api';
 
-export function RobotViews({overview}: any) {
-  const [robot, setRobot] = useState('so101');
+export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView}: any) {
+  const [robot, setRobot] = useState(session?.robot_id || 'so101');
   const capability = overview?.robots.find((row: any) => row.robot_id === robot);
   return <div className="projects"><div className="eyebrow">NATIVE CAPABILITIES</div><h1>Robots & their workspace</h1>
     <div className="robot-tabs">{['so101', 'tank', 'rosmaster'].map(id =>
@@ -16,7 +17,8 @@ export function RobotViews({overview}: any) {
     <Tabs defaultValue="control"><TabsList>
       <TabsTrigger value="control">Control</TabsTrigger><TabsTrigger value="sensors">Sensors & models</TabsTrigger>
       <TabsTrigger value="simulation">Simulation</TabsTrigger></TabsList>
-      <TabsContent value="control"><Capability robot={robot} capability={capability}/></TabsContent>
+      <TabsContent value="control"><RobotControl key={robot} robot={robot} session={session} retain={retain}
+        task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}/><Capability robot={robot} capability={capability}/></TabsContent>
       <TabsContent value="sensors"><Sensors robot={robot} capability={capability}/></TabsContent>
       <TabsContent value="simulation"><Simulation key={robot} robot={robot}/></TabsContent>
     </Tabs>
@@ -25,7 +27,7 @@ export function RobotViews({overview}: any) {
 
 function Capability({robot, capability}: any) {
   return <Card className="settings-card"><Badge variant="outline">PHYSICAL · {capability?.native_owner}</Badge>
-    <h2>{robot.toUpperCase()}</h2><p>Choose a recording task in Projects to prepare and explicitly enable this robot.</p>
+    <h2>{robot.toUpperCase()} capabilities</h2>
     <p>Inputs: {capability?.inputs.join(' · ')}</p><p>Recorder: {capability?.recorders.join(' · ')}</p>
     <p className="muted">Unsupported: {capability?.unsupported.join(' · ')}</p>
     <details><summary>Advanced native recovery consoles</summary>

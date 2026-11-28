@@ -17,13 +17,14 @@ export function App() {
   const [chat, setChat] = useState(true);
   const [project, setProject] = useState('demonstrations');
   const [group, setGroup] = useState('');
+  const [robotControlSession, setRobotControlSession] = useState<string | null>(null);
   const data = useOverview();
   const selected = useSession();
   const { session, setSession } = selected;
   useEffect(() => {if (session) setProject(session.project_id);}, [session?.project_id]);
   const task = useTaskCard(session);
   const tasks = useTasks(project, group);
-  const control = useControl(page === 'Projects' ? session : null);
+  const control = useControl(page === 'Projects' || (page === 'Robots' && robotControlSession === session?.session_id) ? session : null);
   const actions = useAction(session, setSession, data.setError);
   async function select(task: Task) {
     control.clear();
@@ -31,9 +32,13 @@ export function App() {
     catch (failure) { data.setError(String(failure)); }
   }
   const props = { page, project, group, setGroup, setProject, tasks, session, setSession,
-    select, task, overview: data.overview, control, actions, retain: selected.retain };
+    select, task, overview: data.overview, control, actions, retain: selected.retain, setRobotControlSession,
+    openTask: () => {control.clearInputs(); setPage('Projects');} };
   return <div className={`app-shell ${chat ? 'with-chat' : ''}`}>
-    <Navigation page={page} connected={!!data.overview} onPage={(value: string) => { control.clear(); setPage(value); }}/>
+    <Navigation page={page} connected={!!data.overview} onPage={(value: string) => {
+      control.clearInputs(); if (!['Projects', 'Robots'].includes(value)) control.clear();
+      setRobotControlSession(value === 'Robots' ? session?.session_id || null : null); setPage(value);
+    }}/>
     <div className="app-body">
       <Header page={page} session={session} control={control} toggleChat={() => setChat(!chat)} setError={data.setError}/>
       <Notice message={data.error || tasks.error || selected.error} dismiss={() => data.setError('')}/>
@@ -56,7 +61,7 @@ function Header({ page, session, control, toggleChat, setError }: any) {
     <div>
       <Badge variant="outline"><Radio size={11}/> LOCAL</Badge>
       <Button variant="ghost" size="icon" aria-label="Toggle assistant"
-        onClick={() => { control.clearInputs(); toggleChat(); }}><Bot size={19}/></Button>
+        onClick={() => { control.clearInputs(); window.dispatchEvent(new Event('homebrain-clear-control-inputs')); toggleChat(); }}><Bot size={19}/></Button>
       <Button variant="destructive" className="stop" onClick={stop}>
         <Square size={13} fill="currentColor"/> STOP
       </Button>
@@ -66,7 +71,8 @@ function Header({ page, session, control, toggleChat, setError }: any) {
 
 function Page(props: any) {
   const { page, session, tasks, overview, control, actions, setSession } = props;
-  if (page === 'Robots') return <RobotViews overview={overview}/>;
+  if (page === 'Robots') return <RobotViews overview={overview} session={session} retain={props.retain}
+    task={props.task} actions={actions} openTask={props.openTask} control={control} onControlView={props.setRobotControlSession}/>;
   if (['Recordings', 'Jobs'].includes(page)) return <Records kind={page} overview={overview}/>;
   if (page === 'Settings') return <SettingsView session={session}/>;
   if (!session) return <Projects {...props}/>;

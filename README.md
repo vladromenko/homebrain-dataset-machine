@@ -6,6 +6,10 @@ Homebrain Lab is one local operator workspace over the existing SO101 Studio and
 
 [Mac launcher download](https://github.com/vladromenko/robot-lab-menu/releases/download/v0.2.0/Homebrain_Mac_0.2.0.zip) · [Russian operator guide](docs/OPERATOR_RU.md) · [Acceptance evidence and remaining attended checks](docs/ACCEPTANCE.md) · [Deployment and rollback](docs/DEPLOYMENT.md)
 
+## Direct control
+
+Open **Robots → choose the robot → Control → Prepare … control → Enable control**. The primary action is visible on the Control page. Preparation uses the existing native station profile and does not enable motors or start recording. **Disable control** releases the owned native controller; STOP remains independent. An active attempt must be resumed rather than replaced.
+
 ## First recording
 
 1. Open **Projects → Robot demonstrations → Place a cube in the marked box**.

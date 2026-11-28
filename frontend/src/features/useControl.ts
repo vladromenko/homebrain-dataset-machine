@@ -60,6 +60,7 @@ function installInputs(ws: WebSocket, robot: string, precision: React.RefObject<
   const focus = () => { if (typing() || modal()) clear(); };
   const zero = () => clear();
   ws.addEventListener('homebrain-clear-inputs', zero);
+  window.addEventListener('homebrain-clear-control-inputs', zero);
   const loss = () => clear(true);
   ws.addEventListener('homebrain-release', loss); const visibility = () => { if (document.hidden) loss(); };
   const timer = setInterval(() => focusedInput(state,send,robot,precision),160);
@@ -67,7 +68,7 @@ function installInputs(ws: WebSocket, robot: string, precision: React.RefObject<
   observer.observe(document.body,{ childList:true,subtree:true });
   window.addEventListener('keydown',down); window.addEventListener('keyup',up); window.addEventListener('blur',loss);
   window.addEventListener('gamepaddisconnected',loss); document.addEventListener('visibilitychange',visibility); document.addEventListener('focusin',focus);
-  return () => { ws.removeEventListener('homebrain-clear-inputs', zero); ws.removeEventListener('homebrain-release', loss); clearInterval(timer); observer.disconnect(); loss(); window.removeEventListener('keydown',down); window.removeEventListener('keyup',up); window.removeEventListener('blur',loss); window.removeEventListener('gamepaddisconnected',loss); document.removeEventListener('visibilitychange',visibility); document.removeEventListener('focusin',focus); };
+  return () => { window.removeEventListener('homebrain-clear-control-inputs',zero); ws.removeEventListener('homebrain-clear-inputs', zero); ws.removeEventListener('homebrain-release', loss); clearInterval(timer); observer.disconnect(); loss(); window.removeEventListener('keydown',down); window.removeEventListener('keyup',up); window.removeEventListener('blur',loss); window.removeEventListener('gamepaddisconnected',loss); document.removeEventListener('visibilitychange',visibility); document.removeEventListener('focusin',focus); };
 }
 
 function tankPad(pad: Gamepad, send: Send) {
