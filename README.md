@@ -12,6 +12,8 @@ Open **Robots → choose the robot → Control → Start control**. This explici
 
 Starting is cancelled on focus loss, tab hiding, target change or STOP. The STOP generation captured before preparation and the current input identity must still match before native enable. An active attempt is resumed rather than replaced.
 
+Routine assistant questions about the next step, saved data, camera availability and a recorded operator-rejection reason use actual native readbacks: the latest four-question check took 0.12–0.56 seconds. Complex source investigations use the local model and remain slower: the measured comparison improved from 11.1 to 6.6 minutes. See [model and resource evidence](docs/MODELS_AND_RESOURCES.md) for the tested profiles and rejected GPU candidates.
+
 ## First recording
 
 1. Open **Projects → Robot demonstrations → Place a cube in the marked box**.

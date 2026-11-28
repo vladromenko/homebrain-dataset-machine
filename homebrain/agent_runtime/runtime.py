@@ -65,6 +65,9 @@ class Runtime:
                 current = await self.lab.snapshot(selection) if selection else {}
                 message = 'Local inference is yielding to '+load['profile'].lower()+' or the memory reservation. '
                 return load,message+current.get('instruction','Direct task controls and native receipts remain available.')
+            from ..process import identity
+            if not identity(Path(self.config.get('shared_model_runtime',self.config['runtime']))/'model.json'):
+                return load,'The local analysis model is recovering or being updated. Native status, saved receipts and direct controls remain available.'
             return load,None
         except (OSError,ValueError,KeyError,httpx.HTTPError) as error:
             return {},'Native readback or the selected session is unavailable: '+str(error)+'. Reconnect the native service and refresh the task. Direct STOP remains available.'

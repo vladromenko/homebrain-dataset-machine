@@ -17,7 +17,7 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
   const blocked = !current && blocksNewControl(session);
   return <section className="operator-workspace" aria-label={`${robot.toUpperCase()} physical control`}>
     <div className="operator-bar"><div><h2>{robot.toUpperCase()} control</h2>
-      <Badge variant={running ? 'default' : 'outline'}>{running ? 'Control running' : 'Motors disabled'}</Badge></div>
+      <Badge variant={running ? 'default' : 'outline'}>{running ? 'Control running' : 'Not started here'}</Badge></div>
       {running ? <Button size="lg" variant="destructive" onClick={start.stop}>Stop control</Button> :
         <Button size="lg" disabled={start.busy || blocked || !!current?.pending_work.length}
           onClick={start.begin}>{start.busy ? start.phase : 'Start control'}</Button>}

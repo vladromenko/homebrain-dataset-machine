@@ -39,7 +39,7 @@ class Governor:
             await asyncio.to_thread(stop,self.config,'perception')
             await asyncio.to_thread(stop,self.config,"model")
             self.state = "Yielding to native recording, training or memory reservation"
-        if not yielding and not disabled and not process and time.monotonic()>=self.restart_after and available>self.config["min_available_gb"]+1.5:
+        if not yielding and not disabled and not process and time.monotonic()>=self.restart_after and available>self.config["min_available_gb"]+self.config.get('model_start_headroom_gib',1.5):
             args = model_args(self.config)
             if Path(args[0]).exists():
                 start("model",["nice","-n","15"]+args,self.config)

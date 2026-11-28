@@ -132,6 +132,9 @@ class Lab:
             geometry = self.journal.profile('camera_geometry') or {}
             if request.action in ('start_recording', 'start_mobile', 'mark', 'grant_relocation', 'predict', 'reveal') and geometry.get('requires_recheck'):
                 raise PermissionError('The C920 references require recheck. Capture and confirm the station again before starting.')
+            if request.action in ('prepare_session','enable_control','start_recording','submit_job','start_mobile','predict'):
+                from .workload import yield_inference
+                await yield_inference(self)
             await self.project_control(request)
             if request.action == 'enable_control':
                 response = self.result(operation, 'accepted', request.expected_revision, 'Native control transition acknowledged.')

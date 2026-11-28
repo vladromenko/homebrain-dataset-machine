@@ -20,6 +20,22 @@ def test_retained_quarantine_does_not_become_an_accepted_episode():
     assert 'does not establish technical validation or scientific admission' in result
 
 
+def test_operator_disposition_does_not_invent_historical_calibration_failure(monkeypatch):
+    from homebrain.agent_runtime.quick_answers import rejection
+    evidence = {'selected_receipts':[{'receipt':{'reason':'operator_rejected_first_episode','status':'superseded'}}],
+                'native_validation_source':{'path':'recording.py','start_line':775,'revision':'current-revision'}}
+    async def receipt(*args): return evidence
+    async def episode(*args): return evidence
+    monkeypatch.setattr('homebrain.agent_runtime.quick_answers.receipts',receipt)
+    monkeypatch.setattr('homebrain.agent_runtime.tools.episode',episode)
+    runtime = SimpleNamespace(lab=None,adapters={})
+    message,sources = asyncio.run(rejection(runtime,{}))
+    assert 'operator_rejected_first_episode' in message and 'not established' in message
+    assert 'Current procedure: recording.py:775' in message and sources is evidence
+    evidence['selected_receipts'][0]['receipt']['reason']='unknown_validator_reason'
+    assert asyncio.run(rejection(runtime,{})) is None
+
+
 def test_status_question_bypasses_model_and_writes_shared_history():
     history=[]
     store=SimpleNamespace(history=lambda *args:history.append(args),audit=lambda *args:None)

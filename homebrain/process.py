@@ -17,7 +17,7 @@ def start(name, args, config):
         return
     log = (runtime/(name+".log")).open("ab")
     proc = subprocess.Popen(args,cwd=ROOT,stdout=log,stderr=log,start_new_session=True,
-                            env={**os.environ,"OMP_NUM_THREADS":"2","OPENBLAS_NUM_THREADS":"1"})
+                            env={**os.environ,"OMP_NUM_THREADS":str(config.get('omp_threads',2)),"OPENBLAS_NUM_THREADS":"1"})
     pidfile.write_text(json.dumps({"pid":proc.pid,"created":psutil.Process(proc.pid).create_time(),"args":args}))
 
 
@@ -51,7 +51,14 @@ def model_args(config):
     args = [str(binary),"-m",str(work/"models"/config["model"]/"model.gguf"),
             "--host","127.0.0.1","--port",str(config["model_port"]),"-c",str(config["context"]),
             "-t",str(config["threads"]),"-ngl",str(config["gpu_layers"]),"-np","1","--jinja",
-            "-b","64","-ub","64","--cache-ram","0","--repack" if config.get("model_repack",True) else "--no-repack","--load-mode",config.get("model_load_mode","none"),"--sleep-idle-seconds","30"]
+            "-b",str(config.get('prompt_batch',64)),"-ub",str(config.get('micro_batch',64)),
+            "--cache-ram",str(config.get('prompt_cache_mib',0)),"--repack" if config.get("model_repack",True) else "--no-repack",
+            "--load-mode",config.get("model_load_mode","none"),"--sleep-idle-seconds",str(config.get('model_sleep_seconds',30))]
+    options = {'batch_threads':'--threads-batch','kv_cache_k':'--cache-type-k','kv_cache_v':'--cache-type-v',
+               'flash_attention':'--flash-attn','cpu_range':'--cpu-range','cpu_strict':'--cpu-strict','cpu_poll':'--poll'}
+    for key,flag in options.items():
+        if key in config:
+            args.extend([flag,str(config[key])])
     if config["model"] == "gemma":
         args += ["--mmproj",str(work/"models/gemma/mmproj.gguf"),"--no-mmproj-offload"]
     return args

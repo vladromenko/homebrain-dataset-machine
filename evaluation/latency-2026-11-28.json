@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-28",
+  "source_scope": "read-only actual native episode receipt, saved configuration and current quarantine procedure; no new physical recording",
+  "adopted_model": "Qwen3-4B-Instruct-2507 Q4_K_M",
+  "cpu_profile": {
+    "threads": 6,
+    "affinity": "2-7",
+    "poll": 0,
+    "context": 6144,
+    "batch": 256,
+    "micro_batch": 128,
+    "kv": "q8_0",
+    "prompt_cache_mib": 128,
+    "gpu_layers": 0,
+    "native_memory_reservation_gib": 8
+  },
+  "baseline_full_inquiry_s": 665.51,
+  "optimized_full_inquiry_s": 395.2807366847992,
+  "full_inquiry_min_available_gib": 8.140514373779297,
+  "quality": "operator disposition retained; motivation unknown; no historical calibration failure inferred",
+  "fast_native_readbacks": [
+    {
+      "question": "What next?",
+      "elapsed_s": 0.12431510002352297
+    },
+    {
+      "question": "Did it save?",
+      "elapsed_s": 0.3458566899644211
+    },
+    {
+      "question": "What can Tank see right now?",
+      "elapsed_s": 0.3223793449578807
+    },
+    {
+      "question": "Why was this selected episode rejected?",
+      "elapsed_s": 0.5640288159484044
+    }
+  ],
+  "rejected_candidates": [
+    {
+      "profile": "Vulkan 4B",
+      "reason": "Yielded at the protected available-memory floor during prompt work; no successful inquiry"
+    },
+    {
+      "profile": "Vulkan Qwen3-1.7B Q4_0",
+      "elapsed_first_probe_s": 27.12,
+      "reason": "Follow-up falsely inferred camera calibration failure from quarantine; not adopted"
+    }
+  ],
+  "recording_under_ai_load": "not qualified; inference yields before common native prepare/enable/record/job/simulation transitions and on observed native workload"
+}

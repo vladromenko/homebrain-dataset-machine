@@ -8,6 +8,9 @@ def state(session, name, instruction, actions):
 
 
 async def transition(lab, session, request):
+    if request.action in ('prepare_session','enable_control','start_recording'):
+        from .workload import yield_inference
+        await yield_inference(lab)
     handlers = {"prepare_session": prepare, "enable_control": enable, "start_recording": start,
                 "finish_recording": finish, "confirm_outcome": outcome, "next_task": next_task,
                 "retry_validation": validate, "reconcile": reconcile, "stop": stop, 'review_viewpoint': review_viewpoint}

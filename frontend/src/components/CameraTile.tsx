@@ -10,7 +10,7 @@ export function CameraTile({robot, role, recordingState, refreshMs = 1000}: {rob
   const [focused, setFocused] = useState(false);
   const label = role === 'top' ? 'Workspace · top' : role === 'wrist' ? 'Gripper · wrist' : 'Robot · front';
   return <section className="camera-tile">
-    <div className="camera-head"><span>{label}</span><Badge variant="outline">{robot.toUpperCase()} · LIVE</Badge>
+    <div className="camera-head"><span>{label}</span><Badge variant="outline">{robot.toUpperCase()} · {frame.failed ? 'OFFLINE' : 'LIVE'}</Badge>
       <Button variant="ghost" size="icon" aria-label={`Focus ${robot} ${role} camera`}
         onClick={() => setFocused(true)}><Expand size={14}/></Button>
     </div><CameraImage {...frame} label={`${robot} ${role}`}/>
@@ -44,7 +44,8 @@ function useNativeFrame(robot: string, role: string, refreshMs: number) {
           const next = URL.createObjectURL(blob);
           if (current.current) URL.revokeObjectURL(current.current);
           current.current = next; setSource(next);
-          setAge(Number(response.headers.get('X-Frame-Age-Ms'))); setFailed(false);
+          const age = response.headers.get('X-Frame-Age-Ms');
+          setAge(age !== null && Number.isFinite(Number(age)) ? Number(age) : null); setFailed(false);
         }
       } catch { if (active) setFailed(true); }
       finally { pending = false; }

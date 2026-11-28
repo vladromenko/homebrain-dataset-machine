@@ -22,6 +22,7 @@ class Tool(BaseModel):
 
 
 def install(app, runtime, adapters):
+    runtime.adapters = adapters
     from .inference import install as install_inference
     install_inference(app, runtime)
     @app.post('/api/lab/v1/chat')
