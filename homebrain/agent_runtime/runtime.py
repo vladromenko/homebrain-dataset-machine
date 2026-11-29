@@ -17,13 +17,13 @@ class Runtime:
         self.requests = {}
         self.background = None
 
-    async def answer(self, text, conversation, selection, view_context=None):
+    async def answer(self, text, conversation, selection, view_context=None,intent_token=None):
         from .context_scope import cached,for_question
         try:view_context = await for_question(self,text,view_context or cached(self.store))
         except ValueError as error:
             yield {'type':'answer','text':str(error)}
             return
-        command = await self.direct(text,conversation,selection,view_context)
+        command = await self.direct(text,conversation,selection,view_context,intent_token)
         if command:
             yield {'type':'answer','text':command['message'],'operation':command.get('operation')}
             if command.get('sources'): yield {'type':'sources','sources':command['sources']}
@@ -96,13 +96,13 @@ class Runtime:
         except (OSError,ValueError,KeyError,httpx.HTTPError) as error:
             return {},'Native readback or the selected session is unavailable: '+str(error)+'. Reconnect the native service and refresh the task. Direct STOP remains available.'
 
-    async def direct(self, text, conversation, selection, view_context=None):
+    async def direct(self, text, conversation, selection, view_context=None,intent_token=None):
         from .commands import execute
         from fastapi import HTTPException
         try:
             from .notes import execute as note
             command = await note(self,text,selection,view_context)
-            if not command:command = await execute(self,text,selection,view_context)
+            if not command:command = await execute(self,text,selection,view_context,intent_token)
             if not command:
                 from .quick_answers import execute as readback
                 command = await readback(self,text,selection,view_context)

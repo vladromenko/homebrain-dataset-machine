@@ -13,6 +13,8 @@ class Capture(BaseModel):
 
 
 async def start(lab, body, lock):
+    from .storage import require
+    require(lab,'recording')
     key = 'observation-capture:'+body.idempotency_key
     async with lock:
         prior = lab.journal.profile(key)

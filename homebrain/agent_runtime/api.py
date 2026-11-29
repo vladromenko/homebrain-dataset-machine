@@ -14,6 +14,7 @@ class Chat(BaseModel):
     conversation: str = Field(default='operator', pattern=r'^[a-zA-Z0-9_-]{1,64}$')
     selection: str | None = None
     view_context: ViewContext | None = None
+    intent_token: str | None = Field(default=None,pattern=r'^[a-f0-9]{32}$')
 
 
 class Tool(BaseModel):
@@ -25,6 +26,8 @@ class Tool(BaseModel):
 
 def install(app, runtime, adapters):
     runtime.adapters = adapters
+    from .intent_fence import install as install_intents
+    install_intents(app,runtime)
     from .inference import install as install_inference
     install_inference(app, runtime)
     from .background import install as install_background
@@ -36,7 +39,7 @@ def install(app, runtime, adapters):
         try:view = await resolve(runtime.lab,body.view_context,body.selection) if body.view_context else None
         except (ValueError,PermissionError,KeyError) as error:raise HTTPException(409,str(error)) from error
         async def stream():
-            async for event in runtime.answer(body.text, body.conversation, body.selection,view):
+            async for event in runtime.answer(body.text, body.conversation, body.selection,view,body.intent_token):
                 yield json.dumps(event)+'\n'
         return StreamingResponse(stream(), media_type='application/x-ndjson')
 

@@ -33,7 +33,8 @@ class Governor:
         self.state = load['profile']+' · '+load['qualification']
         disabled = (Path(self.config["runtime"])/"model-disabled").exists()
         process = identity(Path(self.config["runtime"])/"model.json")
-        if yielding and process:
+        perception = identity(Path(self.config['runtime'])/'perception.json')
+        if yielding and (process or perception):
             self.restart_after = time.monotonic()+30
             self.store.audit('inference_yield',load)
             await asyncio.to_thread(stop,self.config,'perception')

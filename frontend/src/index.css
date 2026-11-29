@@ -1345,3 +1345,107 @@ th,td {
 .workspace .progress-counters strong {font-size:18px}
 .workspace .progress-counters span {font-size:11px}
 @media(max-width:700px) {.workspace .progress-counters {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.input-mode {display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:13px;}
+.input-mode select {width:100%;min-height:44px;}
+.input-mode small {font-size:11px;color:var(--muted-foreground);}
+.so101-jog {margin-top:12px;}
+.so101-jog>button {min-height:44px;margin:10px 0;}
+.joint-controls {display:flex;flex-direction:column;gap:8px;}
+.joint-row {display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;align-items:center;}
+.joint-row>div {min-width:0;overflow-wrap:anywhere;}
+.joint-row strong,.joint-row small {display:block;}
+.joint-row small {font-size:10px;color:var(--muted-foreground);}
+.joint-row .hold-direction {min-height:56px;font-size:0;}
+.arm-directions {display:flex;flex-direction:column;gap:6px;margin-top:12px;}
+.arm-directions>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.arm-directions .hold-direction {min-height:54px;}
+.device-pairing {display:flex;flex-direction:column;gap:12px;overflow-wrap:anywhere;}
+.device-pairing label {display:flex;flex-direction:column;}
+.pairing-code {font-size:30px;letter-spacing:4px;font-variant-numeric:tabular-nums;user-select:all;}
+.operator-primary .action-bar {position:static;flex-wrap:wrap;}
+.hold-direction {overscroll-behavior:contain;-webkit-user-select:none;-webkit-touch-callout:none;}
+.operator-workspace .native-control strong {font-size:12px;}
+.operator-workspace .native-control p {font-size:12px!important;}
+.station-screen {height:100dvh;min-height:540px;display:flex;flex-direction:column;padding:12px;gap:10px;overflow:auto;}
+.station-screen>header {display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.station-screen>header>div {display:flex;flex-direction:column;}
+.station-screen>header strong {font-size:20px;}
+.station-screen small {font-size:12px;color:var(--muted-foreground);}
+.station-screen nav {display:flex;gap:6px;}
+.station-screen nav button,.station-stop {min-height:48px;}
+.station-stop {min-width:160px;font-size:18px;}
+.station-cameras {display:grid;grid-template-columns:1fr;min-height:0;flex:1;gap:12px;}
+.station-two-views {grid-template-columns:1.3fr 1fr;}
+.station-cameras .camera-tile {display:flex;flex-direction:column;min-height:0;}
+.station-cameras .camera-image {flex:1;aspect-ratio:auto;min-height:160px;max-height:none;}
+.station-cameras .camera-head {font-size:14px;height:40px;flex-shrink:0;}
+.station-cameras .camera-head [data-slot=badge] {font-size:10px;}
+.station-cameras .camera-head button {height:36px;width:36px;}
+.station-cameras footer {flex-shrink:0;}
+.station-task {display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px;}
+.station-task strong,.station-task span {display:block;}
+.station-task strong {font-size:17px;}
+.station-task span,.station-task p {font-size:13px;line-height:1.5;}
+.station-task p {margin-top:5px;}
+.station-screen>footer {display:flex;justify-content:space-between;font-size:12px;}
+@media(pointer:coarse) {
+ button[data-slot=button],.native-controls button,.robot-tabs button {min-height:44px;}
+ select {min-height:44px;}
+ .camera-head button {width:36px;height:36px;}
+ .composer button {width:44px;height:44px;}
+}
+@media(max-width:900px) and (min-width:701px) {
+ .operator-grid {grid-template-columns:minmax(0,1fr) 270px;gap:10px;}
+ .operator-panel {padding:12px;}
+ .operator-camera .camera-image {min-height:280px;height:45vh;}
+ .operator-bar {gap:12px;}
+ .operator-primary>button {min-width:140px;}
+ .joint-row {grid-template-columns:minmax(0,1fr) 54px 54px;}
+}
+@media(max-width:700px) {
+ .app-shell,.app-shell.with-chat {grid-template-columns:1fr;}
+ .sidebar {position:sticky;top:0;height:62px;z-index:20;padding:4px 6px;flex-direction:row;border-right:0;border-bottom:1px solid var(--border);}
+ .sidebar .brand,.sidebar .nav-label,.sidebar .local-note,.sidebar-bottom a {display:none;}
+ .sidebar button {flex:1;justify-content:center;flex-direction:column;gap:3px;font-size:10px;padding:6px 4px;min-height:48px;margin:0;}
+ .sidebar-bottom {display:contents;}
+ .topbar {top:62px;min-height:64px;height:auto;padding:8px 12px;}
+ .topbar>div:first-child,.topbar [data-slot=badge] {display:none;}
+ .topbar>div {width:100%;gap:8px;justify-content:flex-end;}
+ .topbar button {min-height:44px;}
+ .topbar .stop {height:44px!important;font-size:13px!important;min-width:120px;}
+ .app-body main {padding:14px 12px;}
+ .app-footer {padding:10px 12px;flex-wrap:wrap;}
+ .operator-workspace {scroll-margin-top:136px;}
+ .operator-primary {justify-content:flex-start;gap:8px;}
+ .operator-primary>button {flex:1;min-width:130px;font-size:16px;}
+ .operator-camera .camera-image {min-height:220px;height:38vh;max-height:360px;}
+ .operator-camera-tabs {gap:4px;}
+ .operator-camera-tabs button {flex:1;padding:6px;font-size:12px;}
+ .operator-panel {padding:14px;}
+ .joint-row {grid-template-columns:minmax(0,1fr) 72px 72px;}
+ .journey {flex-wrap:wrap;}
+ .resume {flex-wrap:wrap;gap:10px;}
+ .recording-status {flex-wrap:wrap;}
+ .section-heading {flex-wrap:wrap;gap:10px;}
+ .task-row {flex-wrap:wrap;}
+ .task-row>div {flex:1;min-width:150px;}
+ .protocol-footer {flex-wrap:wrap;}
+ .protocol-fields input:not([type=checkbox]) {max-width:100%;}
+ .settings-card {padding:16px!important;}
+ .settings-card select {max-width:100%;}
+ .assistant {width:100vw;height:100dvh;z-index:30;}
+ .assistant>header {min-height:62px;}
+ .assistant>header button {min-width:44px;min-height:44px;}
+ .composer textarea {font-size:16px;}
+ .voice-input select {font-size:11px;max-width:130px;}
+ .station-screen {height:auto;min-height:100dvh;}
+ .station-screen>header {flex-wrap:wrap;}
+ .station-screen nav {order:3;width:100%;}
+ .station-screen nav button {flex:1;}
+ .station-cameras {min-height:280px;}
+ .station-two-views {grid-template-columns:1fr;}
+ .station-cameras .camera-image {min-height:230px;}
+ .station-task {grid-template-columns:1fr;}
+ .station-screen>footer {flex-wrap:wrap;gap:8px;}
+}

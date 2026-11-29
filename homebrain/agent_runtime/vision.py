@@ -55,7 +55,7 @@ async def inspect(runtime, arguments, view_context=None):
         return {'robot_id':robot,'role':role,'available':False,'reason':str(error),'policy_input':False}
     from ..lab.workload import inspect as workload
     load = await workload(runtime.lab)
-    if load['profile'] != 'Idle' or load['available_gib'] < load['reservation_gib']+1:
+    if not load.get('modalities',{}).get('vision',load['profile']=='Idle') or load['available_gib'] < load['reservation_gib']+1:
         return {**metadata,'available':True,'deferred':True,'interpretation':'Visual inference deferred by native workload or memory reservation. The authorized source view remains available.','policy_input':False}
     snapshot = Snapshot(content,metadata['age_ms'])
     if snapshot.scene.state['quality']['dark']:

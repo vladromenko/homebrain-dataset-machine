@@ -4,7 +4,7 @@ import {Card} from '@/components/ui/card';
 import {available,blocked,names,argumentsFor} from './projectActions';
 import {ProtocolFields} from './ProjectProtocol';
 
-export function ProjectAction({session,busy,onAction}:any) {
+export function ProjectAction({session,busy,onAction,inputMode}:any) {
  const operator=session.project_state.operator;
  const actions=available(session);
  const [chosen,setChosen]=useState('');
@@ -19,12 +19,12 @@ export function ProjectAction({session,busy,onAction}:any) {
  useAutomaticReadback(session,busy,onAction);
  const set=(name:string,value:any)=>setValues(old=>({...old,[name]:value}));
  return <Card className="project-actions"><div className="list-heading"><h3>Next step</h3>
-  <select aria-label="Available project step" value={action||''} onChange={event=>setChosen(event.target.value)}>
-   {actions.map((name:string)=><option key={name} value={name}>{names[name]}</option>)}</select></div>
-  <ProtocolFields {...{action,values,set,phase,session,sha}}/>
+  </div><details><summary>Other available project steps</summary><select aria-label="Available project step" value={action||''} onChange={event=>setChosen(event.target.value)}>
+   {actions.map((name:string)=><option key={name} value={name}>{names[name]}</option>)}</select></details>
+  <ProtocolFields {...{action,values,set,phase,session,sha,inputMode}}/>
   {action===preferred&&operator?.recommended_action?.prerequisites?.length>0&&<p>{operator.recommended_action.prerequisites.join(' · ')}</p>}
   {reason&&<p role="status">{reason}</p>}
-  <Button disabled={!!reason} onClick={()=>onAction(action,argumentsFor(action,values,phase,sha,session))}>
+  <Button disabled={!!reason} onClick={()=>onAction(action,argumentsFor(action,values,phase,sha,session,inputMode))}>
    {names[action]||'Awaiting project readback'}</Button>
  </Card>;
 }

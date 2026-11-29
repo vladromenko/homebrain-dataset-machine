@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Progress } from '@/features/Progress';
 import { MemorySettings } from '@/features/MemorySettings';
 import { VoiceSettings } from '@/features/VoiceSettings';
+import {DevicePairing} from '@/features/DevicePairing';
 import { type Session, type Task } from '@/lib/api';
 
 export function Navigation({ page, onPage, connected }: any) {
@@ -80,6 +81,6 @@ export function SettingsView({ session }: any) {
       <p>Native service identities, camera roles and the shared inference pool are configured on Homebrain. Devices reconnect by persistent identity.</p>
       <p>Microphone access is opt-in. Use push-to-talk in the assistant. Local microphone/speaker mode is half duplex.</p>
       <p>Concurrency qualification requires an attended native recording under assistant load before existing reservations can be relaxed.</p>
-    </Card><VoiceSettings session={session}/><MemorySettings session={session}/>
+    </Card><DevicePairing/><VoiceSettings session={session}/><MemorySettings session={session}/>
   </div>;
 }

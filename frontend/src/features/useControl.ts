@@ -2,31 +2,38 @@ import { useEffect, useRef, useState } from 'react';
 import { lab, type Session } from '@/lib/api';
 import { tankKeys, robotKey, typing, standardPad, neutralPad, rosInput } from './controlMappings';
 import { installScreenInput } from './screenInput';
+import {installSo101Input} from './so101Input';
 type Send = (value: unknown) => void;
 type InputState = { keys: Set<string>; screen: Set<string>; locked: Set<string>; padBlocked: boolean; buttons: Set<number> };
 const modal = () => !!document.querySelector('[role="dialog"]');
 
 export function useControl(session: Session | null) {
   const socket = useRef<WebSocket | null>(null); const precision = useRef(true);
-  const proof = useRef({time: 0, epoch: ''});
+  const proof = useRef({time: 0, epoch: '',window:''});
+  const snapshot=useRef(session);snapshot.current=session;
+  const manual=useRef<any>(null);
+  const paused=useRef(false);const [released,setReleased]=useState(false);
   const [epoch, setEpoch] = useState(0);
   const [native, setNative] = useState<any>({}); const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!session || session.domain !== 'physical') return;
-    proof.current = {time: 0, epoch: ''};
+    proof.current = {time: 0, epoch: '',window:''};paused.current=false;setReleased(false);
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${lab}/control/${session.session_id}`);
     let retry: ReturnType<typeof setTimeout>;
     socket.current = ws; ws.onopen = () => setConnected(true);
-    ws.onclose = () => { proof.current.time = 0; setConnected(false); retry = setTimeout(() => setEpoch(value => value + 1), 2000); };
-    ws.onmessage = event => { const message = JSON.parse(event.data); if (message.data) setNative(message.data);
-      if (message.kind === 'browser_lease') proof.current = {time: message.focused ? Date.now() : 0, epoch: message.input_epoch}; };
+    ws.onclose = () => { proof.current.time = 0; setConnected(false);if(!paused.current)retry = setTimeout(() => setEpoch(value => value + 1), 2000); };
+    ws.onmessage = event => { const message = JSON.parse(event.data); if (message.data) {setNative(message.data);manual.current=message.data.manual;}
+      if(message.kind==='control_released'){paused.current=true;setReleased(true);proof.current.time=0;}
+      if (message.kind === 'browser_lease') proof.current = {time: message.focused ? Date.now() : 0, epoch: message.input_epoch,window:message.input_window||''}; };
+    const cleanupManual=session.robot_id==='so101'?installSo101Input(ws,precision,()=>({session:snapshot.current,manual:manual.current||snapshot.current?.readiness.manual,proof:proof.current})):()=>{};
     const cleanup = installInputs(ws, session.robot_id, precision);
-    return () => { ws.onclose = null; clearTimeout(retry); cleanup(); ws.close(); socket.current = null; setConnected(false); setNative({}); };
+    return () => { ws.onclose = null; clearTimeout(retry);cleanupManual(); cleanup(); ws.close(); socket.current = null; manual.current=null;setConnected(false); setNative({}); };
   }, [session?.session_id, epoch]);
   function send(packet: unknown) { if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(packet)); }
-  return { native, connected, send, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
+  return { native, connected, send,released,reconnect:()=>setEpoch(value=>value+1),handoff:()=>{socket.current?.dispatchEvent(new Event('homebrain-clear-inputs'));send({kind:'handoff'});}, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
     ready: () => socket.current?.readyState === WebSocket.OPEN && Date.now() - proof.current.time < 500 ? proof.current.epoch : null,
     screenKey: (code: string, pressed: boolean) => socket.current?.dispatchEvent(new CustomEvent('homebrain-screen-key', {detail: {code, pressed}})),
+    manualKey:(joint:string,direction:number,pressed:boolean)=>socket.current?.dispatchEvent(new CustomEvent('homebrain-manual-input',{detail:{joint,direction,pressed,source:`screen:${joint}:${direction}`}})),
     setPrecision: (value: boolean) => { precision.current = value; } };
 }
 
@@ -70,7 +77,7 @@ function installInputs(ws: WebSocket, robot: string, precision: React.RefObject<
   window.addEventListener('homebrain-clear-control-inputs', zero);
   const loss = () => clear(true);
   ws.addEventListener('homebrain-release', loss); const visibility = () => { if (document.hidden) loss(); };
-  const timer = setInterval(() => focusedInput(state,send,robot,precision),160);
+  const timer = setInterval(() => focusedInput(state,send,robot,precision),100);
   const observer = new MutationObserver(() => { if (modal()) clear(); });
   observer.observe(document.body,{ childList:true,subtree:true });
   window.addEventListener('keydown',down); window.addEventListener('keyup',up); window.addEventListener('blur',loss);

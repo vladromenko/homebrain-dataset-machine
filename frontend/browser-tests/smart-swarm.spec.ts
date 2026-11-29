@@ -52,6 +52,7 @@ test('Smart Swarm actual facade replay completes pilot and preserves technical f
 
 test('Smart Swarm interrupted replay allocates a new attempt without overwriting raw evidence',async({page,request})=>{
  await qualifyReplay(page);await recordReplay(page);
+ await page.getByText('Other available project steps',{exact:true}).click();
  await page.getByLabel('Available project step').selectOption('close_incomplete');
  await page.getByLabel('Reason for incomplete attempt').fill('Technical replay interrupted before outcome observation');
  await page.getByRole('button',{name:'Retain interrupted attempt',exact:true}).click();

@@ -26,6 +26,11 @@ async def invoke(runtime, identifier, tool, arguments, adapters):
         result = {**await status(runtime.lab,session),'view_context':scope.get('view_context')}
     elif tool == 'receipt':
         result = await episode(runtime,session,adapters,scope['role'])
+    elif tool == 'project':
+        from .project_facts import inspect
+        field=arguments['field']
+        if field not in ('next_action','progress','explanation','participants','missing_evidence','recording'):raise PermissionError('Unknown project fact')
+        result=await inspect(runtime.lab,session,field,scope.get('view_context'))
     elif tool == 'search':
         result = search(runtime,str(arguments['query'])[:500],(scope.get('view_context') or session) if scope['role']=='hardware' else session,adapters,scope['role'])
     elif tool == 'read':
@@ -56,15 +61,13 @@ def memory(runtime, session, query, view=None):
 
 
 def read(runtime, path, adapters, start_line=1):
-    roots = [str(ROOT)] + [root for adapter in adapters.values() for root in adapter.spec['approved_roots']]
-    peer = runtime.lab.swarm.registration()
-    if peer:
-        roots.append(peer['repository_path'])
-    candidate = approved(path, roots)
+    from .source_scope import roots,current
+    scope=roots(runtime,adapters)
+    candidate = approved(path, scope)
     with runtime.store.db() as db:
-        indexed = db.execute('SELECT revision FROM documents WHERE path=? LIMIT 1', (str(candidate),)).fetchone()
-    if indexed is None:
-        raise PermissionError('Source must be in the approved index before reading')
+        indexed = db.execute('SELECT revision,hash,path FROM documents WHERE path=? LIMIT 1', (str(candidate),)).fetchone()
+    if indexed is None or not current(indexed,scope):
+        raise PermissionError('Source must match the current approved index before reading. Indexing resumes when native work is idle.')
     start_line=max(1,min(int(start_line),100000))
     lines=candidate.read_text(errors='replace').splitlines()
     content='\n'.join(lines[start_line-1:start_line+29])[:2600]
@@ -100,11 +103,14 @@ def search(runtime, query, session, adapters, role):
     if session and session['project_id']=='smart-swarm' and role=='dataset':
         peer = runtime.lab.swarm.registration()
         if peer:
-            prefix = str(Path(peer['repository_path'])/'src/smart_swarm')
-    rows = runtime.store.retrieve(query,prefix=prefix) or runtime.store.retrieve(query)
+            from ..project_adapters.peer_revision import pinned
+            prefix = str(pinned(peer)/'src/smart_swarm')
+    from .source_scope import roots,current
+    scope=roots(runtime,adapters)
+    rows = runtime.store.retrieve(query,prefix=prefix,roots=scope) or runtime.store.retrieve(query,roots=scope)
     for row in rows[:2]:
         path = Path(row['path'])
-        if path.is_file():
+        if current(row,scope):
             content = path.read_text(errors='replace')[:100000]
             offset = content.find(row['text'])
             line = content[:max(0,offset)].count('\n')+1

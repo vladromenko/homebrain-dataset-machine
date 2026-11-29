@@ -3,29 +3,61 @@ import asyncio
 import psutil
 import time
 from pathlib import Path
+import httpx
+
+LIVE_JOBS = ('running','starting','queued','waiting_resources','cancel_requested')
+
+
+async def readback(lab,owner,path):
+    try:
+        return await asyncio.wait_for(lab.native.request(owner,path),2),None
+    except (OSError,ValueError,TimeoutError,httpx.HTTPError) as error:
+        return {},str(error)
+
+
+def active_job(job):
+    return bool(job) and (not isinstance(job,dict) or job.get('state',job.get('status','running')) in LIVE_JOBS)
+
+
+def activity(studio,explorer,ros,fleet):
+    session=explorer.get('session',{})
+    recording=studio.get('recording',{})
+    teleoperation=studio.get('teleoperation',{})
+    ros_recording=ros.get('recording',{})
+    return {'studio':bool(recording.get('active')),'so101_control':bool(teleoperation.get('active')),
+            'tank_recording':bool(session.get('recording')),'tank_control':bool(explorer.get('armed') or session.get('thread_active')),
+            'rosmaster_recording':bool(ros_recording.get('thread_active')),
+            'rosmaster_control':bool(ros.get('armed')),'fleet':bool(fleet.get('active'))}
+
+
+def profile(lab,studio,explorer,recorders,errors):
+    training=active_job(explorer.get('compute_job')) or any(active_job(job) for job in studio.get('jobs',[]))
+    training=training or any(row['action']=='submit_job' for row in lab.journal.unresolved())
+    if training:return 'Training'
+    if any(recorders[name] for name in ('studio','tank_recording','rosmaster_recording','fleet')):return 'Recording'
+    if any(recorders.values()):return 'Manual control'
+    if (lab.journal.profile('native_compute_grace') or {}).get('until',0)>time.time():return 'Native transition'
+    return 'Native unavailable' if any(errors) else 'Idle'
 
 
 async def inspect(lab):
-    studio, explorer, ros, fleet = await asyncio.gather(
-        lab.native.request('studio', '/api/lab/status'),
-        lab.native.request('explorer', '/api/health'),
-        lab.native.request('explorer', '/api/lab/rosmaster/status'),
-        lab.native.request('explorer', '/api/fleet/captures'))
-    training = explorer.get('compute_job') or any(job.get('state') in
-        ('running', 'starting', 'queued', 'waiting_resources') for job in studio.get('jobs', []))
-    training = training or any(row['action']=='submit_job' for row in lab.journal.unresolved())
-    recording = studio['recording'].get('active') or studio['teleoperation'].get('active')
-    recording = recording or explorer.get('armed') or explorer['session']['thread_active'] or ros['armed'] or ros['recording']['thread_active']
-    recording = recording or bool(fleet.get('active'))
-    grace = (lab.journal.profile('native_compute_grace') or {}).get('until',0)>time.time()
-    profile = 'Training' if training else 'Recording' if recording else 'Native transition' if grace else 'Idle'
-    qualification = lab.journal.profile('concurrency') or {}
+    routes=(('studio','/api/lab/status'),('explorer','/api/health'),
+            ('explorer','/api/lab/rosmaster/status'),('explorer','/api/fleet/captures'))
+    readings=await asyncio.gather(*(readback(lab,*route) for route in routes))
+    studio,explorer,ros,fleet=[value for value,error in readings]
+    errors=[error for value,error in readings]
+    recorders=activity(studio,explorer,ros,fleet)
+    selected_profile=profile(lab,studio,explorer,recorders,errors)
     available = psutil.virtual_memory().available/2**30
-    qualified = qualification.get('status')=='qualified_native_recording' and not fleet.get('active')
-    permitted = profile == 'Idle' or profile == 'Recording' and qualified
-    return {'profile': profile, 'inference_permitted': bool(permitted and available >= lab.config['min_available_gb']),
+    from .modality_profiles import identity,permissions
+    configuration=identity(studio,explorer,recorders,lab.config)
+    modalities=permissions(lab,selected_profile,configuration,available)
+    if any(errors):
+        modalities.update({name:False for name in ('text','vision','asr','tts','indexing')})
+    return {'profile': selected_profile, 'inference_permitted': modalities['text'],'modalities':modalities,'native_configuration_sha256':configuration,
             'available_gib': round(available, 2), 'reservation_gib': lab.config['min_available_gb'],
-            'qualification': qualification.get('status', 'pending_attended_native_recording')}
+            'qualification': 'not_required' if selected_profile=='Idle' else 'modality_specific_attended_check_required',
+            'native_readback_errors':[{'owner':owner,'path':path,'error':error} for (owner,path),error in zip(routes,errors) if error]}
 
 
 async def yield_inference(lab):

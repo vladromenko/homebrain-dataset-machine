@@ -11,7 +11,7 @@ class Studio:
         status = await self.native.request("studio", "/api/status?preparation=resources")
         if status["recording"].get("active") or status["teleoperation"].get("active"):
             raise ValueError("Studio is active. Finish its current session before preparing another.")
-        await self.check_preview(status)
+        await self.check_preview(status, session.get('project_state',{}).get('input_mode','manual'))
         result = await self.bind_dataset(session,task)
         session["readiness"] = {"hardware_stop_generation": status["hardware_stop_generation"],
             "preview": status.get("preview"), "resources": status.get("resources"),
@@ -29,9 +29,10 @@ class Studio:
         session["native_ids"]["dataset_id"] = profile["dataset_id"]
         return {"profile": profile, "nonactuating": True}
 
-    async def check_preview(self, status):
+    async def check_preview(self, status, input_mode='leader'):
         inventory = status.get('resources',{}).get('device_inventory',{})
-        missing = [name for name in ('leader','follower','top','wrist') if not inventory.get(name,{}).get('present')]
+        required = ('leader','follower','top','wrist') if input_mode=='leader' else ('follower','top','wrist')
+        missing = [name for name in required if not inventory.get(name,{}).get('present')]
         if missing:
             raise ValueError('Reconnect the configured native devices: '+', '.join(missing)+'. Their persistent identities will be checked again.')
         if not status.get('preview',{}).get('active'):
@@ -42,8 +43,10 @@ class Studio:
         if stale:
             raise ValueError('Native camera view unavailable or stale: '+', '.join(stale)+'. Reconnect it and wait for native camera recovery; other recording owners are preserved.')
 
-    async def enable(self, generation, operation):
-        return await self.native.request("studio", f"/api/teleoperation/start?expected_stop_generation={generation}", {},
+    async def enable(self, generation, operation, input_mode='leader'):
+        if input_mode not in ('manual','leader'):
+            raise ValueError('Unknown SO101 input mode')
+        return await self.native.request("studio", f"/api/teleoperation/start?expected_stop_generation={generation}&input_mode={input_mode}", {},
             headers={'X-Homebrain-Operation':operation})
 
     async def start(self, session, authorize):
@@ -56,7 +59,8 @@ class Studio:
         session["project_state"]["previous_episode"] = status["recording"].get("last_episode")
         result = await self.native.request("studio", "/api/record/start", {
             "dataset_id": session["native_ids"]["dataset_id"], "episode_count":1, "auto_advance":False, "keep_open":False,
-            "expected_stop_generation": status["hardware_stop_generation"]}, headers={"X-Homebrain-Operation":operation})
+            "expected_stop_generation": status["hardware_stop_generation"],
+            'input_mode':session.get('project_state',{}).get('input_mode','leader')}, headers={"X-Homebrain-Operation":operation})
         if result.get('session_id'):
             session['native_ids']['native_session_id'] = result['session_id']
         return result

@@ -7,7 +7,7 @@ from .intents import authorized
 from ..lab.contracts import ActionRequest
 
 
-async def execute(runtime, text, selection, view_context=None):
+async def execute(runtime, text, selection, view_context=None,intent_token=None):
     actions = authorized(text)
     if not actions:
         return None
@@ -18,7 +18,8 @@ async def execute(runtime, text, selection, view_context=None):
         missing = [robot for robot,result in zip(robots,results) if isinstance(result,Exception)]
         return {'message':'Native STOP requested for '+', '.join(robot.upper() for robot in robots)+'.'+(' Acknowledgement unavailable: '+', '.join(missing) if missing else ' Controller acknowledgements received.'),
                 'physical_stop_confirmed':False}
-    session = await runtime.lab.snapshot(selection) if selection else None
+    from .intent_fence import require
+    session,fence=await require(runtime,intent_token,action,view_context)
     if action in ('enable_control','start_recording','finish_recording','prepare_session') and view_context and (view_context.get('domain')!='physical' or session and view_context['robot_id']!=session['robot_id']):
         raise PermissionError('You are viewing '+view_context['robot_id'].upper()+' in '+view_context['route']+
                               '. The retained recording has a different target or domain. Use the visible target’s controls to choose it explicitly.')
@@ -33,8 +34,8 @@ async def execute(runtime, text, selection, view_context=None):
             raise ValueError('Select the task before this command')
         arguments = {'explicit_user_start':True} if action=='start_recording' else {}
         if action in ('enable_control','start_recording'):
-            arguments['expected_native_generation'] = session['readiness']['native_stop_generation']
-            arguments['expected_input_epoch'] = session['readiness'].get('input_epoch')
+            arguments['expected_native_generation'] = fence['native_stop_generation']
+            arguments['expected_input_epoch'] = fence.get('input_epoch')
         key = hashlib.sha256(json.dumps([session['session_id'],session['revision'],action]).encode()).hexdigest()
         request = ActionRequest(action=action,project_id=session['project_id'],session_id=session['session_id'],
             target_id=session['task_id'],expected_revision=session['revision'],idempotency_key='utterance-'+key,

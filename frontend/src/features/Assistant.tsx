@@ -8,18 +8,19 @@ import { chatAdapter } from './chatAdapter';
 import { VoiceInput } from './VoiceInput';
 import { Investigations } from './Investigations';
 
-export function Assistant(props: {session: Session | null; viewContext:any; onClose: () => void}) {
+export function Assistant(props: {session: Session | null; controlSession:Session|null; viewContext:any; onClose: () => void}) {
   const [history, setHistory] = useState<any[] | null>(null);
   useEffect(() => { api('/api/history').then(setHistory).catch(() => setHistory([])); }, []);
   return history ? <Conversation {...props} history={history}/> : <aside className="assistant">Loading conversation…</aside>;
 }
 
-function Conversation({ session, viewContext,onClose, history }: any) {
-  const context = useRef({session,viewContext}); context.current = {session,viewContext};
+function Conversation({ session,controlSession, viewContext,onClose, history }: any) {
+  const context = useRef({session,controlSession,viewContext}); context.current = {session,controlSession,viewContext};
+  const utterance=useRef<any>(null);
   const voiceEnabled = useRef(false);
   const [voice, setVoice] = useState(false);
   const [sources, setSources] = useState<any[]>([]);
-  const adapter = useMemo(() => chatAdapter(context, voiceEnabled, setSources), []);
+  const adapter = useMemo(() => chatAdapter(context, voiceEnabled, setSources,utterance), []);
   const runtime = useLocalRuntime(adapter, {initialMessages: history.map((row: any) => ({role: row.role, content: row.text}))});
   useEffect(() => {
     const mute = () => {voiceEnabled.current = false; setVoice(false);};
@@ -40,7 +41,7 @@ function Conversation({ session, viewContext,onClose, history }: any) {
     <ThreadPrimitive.Root className="thread">
       <Messages/>
       <ComposerPrimitive.Root className="composer"><ComposerPrimitive.Input placeholder="Ask about this task…" rows={3}/>
-        <div><VoiceInput onText={text => runtime.thread.append({role: 'user', content: [{type: 'text', text}]})}/>
+        <div><VoiceInput context={context} onText={(text,fence) => {utterance.current={text,...fence};runtime.thread.append({role: 'user', content: [{type: 'text', text}]});}}/>
           <Button variant={voice ? 'secondary' : 'ghost'} size="icon" onClick={toggleVoice} aria-label="Toggle spoken replies"><Volume2 size={16}/></Button>
           <ComposerPrimitive.Send asChild><Button size="icon" aria-label="Send message"><Send size={16}/></Button></ComposerPrimitive.Send>
         </div>

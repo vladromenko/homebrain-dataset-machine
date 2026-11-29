@@ -57,14 +57,20 @@ class LocalVoice:
     async def run(self):
         while self.enabled:
             try:
+                from .lab.modality_profiles import require
+                await require(self.runtime.lab,'asr')
                 self.state = 'Listening for wake phrase'
+                from .agent_runtime.intent_fence import capture
+                from .agent_runtime.context_scope import cached
+                view=cached(self.store)
+                intent=await capture(self.runtime,self.selection,view)
                 async with self.media_lock:
                     data = await asyncio.to_thread(self.audio.capture, self.microphones, 6)
                     self.state = 'Transcribing'
                     transcript = await asyncio.to_thread(self.audio.transcribe, data)
                 command = transcript.get('wake_command')
                 if command:
-                    await self.respond(command)
+                    await self.respond(command,intent,view)
                 if not self.alerts.empty():
                     await self.play(await self.alerts.get())
                 self.error = None
@@ -74,10 +80,10 @@ class LocalVoice:
                 await asyncio.sleep(2)
         self.state = 'Muted'
 
-    async def respond(self, command):
+    async def respond(self, command,intent=None,view=None):
         self.state = 'Assistant working; microphone paused'
         answer = ''
-        async for event in self.runtime.answer(command, 'operator', self.selection):
+        async for event in self.runtime.answer(command, 'operator', self.selection,view,intent):
             if event['type'] == 'answer':
                 answer += event['text']
         self.store.audit('local_voice_turn', {'command': command, 'selection': self.selection, 'answer': answer})
@@ -85,6 +91,8 @@ class LocalVoice:
 
     async def play(self, text):
         if self.output and self.enabled:
+            from .lab.modality_profiles import require
+            await require(self.runtime.lab,'tts')
             device = next((item for item in outputs() if item['id']==self.output),None)
             if device is None:
                 raise OSError('Authorized speaker disconnected; reconnect it to resume speech output')

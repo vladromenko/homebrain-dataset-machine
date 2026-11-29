@@ -185,7 +185,7 @@ def test_ros_manual_control_keeps_unqualified_inference_out_of_recording_profile
     lab=SimpleNamespace(native=SimpleNamespace(request=request),config={'min_available_gb':8},
                         journal=SimpleNamespace(profile=lambda key:None,unresolved=lambda:[]))
     result=asyncio.run(inspect(lab))
-    assert result['profile']=='Recording' and not result['inference_permitted']
+    assert result['profile']=='Manual control' and not result['inference_permitted']
 
 
 def test_observed_so_success_requires_real_source_and_unassisted_native_validation():

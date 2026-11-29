@@ -15,7 +15,8 @@ export async function startControl(robot: string, current: Session | null, callb
   focused(signal);
   const epoch = callbacks.ready();
   callbacks.phase('Starting control…');
-  await operation(session, 'enable_control', {expected_native_generation: generation, expected_input_epoch: epoch}, signal);
+  await operation(session, 'enable_control', {expected_native_generation: generation, expected_input_epoch: epoch,
+    ...(robot==='so101'?{input_mode:callbacks.inputMode||session.project_state.input_mode||'manual'}:{})}, signal);
   callbacks.retain(await api<Session>(`${lab}/sessions/${session.session_id}`, undefined, signal));
 }
 

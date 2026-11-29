@@ -25,7 +25,8 @@ def revision(root):
     return result.stdout.strip()+('; modified working tree' if dirty.stdout else '')
 
 
-def index_root(store, root):
+def index_root(store, root, permitted=lambda:True):
+    if not permitted():return 0
     paths = sources(root)
     commit = revision(root)
     active = set(map(str, paths))
@@ -37,8 +38,19 @@ def index_root(store, root):
     for path in set(indexed)-active:
         invalidate_source(store,path,'deleted')
     for path in paths:
+        if not permitted():return 0
         digest = hashlib.sha256(path.read_text(errors='replace')[:100000].encode()).hexdigest()
-        if indexed.get(str(path)) != digest:
+        if permitted() and indexed.get(str(path)) != digest:
             invalidate_source(store,path,commit,digest)
             store.index(path, commit+'; file_sha256='+digest)
     return len(paths)
+
+
+def retire(store, roots):
+    from .memory_context import invalidate_source
+    with store.db() as db:
+        paths={row[0] for row in db.execute('SELECT DISTINCT path FROM documents')}
+        retired=[path for path in paths if not any(Path(path).resolve().is_relative_to(Path(root).resolve()) for root in roots)]
+        db.executemany('DELETE FROM documents WHERE path=?',[(path,) for path in retired])
+    for path in retired:invalidate_source(store,path,'deleted')
+    return len(retired)

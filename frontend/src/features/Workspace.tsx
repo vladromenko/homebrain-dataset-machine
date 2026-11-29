@@ -10,6 +10,8 @@ import {ProjectWorkflow} from './ProjectWorkflow';
 import { ProjectAction } from './ProjectAction';
 import { RecordingStatus } from './RecordingStatus';
 import { CameraGrid } from './CameraGrid';
+import {DirectionControls} from './DirectionControls';
+import {InputMode,useInputMode} from './So101Control';
 import { type Session, type Task } from '@/lib/api';
 const labels: Record<string, string> = {
   prepare_session: 'Prepare session', enable_control: 'Enable control', start_recording: 'Start recording',
@@ -18,6 +20,7 @@ const labels: Record<string, string> = {
 };
 
 export function Workspace({ session, task, control, busy, onAction,onSelectTask }: any) {
+  const [inputMode,setInputMode]=useInputMode(session);
   return <div className="workspace">
     <div className="section-heading"><div>
       <div className="eyebrow">{session.project_id === 'smart-swarm' ? 'SMART SWARM' : 'DEVELOPMENT COLLECTION'}</div>
@@ -35,12 +38,12 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
     </div>}
     <ViewpointReview session={session} onAction={onAction} busy={busy}/>
     <RecordingStatus session={session}/><CameraGrid session={session} task={task}/>
-    <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard session={session} control={control}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
+    <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard {...{session,control,inputMode,setInputMode,busy}}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
     {session.project_id === 'smart-swarm' ? <>
       {controlPermitted(session)&&<Button variant="outline" disabled={busy || !control.connected || !control.ready?.() || !!session.recording.active || !!session.pending_work.length || session.readiness.native_control_active===true}
-        onClick={() => onAction('enable_control', {})}>{session.readiness.native_control_active?'Native control enabled':'Enable native control'}</Button>}
-      <ProjectAction session={session} busy={busy} onAction={onAction}/>
-    </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected}/>}
+        onClick={() => onAction('enable_control', {input_mode:inputMode})}>{session.readiness.native_control_active?'Native control enabled':'Enable native control'}</Button>}
+      <ProjectAction session={session} busy={busy} onAction={onAction} inputMode={inputMode}/>
+    </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected} inputMode={inputMode}/>}
   </div>;
 }
 
@@ -56,20 +59,23 @@ function Journey({ session }: any) {
   </div>;
 }
 
-function ControlCard({session, control}: any) {
+function ControlCard({session, control,inputMode,setInputMode,busy}: any) {
+  const enabled=['enabled','starting','recording'].includes(session.state)||session.readiness.native_control_active===true;
   return <Card className="control-card"><span className="eyebrow">HUMAN CONTROL TARGET</span>
     <h3>{session.robot_id.toUpperCase()}</h3>
-    <p>{session.robot_id === 'so101' ? 'Native leader → follower. Enable explicitly before moving the leader.' :
-      'Use the keyboard or connected gamepad. Keep this view focused.'}</p>
-    <NativeControl robot={session.robot_id} control={control} enabled={['enabled','starting','recording'].includes(session.state)}/>
+    {session.robot_id==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={enabled} busy={busy}/>}
+    <p>Enable explicitly, then hold a direction or use the keyboard/gamepad. Keep this view focused.</p>
+    <DirectionControls robot={session.robot_id} control={control} enabled={enabled}/>
+    <NativeControl robot={session.robot_id} control={control} enabled={enabled} session={session} mode={enabled?session.project_state.input_mode:inputMode}/>
   </Card>;
 }
 
-export function SessionActions({session, busy, onAction, enableReady = true, prepareLabel = 'Prepare session',nextLabel = 'Next task'}: any) {
+export function SessionActions({session, busy, onAction, enableReady = true, prepareLabel = 'Prepare session',nextLabel = 'Next task',inputMode}: any) {
   const [outcome, setOutcome] = useState('unknown');
   const [assisted, setAssisted] = useState(false);
   const primary = session.permitted_actions.find((action: string) => action !== 'retry_validation') || session.permitted_actions[0];
-  const arguments_ = primary === 'confirm_outcome' ? {outcome, assisted} : {outcome: outcome === 'unknown' ? 'aborted' : outcome, assisted};
+  const arguments_ = primary==='enable_control'&&session.robot_id==='so101'?{input_mode:inputMode||'manual'}:
+    primary === 'confirm_outcome' ? {outcome, assisted} : {outcome: outcome === 'unknown' ? 'aborted' : outcome, assisted};
   return <div className="action-bar"><div>
     <strong>{session.receipts.length ? 'Native evidence retained' : 'Local native recording'}</strong>
     <small>Raw save and scientific acceptance are separate.</small>

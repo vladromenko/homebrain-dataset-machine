@@ -4,6 +4,7 @@ from .project_effects import component,reviewed,bind
 
 
 async def dispatch(lab,operation,request):
+    require_destination(lab,request.action)
     unresolved=[row for row in lab.journal.unresolved() if row['session_id']==request.session_id and row['id']!=operation]
     if unresolved and request.action not in ('reconcile','stop'):
         raise PermissionError('Reconcile the unresolved operation before another action')
@@ -34,9 +35,17 @@ async def dispatch(lab,operation,request):
     if request.action=='enable_control':
         return lab.result(operation,'accepted',request.expected_revision,'Native control transition acknowledged.')
     outgoing=project_request(request)
+    if request.action=='start_recording':
+        outgoing['arguments']['input_mode']=(lab.journal.profile('input-mode:'+request.session_id) or {}).get('input_mode','leader')
     if request.action=='finish_recording':
         outgoing['_native_finish_binding']=lab.journal.profile('finalize:'+request.session_id)
+    lab.journal.profile('peer-request:'+operation,outgoing)
     response=await lab.swarm.call('action',outgoing)
     response['native_acknowledgement']['project_operation_id']=response['operation_id']
     response['operation_id']=operation
     return response
+
+def require_destination(lab, action):
+    if action in ('start_recording','start_mobile','submit_job'):
+        from .storage import require
+        require(lab,'training' if action=='submit_job' else 'recording','so101' if action=='start_recording' else None)

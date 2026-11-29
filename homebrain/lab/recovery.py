@@ -145,7 +145,8 @@ async def project_operations(lab, session):
         if row["session_id"] == session["session_id"] and row.get("result"):
             result = json.loads(row["result"])
             identifier = result["native_acknowledgement"].get("project_operation_id")
-            observed = await lab.swarm.call('operation', {'identifier':identifier}) if identifier else await lab.swarm.call('find_operation', json.loads(row['request']))
+            outgoing=lab.journal.profile('peer-request:'+row['id']) or json.loads(row['request'])
+            observed = await lab.swarm.call('operation', {'identifier':identifier}) if identifier else await lab.swarm.call('find_operation', outgoing)
             if observed:
                 identifier = observed['operation_id']
                 observed["native_acknowledgement"]["project_operation_id"] = identifier

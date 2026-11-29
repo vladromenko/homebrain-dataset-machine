@@ -1,8 +1,8 @@
 import {sightlines} from './projectActions';
 
-export function ProtocolFields({action,values,set,phase,session,sha}:any) {
+export function ProtocolFields({action,values,set,phase,session,sha,inputMode}:any) {
  if(['mark','observe_pilot'].includes(action))return <ObservationFields {...{action,values,set,phase,session}}/>;
- if(action==='confirm_attended_check')return <Check label="I observed framing, native leader tracking and the physical STOP procedure in this check."
+ if(action==='confirm_attended_check')return <Check label={inputMode==='leader'?'I observed framing, native leader tracking and the physical STOP procedure in this check.':'I observed framing, follower-only manual joint/gripper movement and the physical STOP procedure in this check.'}
   checked={values.attended} set={(value:boolean)=>set('attended',value)}/>;
  if(action==='confirm_station')return <div className="protocol-fields">{sightlines.map(key=><Check key={key}
   label={key.replaceAll('_',' ')} checked={values[key]} set={(value:boolean)=>set(key,value)}/>)}

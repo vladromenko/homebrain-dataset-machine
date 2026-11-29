@@ -1,4 +1,12 @@
 """Bound model context while retaining identities, reasons and source revisions."""
+import asyncio
+
+
+async def observed(native,owner,path='/api/status'):
+    try:
+        return await asyncio.wait_for(native.observed(owner,path),1.5)
+    except TimeoutError:
+        return {'available':False,'data':{},'error':'Current native readback timed out; retained receipts remain separate.'}
 
 
 def compact(value, depth=0):
@@ -27,8 +35,7 @@ def recording(value):
 
 
 async def status(lab, session):
-    studio = await lab.native.observed('studio')
-    explorer = await lab.native.observed('explorer','/api/health')
+    studio,explorer = await asyncio.gather(observed(lab.native,'studio'),observed(lab.native,'explorer','/api/health'))
     data = studio['data']
     preview = {name:{key:camera.get(key) for key in ('connected','error','last_frame_age_ms','observed_fps')}
                for name,camera in data.get('preview',{}).get('cameras',{}).items()}

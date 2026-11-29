@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CameraTile } from '@/components/CameraTile';
@@ -9,12 +9,14 @@ import { useStartControl } from './useStartControl';
 import { DirectionControls } from './DirectionControls';
 import { RecordingStatus } from './RecordingStatus';
 import { LidarReadings } from './LidarReadings';
+import {InputMode,useInputMode} from './So101Control';
 
 export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions,view}: any) {
   const current = session?.robot_id === robot && ['demonstrations','manual-control'].includes(session.project_id) ? session : null;
   const active = controlSession?.robot_id===robot ? controlSession : current;
   useEffect(() => {onControlView(active?.session_id || null); return () => onControlView(null);}, [active?.session_id]);
-  const start = useStartControl(robot, active, retainControl||retain, control);
+  const [inputMode,setInputMode]=useInputMode(active);
+  const start = useStartControl(robot, active, retainControl||retain, control,inputMode);
   const running = active && ['enabled', 'starting', 'recording'].includes(active.state);
   const blocked = (!active && blocksNewControl(session)) || ['incomplete','unknown'].includes(active?.state);
   return <section className="operator-workspace" aria-label={`${robot.toUpperCase()} physical control`}>
@@ -30,11 +32,12 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
     {!!current?.blockers.length && <div role="alert" className="notice warning">{current.blockers.join(' · ')}</div>}
     <div className="operator-grid"><ControlCamera robot={robot} session={active||current} onView={onView} role={view?.camera_role||'top'}/><aside className="operator-panel">
       <h3>{running ? 'You have control' : 'Ready when you are'}</h3>
-      <p>{robot === 'so101' ? 'Press Start control, then move the physical leader arm. The follower follows your hand.' :
+      {robot==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={!!running} busy={start.busy}/>}
+      <p>{robot === 'so101' ? 'Choose the input mode, then press Start control. Hold a joint button in touch mode; move the physical leader in leader mode.' :
         'Press Start control, then hold a direction below. Release to stop. You can also use WASD or a gamepad.'}</p>
       <DirectionControls robot={robot} control={control} enabled={!!running}/>
       <LidarReadings robot={robot} compact/>
-      <NativeControl robot={robot} control={control} enabled={!!running}/>
+      <NativeControl robot={robot} control={control} enabled={!!running} session={active||current} mode={running?active.project_state.input_mode:inputMode}/>
       <p className="muted">Switching robot or leaving the window releases control. STOP stays available above.</p>
     </aside></div>
     {(active||current) && <RecordingOptions session={active||current} task={task} control={control} actions={active?.project_state.control_only?(controlActions||actions):actions} openTask={openTask} start={start}/>}

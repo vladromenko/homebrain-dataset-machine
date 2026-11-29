@@ -10,8 +10,13 @@ import {Records} from '@/features/Records';
 import {Projects,SettingsView,Navigation} from './Navigation';
 import {BuildStatus} from './BuildStatus';
 import {useOperatorModel} from './useOperatorModel';
+import {StationScreen} from '@/features/StationScreen';
 
 export function App() {
+ return location.pathname.startsWith('/station')?<StationScreen/>:<OperatorApp/>;
+}
+
+function OperatorApp() {
  const model=useOperatorModel();
  return <div className={`app-shell ${model.chat?'with-chat':''}`}>
   <Navigation page={model.page} connected={!!model.overview} onPage={model.onPage}/>
@@ -19,7 +24,7 @@ export function App() {
    <Notice message={model.data.error||model.tasks.error||model.selected.error} dismiss={()=>model.data.setError('')}/>
    <Advisories/><main><Page {...model}/></main><Footer/>
   </div><div className={model.chat?'assistant-slot':'assistant-slot assistant-hidden'}>
-   <Assistant session={model.session} viewContext={model.viewContext} onClose={()=>model.setChat(false)}/>
+   <Assistant session={model.session} controlSession={model.controlSession} viewContext={model.viewContext} onClose={()=>model.setChat(false)}/>
   </div>
  </div>;
 }

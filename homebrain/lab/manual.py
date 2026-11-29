@@ -30,7 +30,10 @@ async def enable(lab, session, arguments):
             raise PermissionError('A native SO101 controller or writer already owns this robot.')
         entry['owned'] = True
         operation = lab.controls.permit(session,generation)
-        receipt = await lab.studio.enable(generation,operation)
+        from ..native_adapters.so101_input import bind,mode
+        selected = mode(arguments,session)
+        bind(entry,selected,operation,generation)
+        receipt = await lab.studio.enable(generation,operation,selected)
     elif robot=='tank':
         entry['owned'] = True
         receipt = await lab.native.request('explorer','/api/lab/record/start',{'owner':entry['owner'],
@@ -45,6 +48,8 @@ async def enable(lab, session, arguments):
 
 
 async def prepare_recording(lab, session, arguments):
+    from .storage import require
+    session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     from . import catalog
     from .transitions import state
     entry = lab.controls.require(session)
@@ -59,7 +64,7 @@ async def prepare_recording(lab, session, arguments):
         proof = lab.controls.leases.entries.get((lease.get('active') or {}).get('operation_id'),{})
         if not native['teleoperation'].get('active') or native['recording'].get('active') or proof.get('session_id')!=session['session_id']:
             raise PermissionError('Native SO101 control ownership changed before Record.')
-        await lab.studio.check_preview(native)
+        await lab.studio.check_preview(native,session.get('project_state',{}).get('input_mode','leader'))
         receipt = await lab.studio.bind_dataset(session,task)
     else:
         native = await lab.controls.observed(session)

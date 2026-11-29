@@ -20,19 +20,23 @@ export function blocked(session:any,action:string,values:any,busy:boolean) {
  if(busy||!action||session.pending_work.length>0&&action!=='reconcile')return 'Waiting for authoritative operation readback.';
  if(action==='mark'&&(authority?.requires_writer_recording??true)&&session.recording.state!=='recording')return 'Placement observation requires its native recording.';
  if(action==='start_recording'&&session.readiness.native_control_active===false)return 'Enable native control explicitly before recording.';
+ if(action==='start_recording'&&session.readiness.native_control_owned===false)return 'Start control for this attempt before recording. Another native owner cannot authorize this recording.';
+ if(action===session.project_state.operator?.recommended_action?.action&&session.project_state.operator.recommended_action.blocked_reason)return session.project_state.operator.recommended_action.blocked_reason;
  if(action==='grant_relocation'&&session.project_state.phase_timing&&!session.project_state.phase_timing.ready)return session.project_state.phase_timing.reason;
- if(action==='confirm_attended_check'&&!values.attended)return 'Complete the attended check and confirm the observed following and STOP.';
+ if(action==='confirm_attended_check'&&!values.attended)return 'Complete the attended check and confirm the selected native input mode and STOP.';
  if(action==='close_incomplete'&&!values.reason?.trim())return 'Describe what interrupted this attempt.';
  if(action==='freeze_study'&&!values.freeze_reviewed)return 'Review the qualified study release first.';
  return null;
 }
 
-export function argumentsFor(action:string,values:any,phase:string,sha:string,session:any) {
+export function argumentsFor(action:string,values:any,phase:string,sha:string,session:any,inputMode?:string) {
  const fields=session.project_state.operator?.observation_fields;
- if(action==='start_recording')return {explicit_user_start:true};
+ const mode=inputMode||session.project_state.input_mode||'manual';
+ if(action==='start_recording')return {explicit_user_start:true,...(session.robot_id==='so101'?{input_mode:mode}:{})};
+ if(action==='begin_attended_check')return {input_mode:mode};
  if(action==='stop_recording')return {explicit_user_stop:true};
  if(action==='replace_attempt')return {reason_code:'technical_invalidity'};
- if(action==='confirm_attended_check')return {framing_tracking_stop_confirmed:values.attended===true};
+ if(action==='confirm_attended_check')return {framing_tracking_stop_confirmed:values.attended===true,input_mode:mode};
  if(action==='reveal')return {outcome:values.terminal||'unknown',relations_preserved:values.preserved===true};
  if(action==='close_incomplete')return {reason:values.reason.trim()};
  if(action==='confirm_station')return {...Object.fromEntries(sightlines.map(key=>[key,values[key]===true])),framing_receipt_sha256:sha};

@@ -10,6 +10,7 @@ from homebrain.agent_runtime.permissions import ROLE_TOOLS
 TOOLS = [
     ('status', 'Read the selected task and current native status', {}),
     ('receipt', 'Read the selected native episode and validation receipts', {}),
+    ('project','Read authoritative collection plan, progress, scene setup, participants, missing evidence or capture receipts',{'field':{'type':'string','enum':['next_action','progress','explanation','participants','missing_evidence','recording']}}),
     ('search', 'Search approved code/docs with revision and file hash', {'query': {'type': 'string'}}),
     ('read', 'Read an approved indexed source file', {'path': {'type': 'string'}, 'start_line': {'type':'integer','minimum':1,'default':1}}),
     ('vision', 'Inspect only the requested native robot view. SO101 uses top/wrist; Tank and ROSMASTER use front.', {'robot_id':{'type':'string','enum':['so101','tank','rosmaster']},'role':{'type':'string','enum':['top','wrist','front']},'question':{'type':'string'}}),

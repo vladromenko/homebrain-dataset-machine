@@ -48,6 +48,8 @@ events = Events(store)
 media_lock = asyncio.Lock()
 governor = Governor(config,adapters["smart-swarm"],store)
 lab = Lab(config)
+from .browser_auth import BrowserAuth, install as install_browser_auth
+browser_auth = BrowserAuth(lab.journal, config, TOKEN)
 lab.vision = vision
 governor.lab = lab
 lab.controls = Controls(lab)
@@ -69,15 +71,15 @@ def announce_investigation(job):
 agent_runtime.on_investigation = announce_investigation
 
 
-def index_sources():
-    from .indexing import index_root
-    roots = {str(ROOT)} | {root for adapter in adapters.values() for root in adapter.spec['approved_roots']}
-    peer = lab.swarm.registration()
-    if peer:
-        from .project_adapters.peer_revision import pinned
-        roots.add(str(pinned(peer)))
+def index_sources(permitted=lambda:True):
+    import os,threading
+    os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),19)
+    from .indexing import index_root,retire
+    from .agent_runtime.source_scope import roots as approved_roots
+    roots=approved_roots(agent_runtime,adapters)
+    if permitted():retire(store,roots)
     for root in roots:
-        index_root(store,Path(root))
+        index_root(store,Path(root),permitted)
 
 
 def source_revision(path, spec):
@@ -116,15 +118,32 @@ async def lifespan(app):
 
 
 async def index_when_idle():
+    import httpx
     from .lab.workload import inspect
     while True:
         try:
             load = await inspect(lab)
             if load['profile'] == 'Idle' and load['inference_permitted'] and not agent_runtime.queue.locked():
-                await asyncio.to_thread(index_sources)
-        except (OSError, ValueError) as error:
+                await guarded_index()
+        except (OSError, ValueError,httpx.HTTPError) as error:
             store.audit('index_deferred', {'reason': str(error)})
         await asyncio.sleep(60)
+
+
+async def guarded_index():
+    import threading
+    from .lab.workload import inspect
+    allowed=threading.Event();allowed.set()
+    task=asyncio.create_task(asyncio.to_thread(index_sources,allowed.is_set))
+    try:
+        while not task.done():
+            await asyncio.wait([task],timeout=.5)
+            if not task.done():
+                load=await inspect(lab)
+                if load['profile']!='Idle' or not load['inference_permitted'] or agent_runtime.queue.locked():allowed.clear()
+        await task
+    finally:
+        allowed.clear()
 
 
 async def build_semantics(hybrid):
@@ -136,41 +155,38 @@ async def build_semantics(hybrid):
 
 
 async def monitor_events():
-    previous = None
-    admitted = None
+    import httpx
+    from .notifications import selected
+    previous=None
     while True:
-        status = vision.status()
-        revision = status["scene"].get("revision",0)
-        if store.state("active_session",False):
-            if status["state"] != "Ready":
-                events.emit("camera_missing","The overview camera is unavailable. Visual guidance is suspended.",1)
-            else:
-                events.resolve('camera_missing')
-            if not status['scene'].get('quality',{}).get('dark'):
-                events.resolve('dark_view')
-            if previous is not None and revision!=previous:
-                from .memory_context import invalidate_device
-                invalidate_device(store,config['camera_id'],'Camera viewpoint changed')
-                import uuid
-                lab.journal.profile('camera_geometry',{'requires_recheck':True,'revision':revision,'change_id':uuid.uuid4().hex})
-                guidance = 'The C920 workspace references require recheck. '+status['scene'].get('guidance','Keep the pickup, release and fixed reference areas fully visible, then recheck the workspace.')
-                events.emit('viewpoint_changed',guidance,1)
-                local_voice.announce(guidance)
-            if status["scene"].get("quality",{}).get("dark"):
-                alert = events.emit("dark_view",status["scene"]["guidance"],2,90)
-                if alert:
-                    local_voice.announce(alert['text'])
-            if governor.latest:
-                native = governor.latest["live"].get("data",{})
-                recording = native.get("recording",{})
-                if recording.get("error") or recording.get("state") in ("failed","error"):
-                    events.emit("recording_failed","Native Studio reports a recording failure. Check its error before another attempt.",1)
-                count = governor.latest["intake"].get("data",{}).get("counts",{}).get("accepted_motor")
-                if count is not None and admitted is not None and count>admitted:
-                    events.emit("episode_admitted",f"The native intake receipt now reports {count} accepted motor demonstrations in its pilot scope.",2)
-                admitted = count
-        previous = revision
+        status=vision.status()
+        revision=status['scene'].get('revision',0)
+        monitor_geometry(status,previous,revision)
+        previous=revision
+        try:
+            await selected(lab,store,events)
+            events.resolve('notification_unavailable')
+        except (OSError,ValueError,KeyError,httpx.HTTPError):
+            events.emit('notification_unavailable','Selected attempt readback is unavailable. Notifications will reconcile after reconnection.',2,60)
         await asyncio.sleep(3)
+
+
+def monitor_geometry(status,previous,revision):
+    if previous is not None and revision!=previous:
+        from .memory_context import invalidate_device
+        import uuid
+        invalidate_device(store,config['camera_id'],'Workspace references changed')
+        lab.journal.profile('camera_geometry',{'requires_recheck':True,'revision':revision,'change_id':uuid.uuid4().hex})
+        guidance='The C920 workspace references require recheck. '+status['scene'].get('guidance','Keep pickup, release and fixed references visible, then recheck the workspace.')
+        events.emit('viewpoint_changed',guidance,1)
+        local_voice.announce(guidance)
+    if not store.state('active_session',False):return
+    if status['state']!='Ready':events.emit('camera_missing','The overview camera is unavailable. Visual guidance is suspended.',1)
+    else:events.resolve('camera_missing')
+    if status['scene'].get('quality',{}).get('dark'):
+        alert=events.emit('dark_view',status['scene']['guidance'],2,90)
+        if alert:local_voice.announce(alert['text'])
+    else:events.resolve('dark_view')
 
 
 app = FastAPI(title="Homebrain Lab",version="0.2.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
@@ -178,15 +194,14 @@ app = FastAPI(title="Homebrain Lab",version="0.2.0",lifespan=lifespan,docs_url=N
 
 @app.middleware("http")
 async def guard(request, call_next):
-    if request.url.hostname not in ("localhost","127.0.0.1","testserver"):
+    if not browser_auth.trusted(request.url):
         return JSONResponse({"error":"Untrusted host"},403)
     origin = request.headers.get("origin")
     handoff = request.url.path == "/api/launcher/handoff" and request.method == "POST"
     if origin and origin != str(request.base_url).rstrip("/") and not (handoff and origin == "null"):
         return JSONResponse({"error":"Cross-origin request denied"},403)
-    provided = request.headers.get("authorization","").removeprefix("Bearer ") or request.cookies.get("homebrain","")
-    public = request.url.path in ("/","/lab","/legacy","/api/login","/api/health","/api/launcher/handoff") or request.url.path.startswith(("/static/","/lab-assets/"))
-    if not public and not secrets.compare_digest(provided,TOKEN):
+    public = request.url.path in ("/","/lab","/station","/pair","/legacy","/api/login","/api/health","/api/launcher/handoff") or request.url.path.startswith(("/static/","/lab-assets/"))
+    if not public and not browser_auth.authorized(request.headers.get('authorization',''), request.cookies.get('homebrain','')):
         return JSONResponse({"error":"Authentication required"},401)
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
@@ -201,16 +216,16 @@ class Login(BaseModel):
 
 
 @app.post("/api/login")
-def login(body:Login):
+def login(body:Login, request:Request):
     if not secrets.compare_digest(body.token,TOKEN):
         raise HTTPException(401,"Invalid access token")
     response = JSONResponse({"authenticated":True})
-    response.set_cookie("homebrain",TOKEN,httponly=True,samesite="strict",max_age=28800)
-    return response
+    return browser_auth.session(response, secure=request.url.scheme=='https')
 
 
 @app.get("/")
 @app.get("/lab")
+@app.get('/station')
 def index():
     built = ROOT/"homebrain/static/lab/index.html"
     if built.exists() and (built.parent/'build.json').is_file():
@@ -368,6 +383,9 @@ def capture_and_transcribe():
 
 
 async def audio_task(function, *args):
+    from .lab.modality_profiles import require
+    try:await require(lab,'tts' if function==audio.speak else 'asr')
+    except (PermissionError,OSError,ValueError) as error:raise HTTPException(409,str(error)) from error
     if media_lock.locked():
         raise HTTPException(429,"A voice request is already active")
     async with media_lock:
@@ -468,7 +486,8 @@ def export_memory():
 
 
 app.mount("/static",StaticFiles(directory=ROOT/"homebrain/static"),name="static")
-app.include_router(lab_router(lab,TOKEN))
+install_browser_auth(app,browser_auth)
+app.include_router(lab_router(lab,TOKEN,browser_auth))
 install_agents(app,agent_runtime,adapters)
 from .voice_api import install as install_voice
 install_voice(app,local_voice)

@@ -1,5 +1,5 @@
 diff --git a/src/so101_lab/app.py b/src/so101_lab/app.py
-index 804b5ff..a112475 100644
+index 804b5ff..c08102f 100644
 --- a/src/so101_lab/app.py
 +++ b/src/so101_lab/app.py
 @@ -1,6 +1,7 @@
@@ -24,7 +24,7 @@ index 804b5ff..a112475 100644
      if teleoperation:
          from starlette.concurrency import run_in_threadpool
          teleoperation.stop()
-@@ -140,6 +147,9 @@ async def start(request:Request):
+@@ -140,35 +147,55 @@ async def start(request:Request):
          did=data.pop('dataset_id')
          generation=data.pop('expected_stop_generation',hardware_stop_generation)
          if generation!=hardware_stop_generation:raise ValueError('Запуск отменён предыдущим STOP. Обновите статус перед новым нажатием')
@@ -34,7 +34,16 @@ index 804b5ff..a112475 100644
          def begin():
              with hardware_control_lock:
                  if policy_is_active():raise ValueError('Сначала остановите политику кнопкой STOP рук перед записью')
-@@ -150,25 +160,33 @@ async def start(request:Request):
+                 dataset=manager.dataset_info(did)
+                 hardware=dataset['source']=='hardware'
++                current=teleoperation.status() if teleoperation else {}
++                mode=data.get('input_mode',current.get('input_mode','leader') if current.get('active') else 'leader')
++                if mode not in ('manual','leader'):raise ValueError('Unknown native SO101 input mode')
++                if current.get('active') and current.get('input_mode','leader')!=mode:
++                    raise ValueError('Press STOP before changing SO101 input mode')
++                data['input_mode']=mode
+                 if teleoperation and (hardware or teleoperation.status().get('active')):
+                     teleoperation.stop_for_recording()
                  if hardware and camera_preview:camera_preview.start(explicit_user_start=True,settings=dataset.get('settings',{}))
                  with hardware_start_guard:
                      if generation!=hardware_stop_generation:raise ValueError('Запуск отменён кнопкой STOP. Запись не началась')
@@ -49,7 +58,7 @@ index 804b5ff..a112475 100644
  
  @app.post('/api/teleoperation/{action}')
 -def teleoperation_action(action:str):
-+def teleoperation_action(action:str,request:Request=None,expected_stop_generation:int|None=None):
++def teleoperation_action(action:str,request:Request=None,expected_stop_generation:int|None=None,input_mode:str='leader'):
      if teleoperation is None:raise HTTPException(503,'Телеоперация ещё запускается')
      try:
          if action=='stop':return request_hardware_stop()
@@ -61,18 +70,22 @@ index 804b5ff..a112475 100644
          with hardware_control_lock:
              if manager.status().get('active'):raise ValueError('Сначала остановите запись. Она уже управляет руками')
              if policy_is_active():raise ValueError('Сначала остановите политику кнопкой STOP рук перед телеоперацией')
-             if teleoperation.status().get('active'):return teleoperation.status()
+-            if teleoperation.status().get('active'):return teleoperation.status()
++            if teleoperation.status().get('active'):
++                if teleoperation.status().get('input_mode','leader') != input_mode:
++                    raise ValueError('Press STOP before changing SO101 input mode')
++                return teleoperation.status()
              with hardware_start_guard:
                  if generation!=hardware_stop_generation:raise ValueError('Запуск рук отменён кнопкой STOP')
 -                return teleoperation.start(explicit_user_start=True)
 +                lab_lease.operation_guard(operation,hardware_stop_generation)
-+                result=teleoperation.start(explicit_user_start=True)
++                result=teleoperation.start(explicit_user_start=True,input_mode=input_mode)
 +                lab_lease.activate(operation)
 +                return result
      except Exception as e:raise HTTPException(409,str(e))
  
  @app.post('/api/preview/{action}')
-@@ -185,7 +203,9 @@ def preview_action(action:str):
+@@ -185,7 +212,9 @@ def preview_action(action:str):
  def record_action(action:str):
      try:
          if action=='stop':request_hardware_stop();return manager.status()
@@ -83,7 +96,7 @@ index 804b5ff..a112475 100644
      except Exception as e:raise HTTPException(409,str(e))
  @app.get('/api/frame/{camera}')
  def frame(camera:str):
-@@ -355,3 +375,10 @@ async def websocket(ws:WebSocket):
+@@ -355,3 +384,13 @@ async def websocket(ws:WebSocket):
  @app.get('/')
  def index():return FileResponse(ROOT/'static/index.html',headers={'Cache-Control':'no-store'})
  app.mount('/static',StaticFiles(directory=ROOT/'static'),name='static')
@@ -94,6 +107,9 @@ index 804b5ff..a112475 100644
 +
 +from .lab_status import install as install_lab_status
 +install_lab_status(app,lambda:manager,lambda:teleoperation,lambda:camera_preview,lambda:hardware_stop_generation)
++
++from .lab_manual import install as install_lab_manual
++install_lab_manual(app,lambda:manager,lambda:teleoperation,lambda:hardware_stop_generation,hardware_control_lock,hardware_start_guard)
 diff --git a/src/so101_lab/camera_recovery.py b/src/so101_lab/camera_recovery.py
 new file mode 100644
 index 0000000..c7b6f6b
@@ -135,6 +151,20 @@ index 0000000..c7b6f6b
 +        except (OSError, RuntimeError, ValueError):
 +            pass
 +        await asyncio.sleep(2)
+diff --git a/src/so101_lab/hardware.py b/src/so101_lab/hardware.py
+index f8cbd44..40116f0 100644
+--- a/src/so101_lab/hardware.py
++++ b/src/so101_lab/hardware.py
+@@ -83,7 +83,8 @@ def hardware_settings(settings: dict | None = None) -> dict:
+     return result
+ 
+ 
+-def hardware_paths(settings: dict | None = None, leader: bool = True, include_cameras: bool = True) -> list[str]:
++def hardware_paths(settings: dict | None = None, leader: bool | None = None, include_cameras: bool = True) -> list[str]:
++    leader = (settings or {}).get('input_mode','leader') != 'manual' if leader is None else leader
+     cfg = hardware_settings(settings)
+     paths = [cfg['follower_port']]
+     if include_cameras:paths.extend(cfg['cameras'].values())
 diff --git a/src/so101_lab/lab_finish.py b/src/so101_lab/lab_finish.py
 new file mode 100644
 index 0000000..87651df
@@ -319,6 +349,54 @@ index 0000000..6d2257e
 +                await JSONResponse({'detail':'Use the authenticated Homebrain app'},403)(scope,receive,send)
 +        else:
 +            await self.app(scope,receive,send)
+diff --git a/src/so101_lab/lab_manual.py b/src/so101_lab/lab_manual.py
+new file mode 100644
+index 0000000..17d733e
+--- /dev/null
++++ b/src/so101_lab/lab_manual.py
+@@ -0,0 +1,42 @@
++"""Loopback manual transport shares the existing controller lock and lease."""
++from fastapi import HTTPException, Request
++from . import lab_lease
++from .manual import ManualSource, capabilities
++
++
++def active_source(manager, teleoperation):
++    recorder = manager() if callable(manager) else manager
++    control = teleoperation() if callable(teleoperation) else teleoperation
++    owner = recorder if recorder and recorder.status().get('active') else control
++    source = owner.source if owner and owner.status().get('active') else None
++    if not isinstance(source,ManualSource):
++        raise ValueError('Explicitly enable native manual mode before joint input')
++    return source
++
++
++def install(app, manager, teleoperation, generation, controller_lock, start_guard):
++    @app.get('/api/lab/manual/capabilities')
++    def read_capabilities():
++        try:
++            result = capabilities()
++            status = teleoperation().status() if teleoperation() else {}
++            recording = manager().status() if manager() else {}
++            mode = recording.get('settings',{}).get('input_mode') if recording.get('active') else status.get('input_mode')
++            return {**result,'input_mode':mode,'hardware_stop_generation':generation()}
++        except (OSError,ValueError,KeyError) as error:
++            raise HTTPException(409,str(error)) from error
++
++    @app.post('/api/lab/manual/input')
++    async def manual_input(request: Request):
++        try:
++            packet = await request.json()
++            with start_guard:
++                expected = packet.get('expected_generation')
++                if isinstance(expected,bool) or not isinstance(expected,int) or expected != generation():
++                    raise ValueError('Manual input was fenced by STOP')
++                operation = lab_lease.operation_guard(packet.get('operation_id'),expected)
++                if not operation or not lab_lease.active or lab_lease.active['operation_id'] != operation:
++                    raise ValueError('Manual input belongs to another native controller')
++                return active_source(manager,teleoperation).accept(packet)
++        except (OSError,ValueError,KeyError,TypeError) as error:
++            raise HTTPException(409,str(error)) from error
 diff --git a/src/so101_lab/lab_status.py b/src/so101_lab/lab_status.py
 new file mode 100644
 index 0000000..7abaaf8
@@ -366,135 +444,594 @@ index 0000000..7abaaf8
 +        except (OSError,ValueError):
 +            pass
 +    return active
-diff --git a/tests/test_camera_recovery.py b/tests/test_camera_recovery.py
+diff --git a/src/so101_lab/manual.py b/src/so101_lab/manual.py
 new file mode 100644
-index 0000000..ffc3241
+index 0000000..5b96c78
 --- /dev/null
-+++ b/tests/test_camera_recovery.py
-@@ -0,0 +1,26 @@
++++ b/src/so101_lab/manual.py
+@@ -0,0 +1,133 @@
++"""Follower-only human input through the calibrated native hardware owner."""
++import math
 +import threading
-+from types import SimpleNamespace
-+from so101_lab.camera_recovery import recover
-+
-+
-+def test_preview_reconnect_retains_identity_and_settings(monkeypatch):
-+    old = SimpleNamespace(error='USB disconnected', device='/dev/persistent-camera', cfg={'fps':30}, info={}, close=lambda:None)
-+    preview = SimpleNamespace(lock=threading.RLock(), borrowers=set(), cameras={'top':old})
-+    class Replacement:
-+        def __init__(self, name, device, cfg):
-+            self.name,self.device,self.cfg,self.info=name,device,cfg,{}
-+        def start(self):
-+            self.error=None
-+    monkeypatch.setattr('so101_lab.camera_recovery.CameraCapture', Replacement)
-+    assert recover(preview, {'active':False}, {'active':False}) == ['top']
-+    assert preview.cameras['top'].device == old.device
-+    assert preview.cameras['top'].cfg == old.cfg
-+    assert preview.cameras['top'].info['recovery_generation'] == 1
-+
-+
-+def test_active_recording_or_borrower_is_never_reopened(monkeypatch):
-+    preview = SimpleNamespace(lock=threading.RLock(), borrowers=set(), cameras={'top':SimpleNamespace(error='USB disconnected')})
-+    monkeypatch.setattr('so101_lab.camera_recovery.CameraCapture', lambda *args:(_ for _ in ()).throw(AssertionError('No camera opens')))
-+    assert recover(preview, {'active':True}, {}) == []
-+    preview.borrowers.add('native-recorder')
-+    assert recover(preview, {}, {}) == []
-diff --git a/tests/test_lab_finish.py b/tests/test_lab_finish.py
-new file mode 100644
-index 0000000..76c0cf5
---- /dev/null
-+++ b/tests/test_lab_finish.py
-@@ -0,0 +1,28 @@
-+"""A delayed Homebrain Finish cannot end a new native owner's recording."""
-+import threading
-+from fastapi import FastAPI
-+from fastapi.testclient import TestClient
-+from so101_lab.lab_finish import install
-+
-+
-+def test_finish_binding_is_checked_inside_native_lock():
-+    lock = threading.RLock()
-+    effects = []
-+    current = {'active':True,'state':'recording','dataset_id':'new-dataset','session_id':'new-session'}
-+    def status():
-+        assert lock._is_owned()
-+        return current
-+    def command(action):
-+        assert lock._is_owned()
-+        effects.append(action)
-+        return {'state':'saving'}
-+    app = FastAPI()
-+    install(app,status,command,lock)
-+    with TestClient(app) as client:
-+        stale = client.post('/api/lab/record/finish',json={'dataset_id':'old-dataset','session_id':'old-session'})
-+        assert stale.status_code==409 and effects==[]
-+        own = client.post('/api/lab/record/finish',json={'dataset_id':'new-dataset','session_id':'new-session'})
-+        assert own.status_code==200 and effects==['end']
-+        current['state']='saving'
-+        repeated = client.post('/api/lab/record/finish',json={'dataset_id':'new-dataset','session_id':'new-session'})
-+        assert repeated.status_code==200 and effects==['end']
-diff --git a/tests/test_lab_lease.py b/tests/test_lab_lease.py
-new file mode 100644
-index 0000000..15fc3dc
---- /dev/null
-+++ b/tests/test_lab_lease.py
-@@ -0,0 +1,60 @@
-+import json
 +import time
-+import pytest
-+from so101_lab import lab_lease
++from .hardware import HardwareSource, JOINTS, calibration_snapshot, hardware_settings
++
++INPUT_TTL = .25
 +
 +
-+def receipt(tmp_path, monkeypatch):
-+    monkeypatch.setattr(lab_lease, 'folder', lambda:tmp_path)
-+    value = {'contract_version':'homebrain.lab.v1','operation_id':'a'*32,'expected_generation':5,
-+             'boot_id':lab_lease.BOOT_ID,'expires':time.monotonic()+.7,'revoked':False,'state':'intent'}
-+    path = tmp_path/('dataset-ds_'+'b'*16+'.json')
-+    path.write_text(json.dumps(value))
-+    return path,value
++def joint_limits(calibration, name):
++    if name == 'gripper':
++        return 0., 100., 'percent_calibrated_range'
++    entry = calibration['values']['follower'][name]
++    half = (entry['range_max']-entry['range_min'])*180/4095
++    return max(-175., -half), min(175., half), 'degrees'
 +
 +
-+def test_delayed_project_worker_cannot_refresh_away_stop_fence(tmp_path, monkeypatch):
-+    path,value = receipt(tmp_path, monkeypatch)
-+    assert lab_lease.dataset_guard('ds_'+'b'*16,5) == 'a'*32
-+    with pytest.raises(ValueError):
-+        lab_lease.dataset_guard('ds_'+'b'*16,6)
-+    value['revoked']=True
-+    path.write_text(json.dumps(value))
-+    with pytest.raises(ValueError):
-+        lab_lease.dataset_guard('ds_'+'b'*16,5)
++def capabilities(settings=None):
++    cfg = hardware_settings(settings)
++    calibration = calibration_snapshot(cfg['calibration_dir'])
++    joints = []
++    for name in JOINTS:
++        low, high, unit = joint_limits(calibration, name)
++        joints.append({'name':name, 'label':name.replace('_',' ').title(),
++                       'min':low, 'max':high, 'unit':unit})
++    return {'input_modes':['manual','leader'], 'joints':joints, 'input_ttl_s':INPUT_TTL,
++            'required_devices':{'manual':['follower'],'leader':['follower','leader']},
++            'calibration_sha256':calibration['files']['follower']['sha256'],
++            'capability_source':'saved native calibration; hardware not opened',
++            'cartesian_available':False, 'physical_qualification':'pending_mode_specific_attended_check'}
 +
 +
-+def test_native_finalization_survives_browser_loss(tmp_path, monkeypatch):
-+    path,value = receipt(tmp_path, monkeypatch)
-+    (tmp_path/('operation-'+'a'*32+'.json')).write_text(json.dumps({**value,'expires':0}))
-+    lab_lease.activate('a'*32)
-+    lab_lease.finish()
-+    assert not lab_lease.must_stop({'active':True,'state':'saving'}, {'active':False})
-+    assert lab_lease.must_stop({'active':True,'state':'ready'}, {'active':False})
-+    lab_lease.activate(None)
++class ManualSource:
++    source = 'hardware'
++    input_mode = 'manual'
++
++    def __init__(self, settings=None, *, capture_cameras=False, camera_provider=None):
++        self.hardware = HardwareSource(settings, teleoperate=False,
++            capture_cameras=capture_cameras, camera_provider=camera_provider)
++        self.cfg = self.hardware.cfg
++        self.lock = threading.RLock()
++        self.sequence = -1
++        self.received = None
++        self.velocities = {}
++        self.precision = True
++        self.stop_requested = None
++
++    @property
++    def cameras(self):
++        return self.hardware.cameras
++
++    def start(self, *, explicit_user_start=False, stop=None):
++        self.stop_requested = stop
++        self.clear()
++        result = self.hardware.start(explicit_user_start=explicit_user_start, stop=stop)
++        return {**result, 'input_mode':'manual', 'teleoperation_profile':None,
++                'manual_profile':'fresh measured joint jog; bounded native send',
++                'human_interventions':'per-frame manual_input and input_sequence'}
++
++    def clear(self):
++        with self.lock:
++            self.velocities = {}
++            self.received = None
++
++    def accept(self, packet, now=None):
++        now = time.monotonic() if now is None else now
++        issued = packet['issued_monotonic']
++        sequence = packet['sequence']
++        values = packet['velocities']
++        if isinstance(issued,bool) or not isinstance(issued,(int,float)) or not math.isfinite(issued) or not 0 <= now-issued <= INPUT_TTL:
++            raise ValueError('Manual input expired or has an invalid native timestamp')
++        if isinstance(sequence,bool) or not isinstance(sequence,int) or sequence < 0:
++            raise ValueError('Manual sequence must be a nonnegative integer')
++        if not isinstance(values,dict) or set(values)-set(JOINTS):
++            raise ValueError('Manual input contains an unknown native joint')
++        if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not -1 <= v <= 1 for v in values.values()):
++            raise ValueError('Manual velocities must be finite normalized values in [-1,1]')
++        if not isinstance(packet['precision'],bool):
++            raise ValueError('Manual precision must be a boolean')
++        with self.lock:
++            if sequence <= self.sequence:
++                raise ValueError('Stale manual input sequence')
++            self.sequence, self.received = sequence, issued
++            self.velocities, self.precision = dict(values), packet['precision']
++        return {'accepted':True, 'sequence':sequence, 'input_mode':'manual', 'input_ttl_s':INPUT_TTL}
++
++    def desired(self, observation, now):
++        with self.lock:
++            live = self.received is not None and 0 <= now-self.received <= INPUT_TTL
++            values = dict(self.velocities) if live else {}
++            precision, sequence = self.precision, self.sequence
++        dt = min(.05, max(0., now-(self.hardware.last_command_ns or int(now*1e9))/1e9))
++        targets = []
++        for name, measured in zip(JOINTS, observation['observation.state']):
++            low, high, unit = joint_limits(self.hardware.calibration, name)
++            speed = min(30., self.cfg['max_speed_degrees_s'])
++            speed = min(30., self.cfg['max_gripper_step']*self.cfg['fps']) if name == 'gripper' else speed
++            delta = values.get(name,0.)*speed*dt*(.25 if precision else 1.)
++            targets.append(max(low,min(high,measured+delta)))
++        return targets, {'velocities':values,'precision':precision,'input_sequence':sequence,
++                         'input_expired':not live,'intervention':any(values.values())}
++
++    def sample(self, frame_id, *, stop=None, require_images=True):
++        stopped = stop or self.stop_requested
++        if stopped and stopped():
++            raise InterruptedError('Manual control stopped before observation')
++        observation = self.hardware.observe(require_images=require_images)
++        targets, input_state = self.desired(observation,time.monotonic())
++        if stopped and stopped():
++            raise InterruptedError('Manual control stopped before send')
++        action = self.hardware.send(targets,observation)
++        return {**observation,**action,'frame_id':frame_id,'input_mode':'manual',
++                'manual_input':input_state,'teleoperation_phase':'manual',
++                'tracking_error':[a-b for a,b in zip(targets,observation['observation.state'])]}
++
++    def control_sample(self):
++        return self.sample(0,require_images=False)
++
++    def begin_episode(self):
++        self.hardware.begin_episode()
++
++    def close(self):
++        self.clear()
++        return self.hardware.close()
 +
 +
-+def test_unmanaged_native_dataset_has_no_new_requirement(tmp_path, monkeypatch):
-+    monkeypatch.setattr(lab_lease, 'folder', lambda:tmp_path)
-+    assert lab_lease.dataset_guard('ds_'+'c'*16,9) is None
-+    assert lab_lease.operation_guard(None,9) is None
++def recording_source(settings, *, camera_provider=None):
++    mode = settings.get('input_mode','leader')
++    if mode not in ('manual','leader'):
++        raise ValueError('Unknown native SO101 input mode')
++    if mode == 'manual':
++        return ManualSource(settings,capture_cameras=True,camera_provider=camera_provider)
++    return HardwareSource(settings,camera_provider=camera_provider)
+diff --git a/src/so101_lab/raw_validation.py b/src/so101_lab/raw_validation.py
+new file mode 100644
+index 0000000..5ef6395
+--- /dev/null
++++ b/src/so101_lab/raw_validation.py
+@@ -0,0 +1,145 @@
++"""Saved native episode validation, including distinct manual calibration scope."""
++import json
++from PIL import Image
++from .features import FeatureContract, safe_child, validate_raw_frame
++from .recording import SCHEMA, dataset_cameras, _hash_file, _positive_timestamp
 +
 +
-+def test_previous_boot_and_implausible_future_lease_are_rejected(tmp_path, monkeypatch):
-+    path, value = receipt(tmp_path, monkeypatch)
-+    value['boot_id'] = 'previous-boot'
-+    path.write_text(json.dumps(value))
-+    with pytest.raises(ValueError):
-+        lab_lease.dataset_guard('ds_'+'b'*16, 5)
-+    value.update(boot_id=lab_lease.BOOT_ID, expires=time.monotonic()+1000)
-+    path.write_text(json.dumps(value))
-+    with pytest.raises(ValueError):
-+        lab_lease.dataset_guard('ds_'+'b'*16, 5)
++def metadata_for(path, dataset):
++    metadata = json.loads((path/'episode.json').read_text())
++    checks = [('status','complete'),('schema_version',SCHEMA),('episode_id',path.name),
++              ('dataset_id',dataset['dataset_id']),('source',dataset['source'])]
++    for key, expected in checks:
++        if metadata.get(key) != expected:
++            raise ValueError('Episode metadata mismatch: '+key)
++    sessions = {session['session_id'] for session in dataset.get('sessions',[])}
++    if metadata.get('session_id') not in sessions:
++        raise ValueError('Unknown episode session_id')
++    if not str(metadata.get('task','')).strip():
++        raise ValueError('Episode task is missing')
++    digest = _hash_file(path/'frames.jsonl')
++    if digest != metadata.get('frames_sha256'):
++        raise ValueError('Hash frames.jsonl does not match')
++    validate_calibration(metadata,dataset)
++    return metadata,digest
 +
 +
-+def test_completed_homebrain_proof_requires_a_fresh_browser_intent(tmp_path, monkeypatch):
-+    path, value = receipt(tmp_path, monkeypatch)
-+    value['state'] = 'done'
-+    path.write_text(json.dumps(value))
-+    with pytest.raises(ValueError):
-+        lab_lease.dataset_guard('ds_'+'b'*16, 5)
++def validate_calibration(metadata, dataset):
++    if dataset['source'] != 'hardware':
++        return
++    mode = metadata.get('input_mode','leader')
++    provenance = metadata.get('provenance',{})
++    if mode not in ('manual','leader') or provenance.get('input_mode',mode) != mode:
++        raise ValueError('Native input_mode provenance mismatch')
++    roles = ('follower',) if mode == 'manual' else ('leader','follower')
++    if mode == 'manual' and provenance.get('input_mode') != 'manual':
++        raise ValueError('Manual recording requires explicit native manual provenance')
++    for role in roles:
++        expected = dataset.get('calibration',{}).get('files',{}).get(role,{}).get('sha256')
++        snapshot = metadata.get('calibration',{}).get('files',{}).get(role,{}).get('sha256')
++        live = provenance.get('live_calibration',{}).get(role,{})
++        if not expected or snapshot != expected or live.get('verified_live') is not True or live.get('snapshot_sha256') != expected:
++            raise ValueError('No matching calibration readback: '+role)
++
++
++def timestamp_fields(row, state):
++    keys = ('timestamp_ns','observation_timestamp_ns','state_read_start_ns','state_read_end_ns',
++            'state_timestamp_ns','action_send_start_ns','action_send_end_ns','action_timestamp_ns')
++    values = {name:_positive_timestamp(row[name],name) for name in keys}
++    timestamp, observed, read_start, read_end, measured, send_start, send_end, applied = values.values()
++    if not timestamp == observed or not read_start <= measured == read_end <= observed <= send_start <= applied == send_end:
++        raise ValueError('Causal state/observation/action timestamp order violated')
++    if state['last_time'] is not None and (timestamp <= state['last_time'] or applied <= state['last_action_time']):
++        raise ValueError('Nonmonotonic observation/action timestamps')
++    return timestamp,observed,measured,applied
++
++
++def validate_image(path, dataset, camera, info, state):
++    image_path = safe_child(path,info['path'])
++    if _hash_file(image_path) != info['sha256']:
++        raise ValueError(camera+': raw image hash mismatch')
++    with Image.open(image_path) as image:
++        image.load()
++        if image.format != 'PNG' or image.mode != 'RGB':
++            raise ValueError(camera+': lossless RGB PNG required')
++        if camera in state['dimensions'] and state['dimensions'][camera] != list(image.size):
++            raise ValueError(camera+': resolution changed inside the episode')
++        state['dimensions'][camera] = list(image.size)
++        if dataset['source'] == 'hardware' and image.size != (640,480):
++            raise ValueError(camera+': hardware schema requires 640x480')
++
++
++def camera_sample(path, dataset, camera, info, observed, state):
++    timestamp = _positive_timestamp(info['timestamp_ns'],camera+' timestamp')
++    read_start = _positive_timestamp(info['read_start_ns'],camera+' read_start')
++    read_end = _positive_timestamp(info['read_end_ns'],camera+' read_end')
++    if not read_start <= timestamp == read_end <= observed:
++        raise ValueError(camera+': future timestamp or invalid read interval')
++    sequence = info['sequence']
++    if isinstance(sequence,bool) or not isinstance(sequence,int) or sequence <= 0:
++        raise ValueError(camera+': invalid sequence')
++    previous = state['previous_sequences'].get(camera)
++    reused = previous == sequence
++    skipped = max(0,sequence-previous-1) if previous is not None else 0
++    if previous is not None and sequence < previous:
++        raise ValueError(camera+': decreasing sequence')
++    if info.get('reused') is not reused or info.get('dropped_since_previous') != skipped:
++        raise ValueError(camera+': invalid reuse/drop counters')
++    state['previous_sequences'][camera] = sequence
++    state['reused'][camera] += int(reused)
++    state['dropped'][camera] += skipped
++    validate_image(path,dataset,camera,info,state)
++    state['max_camera_age'] = max(state['max_camera_age'],(observed-timestamp)/1e6)
++    return timestamp
++
++
++def validate_row(path, dataset, metadata, row, cameras, contract, state, allow_test):
++    if row.get('schema_version') != SCHEMA or row.get('source') != dataset['source']:
++        raise ValueError('Incompatible raw schema/source')
++    validate_raw_frame(row,contract,training=True,allow_test=allow_test)
++    frame_id = row['frame_id']
++    if isinstance(frame_id,bool) or not isinstance(frame_id,int) or frame_id <= 0 or (state['last_id'] is not None and frame_id <= state['last_id']):
++        raise ValueError('Nonmonotonic or invalid frame_id')
++    timestamp,observed,measured,applied = timestamp_fields(row,state)
++    if tuple(row.get('cameras',{})) != cameras:
++        raise ValueError('Raw cameras do not match dataset camera order')
++    if metadata.get('input_mode') == 'manual' and (row.get('input_mode') != 'manual' or not isinstance(row.get('manual_input'),dict)):
++        raise ValueError('Manual recording frame lacks native input provenance')
++    camera_times = [camera_sample(path,dataset,c,row['cameras'][c],observed,state) for c in cameras]
++    state['max_pair_skew'] = max(state['max_pair_skew'],(max(camera_times)-min(camera_times))/1e6 if len(camera_times)>1 else 0.)
++    state['max_state_to_action'] = max(state['max_state_to_action'],(applied-measured)/1e6)
++    if state['last_time'] is not None:
++        state['max_period'] = max(state['max_period'],(timestamp-state['last_time'])/1e9)
++    state.update(first_time=state['first_time'] or timestamp,last_time=timestamp,last_id=frame_id,last_action_time=applied,count=state['count']+1)
++
++
++def result_for(path, metadata, digest, state):
++    if state['count'] == 0 or metadata.get('frames') != state['count'] or metadata.get('writer_enqueued') != state['count']:
++        raise ValueError('Raw/writer counts differ or episode is empty')
++    if metadata.get('reused_camera_frames') != state['reused'] or metadata.get('dropped_camera_frames') != state['dropped']:
++        raise ValueError('Final camera reuse/drop counters differ')
++    if metadata.get('first_timestamp_ns') != state['first_time'] or metadata.get('last_timestamp_ns') != state['last_time']:
++        raise ValueError('Episode timestamp boundaries differ')
++    duration = (state['last_time']-state['first_time'])/1e9
++    return {'episode_id':path.name,'session_id':metadata['session_id'],'frames':state['count'],'frames_sha256':digest,
++            'duration_s':duration,'fps_requested':metadata.get('fps_requested'),
++            'fps_observed':((state['count']-1)/duration if duration>0 else None),'max_sample_period_s':state['max_period'],
++            'max_camera_age_ms':state['max_camera_age'],'max_camera_pair_skew_ms':state['max_pair_skew'],
++            'max_state_to_action_ms':state['max_state_to_action'],'camera_dimensions':state['dimensions'],
++            'reused_camera_frames':state['reused'],'dropped_camera_frames':state['dropped'],
++            'input_mode':metadata.get('input_mode','leader')}
++
++
++def validate_episode(path, dataset, *, allow_test_data=False, stop=None):
++    metadata,digest = metadata_for(path,dataset)
++    cameras = dataset_cameras(dataset)
++    contract = FeatureContract(mode='rgb_state',camera_mode='two_camera' if cameras==('top','wrist') else 'wrist_only_experimental')
++    state = {'count':0,'first_time':None,'last_time':None,'last_id':None,'last_action_time':None,
++             'previous_sequences':{},'dimensions':{},'reused':{c:0 for c in cameras},'dropped':{c:0 for c in cameras},
++             'max_camera_age':0.,'max_pair_skew':0.,'max_period':0.,'max_state_to_action':0.}
++    with (path/'frames.jsonl').open() as source:
++        for line in source:
++            if stop and stop():
++                raise InterruptedError('Raw validation cancelled')
++            validate_row(path,dataset,metadata,json.loads(line),cameras,contract,state,allow_test_data)
++    return result_for(path,metadata,digest,state)
+diff --git a/src/so101_lab/recording.py b/src/so101_lab/recording.py
+index 8dac7c6..b1e822e 100644
+--- a/src/so101_lab/recording.py
++++ b/src/so101_lab/recording.py
+@@ -20,7 +20,8 @@ from concurrent.futures import ThreadPoolExecutor
+ from datetime import datetime, timezone
+ from pathlib import Path
+ 
+-from .hardware import JOINTS, ROOT, HardwareSource, calibration_snapshot, hardware_paths, hardware_settings,configure_cv
++from .hardware import JOINTS, ROOT, calibration_snapshot, hardware_paths, hardware_settings,configure_cv
++from .manual import recording_source as HardwareSource
+ from .resources import ResourceLease, assert_disk_space, assert_hardware_available
+ 
+ SCHEMA = 'so101-raw-v1'
+@@ -79,108 +80,8 @@ def _positive_timestamp(value,label):
+ 
+ 
+ def _validate_episode_raw(path, dataset, *, allow_test_data=False, stop=None):
+-    """Validate saved bytes and causal timestamps; this cannot verify physical accuracy."""
+-    from PIL import Image
+-    from .features import FeatureContract, safe_child, validate_raw_frame
+-    metadata = json.loads((path/'episode.json').read_text())
+-    if metadata.get('status')!='complete': raise ValueError('Эпизод не имеет статуса complete')
+-    if metadata.get('schema_version')!=SCHEMA: raise ValueError('Несовместимая raw schema эпизода')
+-    if metadata.get('episode_id')!=path.name: raise ValueError('Episode ID не совпадает с папкой')
+-    if metadata.get('dataset_id')!=dataset['dataset_id']: raise ValueError('Неверный dataset_id эпизода')
+-    if metadata.get('source')!=dataset['source']: raise ValueError('Смешаны источники hardware/test')
+-    sessions = {session['session_id'] for session in dataset.get('sessions',[])}
+-    if metadata.get('session_id') not in sessions: raise ValueError('Неизвестный session_id эпизода')
+-    if not str(metadata.get('task','')).strip(): raise ValueError('Нет текста задачи')
+-    manifest = path/'frames.jsonl'
+-    manifest_hash = _hash_file(manifest)
+-    if manifest_hash!=metadata.get('frames_sha256'): raise ValueError('Hash frames.jsonl не совпадает')
+-    if dataset['source']=='hardware':
+-        for role in ('leader','follower'):
+-            expected = dataset.get('calibration',{}).get('files',{}).get(role,{}).get('sha256')
+-            snapshot_hash = metadata.get('calibration',{}).get('files',{}).get(role,{}).get('sha256')
+-            live = metadata.get('provenance',{}).get('live_calibration',{}).get(role,{})
+-            if not expected or snapshot_hash!=expected or live.get('verified_live') is not True or live.get('snapshot_sha256')!=expected:
+-                raise ValueError(f'Нет согласованного calibration readback: {role}')
+-    cameras=dataset_cameras(dataset)
+-    contract = FeatureContract(mode='rgb_state',camera_mode='two_camera' if cameras==('top','wrist') else 'wrist_only_experimental')
+-    count,first_time,last_time,last_id = 0,None,None,None
+-    last_action_time = None
+-    previous_sequences = {}
+-    dimensions = {}
+-    reused = {camera:0 for camera in cameras}
+-    dropped = {camera:0 for camera in cameras}
+-    max_camera_age,max_pair_skew,max_period,max_state_to_action = 0.,0.,0.,0.
+-    with manifest.open() as source:
+-        for line in source:
+-            if stop and stop(): raise InterruptedError('Raw validation остановлена пользователем')
+-            row = json.loads(line)
+-            if row.get('schema_version')!=SCHEMA or row.get('source')!=dataset['source']:
+-                raise ValueError('Несовместимая schema/source raw строки')
+-            validate_raw_frame(row,contract,training=True,allow_test=allow_test_data)
+-            frame_id = row['frame_id']
+-            if isinstance(frame_id,bool) or not isinstance(frame_id,int) or frame_id<=0 or (last_id is not None and frame_id<=last_id):
+-                raise ValueError('Немонoтонный/неверный frame_id')
+-            timestamp = _positive_timestamp(row['timestamp_ns'],'timestamp_ns')
+-            observation_time = _positive_timestamp(row['observation_timestamp_ns'],'observation_timestamp_ns')
+-            state_start = _positive_timestamp(row['state_read_start_ns'],'state_read_start_ns')
+-            state_end = _positive_timestamp(row['state_read_end_ns'],'state_read_end_ns')
+-            state_time = _positive_timestamp(row['state_timestamp_ns'],'state_timestamp_ns')
+-            action_start = _positive_timestamp(row['action_send_start_ns'],'action_send_start_ns')
+-            action_end = _positive_timestamp(row['action_send_end_ns'],'action_send_end_ns')
+-            action_time = _positive_timestamp(row['action_timestamp_ns'],'action_timestamp_ns')
+-            if not (timestamp==observation_time and state_start<=state_time==state_end<=observation_time<=action_start<=action_time==action_end):
+-                raise ValueError('Нарушен причинный порядок state/observation/action timestamps')
+-            if last_time is not None and (timestamp<=last_time or action_time<=last_action_time):
+-                raise ValueError('Немонoтонные observation/action timestamps')
+-            if tuple(row.get('cameras',{}))!=cameras: raise ValueError('Raw не соответствует режиму камер датасета')
+-            camera_times=[]
+-            for camera in cameras:
+-                info = row['cameras'][camera]
+-                camera_time = _positive_timestamp(info['timestamp_ns'],camera+' timestamp')
+-                capture_start = _positive_timestamp(info['read_start_ns'],camera+' read_start')
+-                capture_end = _positive_timestamp(info['read_end_ns'],camera+' read_end')
+-                if not capture_start<=camera_time==capture_end<=observation_time:
+-                    raise ValueError(f'{camera}: timestamp из будущего/неверный read interval')
+-                sequence = info['sequence']
+-                if isinstance(sequence,bool) or not isinstance(sequence,int) or sequence<=0:
+-                    raise ValueError(f'{camera}: неверный sequence')
+-                previous = previous_sequences.get(camera)
+-                is_reused = previous==sequence
+-                skipped = max(0,sequence-previous-1) if previous is not None else 0
+-                if previous is not None and sequence<previous: raise ValueError(f'{camera}: sequence идёт назад')
+-                if info.get('reused') is not is_reused or info.get('dropped_since_previous')!=skipped:
+-                    raise ValueError(f'{camera}: неверные reuse/drop counters')
+-                previous_sequences[camera]=sequence
+-                reused[camera]+=int(is_reused); dropped[camera]+=skipped
+-                image_path = safe_child(path,info['path'])
+-                if _hash_file(image_path)!=info['sha256']: raise ValueError(f'{camera}: raw image hash mismatch')
+-                with Image.open(image_path) as image:
+-                    image.load()
+-                    if image.format!='PNG' or image.mode!='RGB': raise ValueError(f'{camera}: нужен lossless RGB PNG')
+-                    if camera in dimensions and dimensions[camera]!=list(image.size):
+-                        raise ValueError(f'{camera}: разрешение изменилось внутри эпизода')
+-                    dimensions[camera]=list(image.size)
+-                    if dataset['source']=='hardware' and image.size!=(640,480):
+-                        raise ValueError(f'{camera}: hardware schema требует 640×480')
+-                camera_times.append(camera_time)
+-                max_camera_age=max(max_camera_age,(observation_time-camera_time)/1e6)
+-            max_pair_skew=max(max_pair_skew,(max(camera_times)-min(camera_times))/1e6 if len(camera_times)>1 else 0.)
+-            max_state_to_action=max(max_state_to_action,(action_time-state_time)/1e6)
+-            if last_time is not None: max_period=max(max_period,(timestamp-last_time)/1e9)
+-            first_time=first_time or timestamp;last_time=timestamp;last_id=frame_id;last_action_time=action_time;count+=1
+-    if count==0 or metadata.get('frames')!=count or metadata.get('writer_enqueued')!=count:
+-        raise ValueError('Число raw frames/записей writer не совпало или эпизод пуст')
+-    if metadata.get('reused_camera_frames')!=reused or metadata.get('dropped_camera_frames')!=dropped:
+-        raise ValueError('Итоговые camera reuse/drop counters не совпали')
+-    if metadata.get('first_timestamp_ns')!=first_time or metadata.get('last_timestamp_ns')!=last_time:
+-        raise ValueError('Границы timestamps эпизода не совпали')
+-    duration=(last_time-first_time)/1e9
+-    return {'episode_id':path.name,'session_id':metadata['session_id'],'frames':count,'frames_sha256':manifest_hash,
+-            'duration_s':duration,'fps_requested':metadata.get('fps_requested'),
+-            'fps_observed':((count-1)/duration if duration>0 else None),'max_sample_period_s':max_period,
+-            'max_camera_age_ms':max_camera_age,'max_camera_pair_skew_ms':max_pair_skew,
+-            'max_state_to_action_ms':max_state_to_action,'camera_dimensions':dimensions,
+-            'reused_camera_frames':reused,'dropped_camera_frames':dropped}
++    from .raw_validation import validate_episode
++    return validate_episode(path,dataset,allow_test_data=allow_test_data,stop=stop)
+ 
+ 
+ def finalize_dataset_path(dataset_path, allow_test_data=False, progress=None, stop=None):
+@@ -673,7 +574,9 @@ class RecordingManager:
+                     'calibration':dataset['calibration'],'operator_labels':{},'scan_history_available':False,
+                     'recording_protocol':dataset.get('settings',{}).get('recording_protocol','standard'),
+                     'smooth_recording_actions':bool(cfg.get('smooth_recording_actions',False)),
+-                    'max_speed_degrees_s':float(cfg.get('max_speed_degrees_s',45.))}
++                    'max_speed_degrees_s':float(cfg.get('max_speed_degrees_s',45.)),
++                    'input_mode':cfg.get('input_mode','leader'),
++                    'interventions':'per-frame manual_input' if cfg.get('input_mode')=='manual' else 'leader demonstration'}
+         writer = EpisodeWriter(path,metadata,on_preview=self._preview)
+         self.writer = writer
+         self._update(state='recording',episode_id=episode_id,frames_written=0,frames_enqueued=0,episode_start_monotonic_ns=time.monotonic_ns())
+diff --git a/src/so101_lab/teleoperation.py b/src/so101_lab/teleoperation.py
+index d193c70..8956eae 100644
+--- a/src/so101_lab/teleoperation.py
++++ b/src/so101_lab/teleoperation.py
+@@ -11,7 +11,7 @@ import time
+ import traceback
+ from pathlib import Path
+ 
+-from .hardware import HardwareSource, hardware_paths, hardware_settings
++from .hardware import HardwareSource, JOINTS, hardware_paths, hardware_settings
+ from .jobs import atomic
+ from .resources import ROOT, assert_hardware_available
+ 
+@@ -44,7 +44,7 @@ class TeleoperationManager:
+                     for name, camera in self.source.cameras.items()}
+             return result
+ 
+-    def start(self, *, explicit_user_start=False, settings=None):
++    def start(self, *, explicit_user_start=False, settings=None, input_mode='leader'):
+         if not explicit_user_start:
+             raise PermissionError("Телеоперация включается только кнопкой оператора в UI")
+         with self.lock:
+@@ -52,14 +52,17 @@ class TeleoperationManager:
+                 raise ValueError("Телеоперация уже включена; сначала нажмите STOP")
+             if self.current.get("hardware_stop_state") == "torque_disable_unconfirmed_operator_check_required":
+                 raise RuntimeError("Снятие torque не подтверждено. Проверьте аппаратный STOP перед новым запуском")
++            if input_mode not in ('manual','leader'):
++                raise ValueError('Unknown native SO101 input mode')
+             cfg = hardware_settings(settings)
+-            assert_hardware_available(hardware_paths(cfg,include_cameras=False))
+-            source = HardwareSource(cfg, teleoperate=True, capture_cameras=False)
++            assert_hardware_available(hardware_paths(cfg,leader=input_mode=='leader',include_cameras=False))
++            from .manual import ManualSource
++            source = ManualSource(cfg) if input_mode=='manual' else HardwareSource(cfg,teleoperate=True,capture_cameras=False)
+             self.source = source
+             self.stop_event.clear()
+             self.images = {}
+             self.current = {"state": "starting", "active": True, "hardware_open": False,
+-                            "recording": False, "samples": 0, "settings": cfg,
++                            "recording": False, "samples": 0, "settings": cfg, "input_mode":input_mode,
+                             "message": "Подключаем руки. Запись датасета выключена"}
+             self._update()
+             self.thread = threading.Thread(target=self._run, args=(source, cfg),
+@@ -101,32 +104,83 @@ class TeleoperationManager:
+         Image.fromarray(image["image"]).save(output, format="JPEG", quality=78)
+         return output.getvalue()
+ 
++    def _record_sample(self, sample, samples):
++        with self.lock:
++            self._manual_command_evidence(sample)
++            self.images = sample["images"]
++            self.current.update(samples=samples, measured_joints=sample["observation.state"],
++                sent_action=sample["action"], last_sample_ns=sample["timestamp_ns"],
++                leader_requested=sample.get('leader_action_requested'),tracking_error=sample.get('tracking_error'),
++                limits_applied=sample.get('limits_applied'),phase=sample.get('teleoperation_phase'),
++                manual_input=sample.get('manual_input'))
++
++    def _manual_command_evidence(self, sample):
++        input_state = sample.get('manual_input')
++        if not input_state:
++            return
++        counts = self.current.setdefault('manual_command_evidence',{
++            'nonzero_input_samples':0,'arm_input_samples':0,'gripper_input_samples':0,
++            'applied_arm_samples':0,'applied_gripper_samples':0,'last_nonzero_input_ns':None,
++            'last_applied_arm_ns':None,'last_applied_gripper_ns':None,
++            'max_applied_arm_delta':0.,'max_applied_gripper_delta':0.,
++            'source':'native transmitted action minus fresh measured state; physical motion unverified'})
++        values = input_state.get('velocities',{})
++        arm_input = any(values.get(name,0.) != 0 for name in JOINTS[:5])
++        gripper_input = values.get('gripper',0.) != 0
++        stamp = sample.get('action_timestamp_ns',sample['timestamp_ns'])
++        if arm_input or gripper_input:
++            counts['nonzero_input_samples'] += 1
++            counts['last_nonzero_input_ns'] = stamp
++        counts['arm_input_samples'] += int(arm_input)
++        counts['gripper_input_samples'] += int(gripper_input)
++        deltas = [abs(a-b) if values.get(name,0.) != 0 else 0.
++                  for name,a,b in zip(JOINTS,sample['action'],sample['observation.state'])]
++        for kind,delta in (('arm',max(deltas[:5])),('gripper',deltas[-1])):
++            if delta > 1e-6:
++                counts['applied_'+kind+'_samples'] += 1
++                counts['last_applied_'+kind+'_ns'] = stamp
++                counts['max_applied_'+kind+'_delta'] = max(counts['max_applied_'+kind+'_delta'],delta)
++
++    def _finish_control(self, source, samples, state, error, trace):
++        try:
++            stop_errors = source.close()
++        except Exception as exc:
++            stop_errors = [str(exc)]
++        if stop_errors:
++            state, error = "failed", "Torque disable unconfirmed; check hardware STOP. " + str(stop_errors)
++        if trace:
++            log = self.root / "logs/teleoperation-errors.log"
++            try:
++                log.parent.mkdir(parents=True, exist_ok=True)
++                with log.open("a") as out:
++                    out.write(trace + "\n")
++            except OSError:
++                pass
++        with self.lock:
++            self.images = {}
++        self._update(state=state, active=False, hardware_open=False, error=error,
++            samples=samples, stop_errors=stop_errors,
++            hardware_stop_state="torque_disable_unconfirmed_operator_check_required" if stop_errors else "devices_closed",
++            message="Control stopped. No dataset was created" if not error else error)
++
+     def _run(self, source, cfg):
+         samples = 0
+         started = time.monotonic()
+         last_persist = started
+-        state = "stopped"
+-        error = None
+-        trace = None
+-        stop_errors = []
++        state, error, trace = "stopped", None, None
+         try:
+             provenance = source.start(explicit_user_start=True, stop=self.stop_event.is_set)
+-            self._update(state="teleoperating", hardware_open=True, provenance=provenance,
+-                         message="Follower следует за leader. Данные не записываются")
++            manual = self.current.get('input_mode') == 'manual'
++            message = 'Manual joint control ready. Hold a jog control to move' if manual else 'Follower tracks leader. Data is not recorded'
++            self._update(state="teleoperating", hardware_open=True, provenance=provenance,message=message)
+             while not self.stop_event.is_set():
+                 before = time.monotonic()
+                 sample = source.sample(samples + 1, stop=self.stop_event.is_set)
+                 samples += 1
+-                with self.lock:
+-                    self.images = sample["images"]
+-                    self.current.update(samples=samples, measured_joints=sample["observation.state"],
+-                        sent_action=sample["action"], last_sample_ns=sample["timestamp_ns"],
+-                        leader_requested=sample.get('leader_action_requested'),tracking_error=sample.get('tracking_error'),
+-                        limits_applied=sample.get('limits_applied'),phase=sample.get('teleoperation_phase'))
++                self._record_sample(sample,samples)
+                 if time.monotonic() - last_persist >= 1:
+                     self._update(observed_hz=samples / (time.monotonic() - started))
+                     last_persist = time.monotonic()
+-                # No catch-up commands after a slow USB read.
+                 elapsed = time.monotonic() - before
+                 self.stop_event.wait(max(0.,1 / cfg['teleoperation_control_hz'] - elapsed))
+         except Exception as exc:
+@@ -134,23 +188,4 @@ class TeleoperationManager:
+                 state, error = "failed", f"{type(exc).__name__}: {exc}"
+                 trace = traceback.format_exc()
+         finally:
+-            try:
+-                stop_errors = source.close()
+-            except Exception as exc:
+-                stop_errors = [str(exc)]
+-            if stop_errors:
+-                state, error = "failed", "Снятие torque не подтверждено; проверьте аппаратный STOP. " + str(stop_errors)
+-            if trace:
+-                log = self.root / "logs/teleoperation-errors.log"
+-                try:
+-                    log.parent.mkdir(parents=True, exist_ok=True)
+-                    with log.open("a") as out:
+-                        out.write(trace + "\n")
+-                except OSError:
+-                    pass  # Cleanup has already run; retain the error in memory/status.
+-            with self.lock:
+-                self.images = {}
+-            self._update(state=state, active=False, hardware_open=False, error=error,
+-                samples=samples, stop_errors=stop_errors,
+-                hardware_stop_state="torque_disable_unconfirmed_operator_check_required" if stop_errors else "devices_closed",
+-                message="Телеоперация остановлена. Датасет не создавался" if not error else error)
++            self._finish_control(source,samples,state,error,trace)

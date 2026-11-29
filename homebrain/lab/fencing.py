@@ -17,6 +17,10 @@ async def decorate(lab, session):
     session['readiness']['native_stop_generation'] = observed[key]
     entry = lab.controls.connections.get(session['session_id']) if lab.controls else None
     session['readiness']['input_epoch'] = entry.get('input_epoch') if entry else None
+    if robot=='so101':
+        session['readiness']['native_control_active'] = bool(observed.get('teleoperation',{}).get('active'))
+        session['readiness']['input_mode'] = entry.get('input_mode') if entry else observed.get('teleoperation',{}).get('input_mode')
+        session['readiness']['manual'] = observed.get('manual') or session['readiness'].get('manual')
     return session
 
 

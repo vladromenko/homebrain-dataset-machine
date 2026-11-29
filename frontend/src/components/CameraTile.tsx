@@ -11,7 +11,7 @@ export function CameraTile({robot, role, recordingState, refreshMs = 1000}: {rob
   const [focused, setFocused] = useState(false);
   const label = role === 'top' ? 'Workspace · top' : role === 'wrist' ? 'Gripper · wrist' : 'Robot · front';
   return <section className="camera-tile">
-    <div className="camera-head"><span>{label}</span><Badge variant="outline">{robot.toUpperCase()} · {frame.failed ? 'OFFLINE' : 'LIVE'}</Badge>
+    <div className="camera-head"><span>{label}</span><Badge variant="outline">{robot.toUpperCase()} · {frame.failed ? 'OFFLINE' : frame.age!==null&&frame.age>500?'OLDER FRAME':'LIVE'}</Badge>
       <Button variant="ghost" size="icon" aria-label={`Focus ${robot} ${role} camera`}
         onClick={() => {selectCamera(robot,role);setFocused(true);}}><Expand size={14}/></Button>
     </div><CameraImage {...frame} label={`${robot} ${role}`}/>
@@ -22,14 +22,15 @@ export function CameraTile({robot, role, recordingState, refreshMs = 1000}: {rob
       <DialogHeader><DialogTitle>{robot.toUpperCase()} · {label} · {recordingState.replaceAll('_', ' ')}</DialogTitle></DialogHeader>
       <Button variant="destructive" onClick={() => api(`${lab}/stop/${robot}`, {})}><Square size={13}/> STOP {robot.toUpperCase()}</Button>
       <CameraImage {...frame} label={`${robot} ${role}`}/>
-      <p className="muted">Native source pixels · {frame.age === null ? 'age unavailable' : `${Math.round(frame.age)} ms at fetch`} · {recordingState}</p>
+      <p className="muted">Native source pixels · {frame.age === null ? 'age unavailable' : `${Math.round(frame.age)} ms estimated age`} · {recordingState}</p>
     </DialogContent></Dialog>
   </section>;
 }
 
 function useNativeFrame(robot: string, role: string, refreshMs: number) {
   const [source, setSource] = useState('');
-  const [age, setAge] = useState<number | null>(null);
+  const [received, setReceived] = useState<{age:number;at:number}|null>(null);
+  const age=useFrameAge(received);
   const [failed, setFailed] = useState(true);
   const current = useRef('');
   useEffect(() => {
@@ -38,7 +39,8 @@ function useNativeFrame(robot: string, role: string, refreshMs: number) {
       if (document.hidden || pending) return;
       pending = true;
       try {
-        const response = await fetch(`${lab}/frame/${robot}/${role}`, {credentials: 'same-origin'});
+        const started=performance.now();
+        const response = await fetch(`${lab}/frame/${robot}/${role}`, {credentials: 'same-origin',signal:AbortSignal.timeout(2000)});
         if (!response.ok) throw new Error('Native frame unavailable');
         const blob = await response.blob();
         if (active) {
@@ -47,7 +49,7 @@ function useNativeFrame(robot: string, role: string, refreshMs: number) {
           if (current.current) URL.revokeObjectURL(current.current);
           current.current = next; setSource(next);
           const age = response.headers.get('X-Frame-Age-Ms');
-          setAge(age !== null && Number.isFinite(Number(age)) ? Number(age) : null); setFailed(false);
+          setReceived(age !== null && Number.isFinite(Number(age)) ? {age:Number(age)+performance.now()-started,at:performance.now()} : null); setFailed(false);
         }
       } catch { if (active) setFailed(true); }
       finally { pending = false; }
@@ -55,7 +57,13 @@ function useNativeFrame(robot: string, role: string, refreshMs: number) {
     refresh(); const timer = setInterval(refresh, Math.max(200, refreshMs));
     return () => {active = false; clearInterval(timer); if (current.current) URL.revokeObjectURL(current.current);};
   }, [robot, role, refreshMs]);
-  return {source, age, failed};
+  return {source, age, failed:failed||age!==null&&age>Math.max(1500,refreshMs*3)};
+}
+
+function useFrameAge(received:{age:number;at:number}|null) {
+ const [now,setNow]=useState(performance.now());
+ useEffect(()=>{const timer=setInterval(()=>setNow(performance.now()),250);return()=>clearInterval(timer);},[]);
+ return received?received.age+Math.max(0,now-received.at):null;
 }
 
 function CameraImage({source, failed, label}: {source: string; failed: boolean; label: string}) {

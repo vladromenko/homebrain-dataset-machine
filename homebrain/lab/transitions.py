@@ -28,6 +28,8 @@ def card(session):
 
 
 async def prepare(lab, session, arguments):
+    from .storage import require
+    session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     task = card(session)
     if session["robot_id"] == "so101":
         receipt = await lab.studio.prepare(session, task)
@@ -48,7 +50,10 @@ async def enable(lab, session, arguments):
             raise PermissionError('Native control is already active. Reconcile its owner first.')
         generation = expected(arguments, observed['hardware_stop_generation'])
         operation = lab.controls.permit(session, generation)
-        receipt = await lab.studio.enable(generation, operation)
+        from ..native_adapters.so101_input import bind,mode
+        selected = mode(arguments,session)
+        bind(entry,selected,operation,generation)
+        receipt = await lab.studio.enable(generation, operation,selected)
     elif session["robot_id"] == "tank":
         receipt = await tank_start(lab, session, False, arguments)
     else:
@@ -76,6 +81,8 @@ async def tank_start(lab, session, recording, arguments):
 
 
 async def start(lab, session, arguments):
+    from .storage import require
+    session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     from .project_effects import reviewed
     geometry = lab.journal.profile('camera_geometry') or {}
     if 'top' in card(session)['camera_roles'] and geometry.get('requires_recheck') and not reviewed(geometry):

@@ -1,0 +1,37 @@
+{
+  "schema": "homebrain.unified.components.v1",
+  "homebrain": {
+    "repository": "vladromenko/homebrain-dataset-machine",
+    "branch": "codex/homebrain-unified"
+  },
+  "components": {
+    "studio": {
+      "repository": "vladromenko/so101-lerobot-imitation-learning",
+      "baseline": "5c5c8043668db08601b68f1c0fa11a0c77e3dbc2",
+      "branch": "codex/homebrain-lab-fence",
+      "adapter_commit": "bf6aaedb0e287d6dab3098f0076d9532bd1f1836"
+    },
+    "explorer": {
+      "repository": "vladromenko/explorer-4.0",
+      "baseline": "89bba26780619ddec7355da60c7b57a006711daf",
+      "branch": "codex/homebrain-lab-api",
+      "adapter_commit": "a663739ea4b326681a23bd4e2dc3bf5a45469cb9"
+    },
+    "smart_swarm": {
+      "repository": "vladromenko/smart-swarm",
+      "branch": "codex/smart-swarm-lab-plugin",
+      "commit": "9b225336e2d217d418f1dbdf9f6a8fde5c15d8e5"
+    },
+    "mac_launcher": {
+      "repository": "vladromenko/robot-lab-menu",
+      "commit": "6f243f51de276704c55d7c02e48932061ed95576",
+      "release": "v0.2.0-mac.2"
+    },
+    "lan_proxy": {
+      "package": "caddy",
+      "version": "2.6.2-6ubuntu0.24.04.3",
+      "source": "Ubuntu noble-updates arm64 package; apt verified archive",
+      "bind": "192.168.0.168:8443"
+    }
+  }
+}

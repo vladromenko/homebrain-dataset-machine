@@ -26,13 +26,12 @@ class ManualSelection(BaseModel):
     robot_id: str = Field(pattern=r'^(so101|tank|rosmaster)$')
 
 
-def router(lab, token):
+def router(lab, token, browser_auth=None):
     api = APIRouter()
     commit = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
     dirty = bool(subprocess.check_output(['git', '-C', str(ROOT), 'status', '--porcelain', '--untracked-files=no'], text=True).strip())
     from ..build_identity import frontend
     build = frontend(ROOT,commit)
-
     @api.get("/api/health")
     def health():
         return {"service_id": "homebrain-lab", "contract_version": "homebrain.lab.v1", "source_commit": commit, 'source_dirty': dirty,
@@ -49,8 +48,10 @@ def router(lab, token):
             consume(lab.journal, str(form.get("ticket", "")))
         except PermissionError as error:
             raise HTTPException(401, str(error)) from error
-        response = RedirectResponse("/lab", status_code=303)
-        response.set_cookie("homebrain", token, httponly=True, samesite="lax", max_age=28800)
+        response = RedirectResponse('/station' if form.get('view')=='station' else '/lab', status_code=303)
+        if browser_auth:
+            return browser_auth.session(response, secure=request.url.scheme=='https')
+        response.set_cookie("homebrain", token, httponly=True, samesite="strict", max_age=28800)
         return response
 
     from .catalog_api import install as install_catalog
@@ -62,7 +63,8 @@ def router(lab, token):
     from .observations import install
     install(api, lab)
     install_read_routes(api, lab)
-    install_action_routes(api, lab, token)
+    install_station_route(api,lab)
+    install_action_routes(api, lab, token, browser_auth)
     return api
 
 
@@ -105,7 +107,17 @@ def install_read_routes(api, lab):
             raise HTTPException(503,str(error)) from error
 
 
-def install_action_routes(api, lab, token):
+def install_station_route(api, lab):
+    @api.get('/api/lab/v1/station')
+    async def station():
+        import time
+        store = getattr(lab,'memory_store',None)
+        identifier = store.state('selected_session') if store else None
+        session = await lab.snapshot(identifier) if identifier else None
+        return {'overview':await lab.overview(),'session':session,'observed_at':time.time()}
+
+
+def install_action_routes(api, lab, token, browser_auth=None):
     @api.post('/api/lab/v1/control-sessions')
     async def manual_session(body: ManualSelection):
         from .manual import select
@@ -132,8 +144,12 @@ def install_action_routes(api, lab, token):
     async def control(socket: WebSocket, identifier: str):
         import secrets
         origin = socket.headers.get("origin")
-        expected = str(socket.url).replace("ws://", "http://").split("/api/")[0]
-        if origin != expected or not secrets.compare_digest(socket.cookies.get("homebrain", ""), token):
+        expected = str(socket.url).replace("wss://", "https://").replace("ws://", "http://").split("/api/")[0]
+        authorized = browser_auth.authorized('',socket.cookies.get('homebrain','')) if browser_auth else secrets.compare_digest(socket.cookies.get('homebrain',''),token)
+        trusted = browser_auth.trusted(socket.url) if browser_auth else True
+        if not trusted or origin != expected or not authorized:
             await socket.close(code=4403)
             return
+        if browser_auth:
+            socket.state.auth_expires=browser_auth.expires(socket.cookies.get('homebrain',''))
         await lab.controls.open(socket, await lab.snapshot(identifier))

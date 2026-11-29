@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { startControl, recordFromControl } from './startControl';
 
-export function useStartControl(robot: string, session: any, retain: any, control: any) {
+export function useStartControl(robot: string, session: any, retain: any, control: any,inputMode?:string) {
   const request = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [phase, setPhase] = useState('');
@@ -18,7 +18,7 @@ export function useStartControl(robot: string, session: any, retain: any, contro
     if (request.current) return;
     const pending = new AbortController(); request.current = pending;
     setBusy(true); setError(''); setPhase('Checking devices…'); control.clearInputs();
-    try {await startControl(robot, session, {retain, phase: setPhase, ready: control.ready}, pending.signal);}
+    try {await startControl(robot, session, {retain, phase: setPhase, ready: control.ready,inputMode}, pending.signal);}
     catch (failure) {setError(pending.signal.aborted ? 'Control cancelled. Press Start control when this view is focused.' : String(failure));}
     finally {request.current = null; setBusy(false);}
   }

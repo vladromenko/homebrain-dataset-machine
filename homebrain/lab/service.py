@@ -78,9 +78,12 @@ class Lab:
             if current != saved:
                 self.journal.save_session(current)
             native=await self.native.request('studio','/api/lab/status')
+            from .project_control_scope import readback
+            await readback(self,current,native)
             dataset=current['native_ids'].get('studio_dataset_id') or current['readiness'].get('component',{}).get('native_dataset_id')
             current['readiness']['native_control_active']=bool(native.get('teleoperation',{}).get('active'))
             current['recording']=native['recording'] if dataset and native['recording'].get('dataset_id')==dataset else {'state':'No native recording bound','active':False}
+            current['project_state'].update(self.journal.profile('input-mode:'+identifier) or {})
             current["project_state"]["homebrain_operations"] = self.journal.operations(identifier)
             self.pending(current)
             if any(row.get('status')=='unknown' for row in current['pending_work']):
@@ -142,41 +145,8 @@ class Lab:
             return result
 
     async def project_control(self, request):
-        if request.action not in ('enable_control', 'start_recording', 'finish_recording'):
-            return
-        session = await self.snapshot(request.session_id)
-        from .project_control_scope import require_target
-        require_target(session, request.action)
-        if session['revision'] != request.expected_revision:
-            raise ValueError('Project revision changed; refresh before acting')
-        entry = self.controls.require(session)
-        from .fencing import input_epoch
-        input_epoch(request.arguments,entry)
-        if request.action in ('enable_control', 'start_recording'):
-            entry['owned'] = True
-        if request.action == 'enable_control':
-            native = await self.native.request('studio', '/api/lab/status')
-            if native['teleoperation'].get('active'):
-                raise PermissionError('Native control is already active. Reconcile its owner first.')
-            generation = expected(request.arguments, native['hardware_stop_generation'])
-            proof = self.controls.permit(session, generation)
-            await self.studio.enable(generation, proof)
-        if request.action == 'start_recording':
-            native = await self.native.request('studio', '/api/lab/status')
-            if not native['teleoperation'].get('active'):
-                raise PermissionError('Explicitly enable native control before recording this project task.')
-            dataset = session['native_ids'].get('studio_dataset_id') or session['readiness'].get('component', {}).get('native_dataset_id')
-            if not dataset:
-                raise ValueError('Prepare the project task before native recording')
-            await self.controls.record_permit(session, native, dataset, request.arguments)
-        if request.action == 'finish_recording':
-            native = await self.native.request('studio', '/api/lab/status')
-            dataset = session['native_ids'].get('studio_dataset_id') or session['readiness'].get('component',{}).get('native_dataset_id')
-            if not dataset or native['recording'].get('dataset_id')!=dataset or not native['recording'].get('session_id'):
-                raise PermissionError('Native recording ownership changed; refresh the retained attempt before Finish')
-            self.controls.leases.finalize(session['session_id'])
-            self.journal.profile('finalize:'+request.session_id, {'dataset_id':dataset,'session_id':native['recording']['session_id'],
-                'episode_id': native['recording'].get('episode_id'), 'finish_intent': True})
+        from .project_native import control
+        return await control(self,request)
 
     def result(self, identifier, state, revision, message="Reconcile the authoritative snapshot before retrying.", acknowledgement=None):
         return ActionResult(status=state, operation_id=identifier, revision=revision,

@@ -23,7 +23,7 @@ class Controls:
 
     async def open(self, socket, session):
         identifier = session["session_id"]
-        if self.connections:
+        if any(row['robot_id']==session['robot_id'] for row in self.connections.values()):
             await socket.close(code=4409, reason="Another browser owns this control connection")
             return
         await socket.accept()
@@ -35,7 +35,7 @@ class Controls:
                 await self.mobile(socket, session, entry)
             else:
                 await self.browser(socket, session, entry)
-        except (WebSocketDisconnect, TimeoutError, OSError, ValueError):
+        except (WebSocketDisconnect, TimeoutError, OSError, ValueError, PermissionError):
             pass
         finally:
             self.connections.pop(identifier, None)
@@ -70,6 +70,14 @@ class Controls:
     async def browser(self, socket, session, entry):
         while True:
             packet = await asyncio.wait_for(socket.receive_json(), timeout=1)
+            expires=getattr(getattr(socket,'state',None),'auth_expires',None)
+            if expires is not None and time.time()>=expires:
+                raise PermissionError('Browser session expired. Pair or open Homebrain again before enabling.')
+            if packet.get('kind')=='handoff':
+                await self.release(session,entry)
+                await socket.send_json({'kind':'control_released','requires_explicit_reconnect':True})
+                await socket.close(code=4400,reason='Control explicitly released to another screen')
+                return
             if packet.get("kind") == "clear":
                 entry['last_packet'] = 0
                 entry['input_epoch'] = uuid.uuid4().hex
@@ -79,14 +87,32 @@ class Controls:
                     entry["last_packet"] = time.monotonic()
                     self.leases.heartbeat(session["session_id"])
                 await self.input(session, entry, packet)
+            elif packet.get('kind') == 'manual_input' and session['robot_id']=='so101':
+                from .so101_input import input_packet
+                await input_packet(self,session,entry,packet)
             else:
                 raise ValueError("Unsupported direct control packet")
+            from .so101_input import window
             await socket.send_json({'kind':'browser_lease','focused':time.monotonic()-entry['last_packet']<.7,
-                                    'input_epoch':entry['input_epoch']})
+                                    'input_epoch':entry['input_epoch'],'input_window':window(entry)})
+            if session['robot_id']=='so101' and packet['kind']=='heartbeat':
+                await self.so101_status(socket,session,entry)
+
+    async def so101_status(self, socket, session, entry):
+        if time.monotonic()-entry.get('status_at',0)<.5:
+            return
+        from .so101_input import capabilities
+        entry['status_at'] = time.monotonic()
+        status = await self.lab.native.request('studio','/api/lab/status')
+        status['manual'] = await capabilities(self.lab,session)
+        await socket.send_json({'kind':'native_status','data':status})
 
     async def input(self, session, entry, packet):
         downstream = entry["native"]
         if downstream is None:
+            if packet['kind']=='clear_inputs':
+                from .so101_input import neutral
+                await neutral(self,entry)
             return
         if session["robot_id"] == "tank":
             if packet["kind"] in ("heartbeat", "key", "clear_inputs"):
@@ -154,7 +180,10 @@ class Controls:
             operation = (native.get('active') or {}).get('operation_id')
             if self.leases.entries.get(operation, {}).get('session_id') != session['session_id']:
                 raise PermissionError('The active native controller belongs to another session')
-        return self.permit(session, generation, dataset)
+        operation = self.permit(session, generation, dataset)
+        from .so101_input import bind
+        bind(self.require(session),session.get('project_state',{}).get('input_mode','leader'),operation,generation)
+        return operation
 
     def permit(self, session, generation, dataset=None):
         self.require(session)

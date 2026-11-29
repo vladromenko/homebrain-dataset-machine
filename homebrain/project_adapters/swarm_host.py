@@ -67,6 +67,10 @@ def job_evidence(facade, result):
             result['eligibility'] = {'eligible':False,'reason':str(error)}
         result['corpus_sha256'] = sha256(manifest.read_bytes()).hexdigest()
         result['review_source'] = str(progress)
+    eligibility=result.setdefault('recipe_eligibility',{})
+    for recipe in result.get('recipes',[]):
+        eligibility.setdefault(recipe['id'],{**result['eligibility'],'corpus_sha256':result.get('corpus_sha256')} if recipe['id'] in
+            ('native-act-fit-v1','native-smolvla-fit-v1') else {'eligible':False,'reason':'The project has not published recipe-specific eligibility and a reviewed corpus identity.'})
     return result
 
 
