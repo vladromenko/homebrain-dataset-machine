@@ -119,7 +119,9 @@ async def reset():
 
 @app.get('/fixture/memories')
 def fixture_memories():
-    return memory.memories()
+    with memory.db() as db:
+        rows=db.execute('SELECT m.*,e.device_id,e.project_id,e.dependencies FROM memory m LEFT JOIN memory_evidence e ON e.memory_id=m.id ORDER BY m.id DESC').fetchall()
+    return [dict(row) for row in rows]
 
 
 @app.post('/fixture/release-investigation')
@@ -130,7 +132,9 @@ def release_investigation():
 
 @app.get('/api/lab/v1/frame/{robot}/{role}')
 def frame(robot:str,role:str):
-    return Response(lab.native.jpeg,media_type='image/jpeg',headers={'X-Frame-Age-Ms':'15','X-Frame-Sequence':'10'})
+    from homebrain.lab.view_context import frames
+    reference=frames(lab).remember(robot,role,lab.native.jpeg,{'age_ms':15,'sequence':10})
+    return Response(lab.native.jpeg,media_type='image/jpeg',headers={'X-Frame-Age-Ms':'15','X-Frame-Sequence':'10','X-Frame-Ref':reference})
 
 
 @app.post('/fixture/retained/{state}')

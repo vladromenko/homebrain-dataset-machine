@@ -23,18 +23,18 @@ async def invoke(runtime, identifier, tool, arguments, adapters):
             raise PermissionError('Unknown specialist')
         return await runtime.delegate(identifier, role, str(arguments['question'])[:1500])
     if tool == 'status':
-        result = await status(runtime.lab, session)
+        result = {**await status(runtime.lab,session),'view_context':scope.get('view_context')}
     elif tool == 'receipt':
         result = await episode(runtime,session,adapters,scope['role'])
     elif tool == 'search':
-        result = search(runtime, str(arguments['query'])[:500], session, adapters, scope['role'])
+        result = search(runtime,str(arguments['query'])[:500],(scope.get('view_context') or session) if scope['role']=='hardware' else session,adapters,scope['role'])
     elif tool == 'read':
         result = read(runtime, arguments['path'], adapters, arguments.get('start_line',1))
     elif tool == 'vision':
         from .vision import inspect
-        result = await inspect(runtime,arguments)
+        result = await inspect(runtime,arguments,scope.get('view_context'))
     elif tool == 'memory':
-        result = memory(runtime,session,str(arguments.get('query',scope['text']))[:500])
+        result = memory(runtime,session,str(arguments.get('query',scope['text']))[:500],scope.get('view_context'))
     elif tool in ('git', 'check'):
         from .investigation import investigate
         result = await investigate(runtime, tool, arguments, adapters)
@@ -47,10 +47,11 @@ async def invoke(runtime, identifier, tool, arguments, adapters):
     return result
 
 
-def memory(runtime, session, query):
+def memory(runtime, session, query, view=None):
     from ..memory_context import retrieve
-    current = session or {}
-    return {'memory':compact(retrieve(runtime.store,current.get('project_id'),device=current.get('robot_id'),
+    from .context_scope import information,devices
+    current = information(session,view)
+    return {'memory':compact(retrieve(runtime.store,current.get('project_id'),device=devices(runtime,current),
                                       task=current.get('task_id'),query=query)), 'retrieval':'scoped_lexical_fts5'}
 
 

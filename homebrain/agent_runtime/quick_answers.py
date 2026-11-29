@@ -12,16 +12,20 @@ def intent(text):
         return 'saved',None
     if query in ('why was this selected episode rejected','why was this episode rejected','why was the selected episode rejected','почему отклонили запись','почему эпизод отклонен'):
         return 'rejection',None
-    view = re.fullmatch(r'(?:what can|what does|is the camera available for) (tank|rosmaster|so101)(?: see)?(?: right now)?',query)
+    scene = re.fullmatch(r'(?:what can|what does) (tank|rosmaster|so101|this robot|it) see(?: right now)?',query)
+    if scene:return 'scene',scene[1] if scene[1] in ('tank','rosmaster','so101') else None
+    if query in ('is this camera available','is the camera available'):return 'view',None
+    view = re.fullmatch(r'is the camera available for (tank|rosmaster|so101)(?: right now)?',query)
     return ('view',view[1]) if view else (None,None)
 
 
-async def execute(runtime, text, selection):
+async def execute(runtime, text, selection, view_context=None):
     kind,robot = intent(text)
-    if kind is None:
+    if kind in (None,'scene'):
         return None
     started = time.monotonic()
-    session = await runtime.lab.snapshot(selection) if selection else None
+    needs_selection = kind!='view' and not (kind=='next' and view_context and not view_context.get('task_id'))
+    session = await runtime.lab.snapshot(selection) if selection and needs_selection else None
     if kind=='next':
         message,evidence = await next_step(runtime.lab,session)
     elif kind=='saved':
@@ -32,8 +36,16 @@ async def execute(runtime, text, selection):
         if response is None: return None
         message,evidence = response
     else:
-        message,evidence = await view(runtime.lab,robot)
+        if view_context and view_context['domain']!='physical':
+            return {'message':'Simulation is selected. Physical camera availability does not establish the simulated view; use its native simulation preview.',
+                    'sources':[{'tool':'view namespace','result':view_context}]}
+        robot = robot or (view_context or {}).get('robot_id')
+        if not robot:raise ValueError('Choose a robot camera, or name the robot whose camera availability you want to check.')
+        role = view_context.get('camera_role') if view_context and view_context['robot_id']==robot and view_context['domain']=='physical' else None
+        message,evidence = await view(runtime.lab,robot,role)
     elapsed = time.monotonic()-started
+    if view_context and session and view_context['robot_id']!=session['robot_id']:
+        message = 'You are viewing '+view_context['robot_id'].upper()+'. The retained attempt belongs to '+session['robot_id'].upper()+'. '+message
     runtime.store.audit('native_assistant_readback',{'kind':kind,'selection':selection,'elapsed_s':elapsed,'evidence':evidence})
     return {'message':message,'sources':[{'tool':'native '+kind+' readback','result':evidence}],
             'performance':{'route':'native_readback','complete_answer_s':elapsed,'provider_metrics':[]}}
@@ -68,10 +80,10 @@ def saved(session, evidence):
     return '; '.join(details)+'. Raw retention does not establish technical validation or scientific admission.'
 
 
-async def view(lab, robot):
+async def view(lab, robot, role=None):
     from ..native_adapters.camera import frame
     try:
-        content,kind,evidence = await frame(lab.native,robot,'top' if robot=='so101' else 'front')
+        content,kind,evidence = await frame(lab.native,robot,role or ('top' if robot=='so101' else 'front'))
         return f"{robot.upper()} {evidence['role']} view is available; frame age {evidence['age_ms']:.0f} ms. Open Robots → {robot.upper()} → Control for the current image.",evidence
     except (OSError,ValueError,KeyError) as error:
         return str(error),{'robot_id':robot,'available':False,'reason':str(error),'policy_input':False}

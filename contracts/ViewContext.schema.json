@@ -1,0 +1,137 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "const": "homebrain.lab.v1",
+      "default": "homebrain.lab.v1",
+      "title": "Contract Version",
+      "type": "string"
+    },
+    "robot_id": {
+      "enum": [
+        "so101",
+        "tank",
+        "rosmaster"
+      ],
+      "title": "Robot Id",
+      "type": "string"
+    },
+    "camera_role": {
+      "enum": [
+        "top",
+        "wrist",
+        "front"
+      ],
+      "title": "Camera Role",
+      "type": "string"
+    },
+    "route": {
+      "enum": [
+        "Robots",
+        "Projects",
+        "Recordings",
+        "Jobs",
+        "Settings",
+        "Simulation"
+      ],
+      "title": "Route",
+      "type": "string"
+    },
+    "section": {
+      "anyOf": [
+        {
+          "enum": [
+            "control",
+            "sensors",
+            "simulation",
+            "task",
+            "overview"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Section"
+    },
+    "domain": {
+      "default": "physical",
+      "enum": [
+        "physical",
+        "simulation"
+      ],
+      "title": "Domain",
+      "type": "string"
+    },
+    "project_id": {
+      "anyOf": [
+        {
+          "enum": [
+            "demonstrations",
+            "smart-swarm"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project Id"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_.:-]{1,160}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    },
+    "frame_ref": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frame Ref"
+    },
+    "viewer_id": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{32}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Viewer Id"
+    },
+    "view_version": {
+      "default": 0,
+      "minimum": 0,
+      "title": "View Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "robot_id",
+    "camera_role",
+    "route"
+  ],
+  "title": "ViewContext",
+  "type": "object"
+}

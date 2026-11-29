@@ -18,7 +18,12 @@ class Runtime:
         self.background = None
 
     async def answer(self, text, conversation, selection, view_context=None):
-        command = await self.direct(text,conversation,selection)
+        from .context_scope import cached,for_question
+        try:view_context = await for_question(self,text,view_context or cached(self.store))
+        except ValueError as error:
+            yield {'type':'answer','text':str(error)}
+            return
+        command = await self.direct(text,conversation,selection,view_context)
         if command:
             yield {'type':'answer','text':command['message'],'operation':command.get('operation')}
             if command.get('sources'): yield {'type':'sources','sources':command['sources']}
@@ -35,6 +40,11 @@ class Runtime:
 
     async def investigate(self, text, conversation, selection, view_context=None):
         async with self.queue:
+            from .quick_answers import intent
+            if intent(text)[0]=='scene' and view_context:
+                from .visual_answer import answer
+                async for event in answer(self,text,conversation,view_context):yield event
+                return
             load,message = await self.availability(selection)
             if message:
                 yield {'type':'deferred','text':message,'resource_profile':load}
@@ -86,16 +96,16 @@ class Runtime:
         except (OSError,ValueError,KeyError,httpx.HTTPError) as error:
             return {},'Native readback or the selected session is unavailable: '+str(error)+'. Reconnect the native service and refresh the task. Direct STOP remains available.'
 
-    async def direct(self, text, conversation, selection):
+    async def direct(self, text, conversation, selection, view_context=None):
         from .commands import execute
         from fastapi import HTTPException
         try:
             from .notes import execute as note
-            command = await note(self,text,selection)
-            if not command:command = await execute(self,text,selection)
+            command = await note(self,text,selection,view_context)
+            if not command:command = await execute(self,text,selection,view_context)
             if not command:
                 from .quick_answers import execute as readback
-                command = await readback(self,text,selection)
+                command = await readback(self,text,selection,view_context)
         except (ValueError,PermissionError,KeyError,OSError,HTTPException,httpx.HTTPError) as error:
             command = {'message':str(error.detail) if isinstance(error,HTTPException) else str(error)}
         if command:
@@ -105,17 +115,20 @@ class Runtime:
 
     async def context(self, text, selection, identifier=None):
         selected = await self.lab.snapshot(selection) if selection else {'selection': 'No task selected'}
-        from ..memory_context import retrieve
-        memories = retrieve(self.store, selected.get('project_id'), device=selected.get('robot_id'),
-                            task=selected.get('task_id'), query=text, limit=3)
+        from .context_scope import information,devices
         scope = self.requests.get(identifier)
+        view = (scope or {}).get('view_context')
+        info = information(selected,view)
+        from ..memory_context import retrieve
+        memories = retrieve(self.store, info.get('project_id'), device=devices(self,info),
+                            task=info.get('task_id'), query=text, limit=3)
         if scope is not None and memories:
             scope['sources'].append({'tool':'memory','result':compact(memories)})
             self.store.audit('agent_memory_retrieval',{'request':identifier,'project':selected.get('project_id'),'memory_ids':[row['id'] for row in memories]})
         from .evidence import selected as summarize
         from .source_hints import locations
         sources = locations(self,selected) if scope and scope['role'] in ('dataset','code') else []
-        return json.dumps({'selected': summarize(selected), 'memory': compact(memories), 'native_source_files':sources,
+        return json.dumps({'retained_selection':summarize(selected),'view_context':view,'memory':compact(memories),'native_source_files':sources,
             'knowledge': 'Delegate source investigation to the appropriate specialist.'}, default=str)[:2600]
 
     async def run(self, identifier, text, context):

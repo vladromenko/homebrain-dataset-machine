@@ -4,6 +4,7 @@ import re
 from typing import Literal
 from pydantic import BaseModel, Field
 from ..memory_context import attach, initialize, supersede
+from .context_scope import robot_device
 
 
 class MemoryIntent(BaseModel):
@@ -32,7 +33,7 @@ def selected_note(store, identifier, session):
             LEFT JOIN memory_evidence e ON e.memory_id=m.id WHERE m.id=?''',(identifier,)).fetchone()
     if row is None:raise ValueError('That note no longer exists.')
     note = dict(row);task = json.loads(note['dependencies'] or '{}').get('task_id')
-    if note['project_id'] not in (None,session.get('project_id')) or note['device_id'] not in (None,session.get('robot_id')) or task not in (None,session.get('task_id')):
+    if note['project_id'] not in (None,session.get('project_id')) or note['device_id'] not in (None,robot_device(session)) or task not in (None,session.get('task_id')):
         raise PermissionError('Open the project, robot and task shown on that note before changing it.')
     return note
 
@@ -47,7 +48,7 @@ def apply(store, intent, session):
     if not intent.text:raise ValueError('Include the corrected note after a colon.')
     scope = old['scope'] if old else intent.scope
     project = old['project_id'] if old else session.get('project_id') if scope in ('project','task') else None
-    device = old['device_id'] if old else session.get('robot_id') if scope=='device' else None
+    device = old['device_id'] if old else robot_device(session) if scope=='device' else None
     dependencies = json.loads(old['dependencies'] or '{}') if old else {'task_id':session.get('task_id')} if scope=='task' else {}
     if scope in ('project','task') and not project or scope=='device' and not device or scope=='task' and not dependencies.get('task_id'):
         raise ValueError('Select the note’s project, robot or task first.')
@@ -60,8 +61,9 @@ def apply(store, intent, session):
             'sources':[{'tool':'operator memory','result':{'id':identifier,'scope':label,'verification':'operator_confirmed_note'}}]}
 
 
-async def execute(runtime, text, selection):
+async def execute(runtime, text, selection, view_context=None):
     intent = parse(text)
     if intent is None:return None
-    session = await runtime.lab.snapshot(selection) if selection else {}
+    from .context_scope import information
+    session = information({},view_context) if view_context is not None else await runtime.lab.snapshot(selection) if selection else {}
     return apply(runtime.store,intent,session)

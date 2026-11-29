@@ -19,7 +19,7 @@ export function App() {
    <Notice message={model.data.error||model.tasks.error||model.selected.error} dismiss={()=>model.data.setError('')}/>
    <Advisories/><main><Page {...model}/></main><Footer/>
   </div><div className={model.chat?'assistant-slot':'assistant-slot assistant-hidden'}>
-   <Assistant session={model.session} onClose={()=>model.setChat(false)}/>
+   <Assistant session={model.session} viewContext={model.viewContext} onClose={()=>model.setChat(false)}/>
   </div>
  </div>;
 }

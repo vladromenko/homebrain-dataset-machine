@@ -39,7 +39,7 @@ class Investigations:
 
     def submit(self, text, conversation, selection, view_context=None):
         active = [job for job in self.rows() if job['state'] in LIVE]
-        existing = next((job for job in active if job['question']==text and job['selection']==selection and job['scope'].get('view_context')==view_context),None)
+        existing = next((job for job in active if job['question']==text and job['selection']==selection and same_view(text,job['scope'].get('view_context'),view_context)),None)
         if existing:return existing
         if len(active)>=4:raise ValueError('Four investigations are already queued. Cancel one before adding another.')
         identifier = uuid.uuid4().hex;now = time.time()
@@ -98,6 +98,13 @@ class Investigations:
 def manager(runtime):
     if runtime.background is None:runtime.background = Investigations(runtime)
     return runtime.background
+
+
+def same_view(text, old, new):
+    from .quick_answers import intent
+    keys = ('robot_id','camera_role','project_id','task_id','domain','route')
+    if intent(text)[0]=='scene':keys += ('frame_ref',)
+    return all((old or {}).get(key)==(new or {}).get(key) for key in keys)
 
 
 def install(app, runtime):

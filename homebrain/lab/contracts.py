@@ -122,3 +122,16 @@ class LabEvent(Record):
     revision: int
     created_at: float
     payload: dict[str, Any]
+
+
+class ViewContext(Record):
+    robot_id: Literal['so101', 'tank', 'rosmaster']
+    camera_role: Literal['top', 'wrist', 'front']
+    route: Literal['Robots', 'Projects', 'Recordings', 'Jobs', 'Settings', 'Simulation']
+    section: Literal['control', 'sensors', 'simulation', 'task', 'overview'] | None = None
+    domain: Literal['physical', 'simulation'] = 'physical'
+    project_id: Literal['demonstrations', 'smart-swarm'] | None = None
+    task_id: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_.:-]{1,160}$')
+    frame_ref: str | None = Field(default=None, pattern=r'^[a-f0-9]{32}$')
+    viewer_id: str | None = Field(default=None, pattern=r'^[a-f0-9]{32}$')
+    view_version: int = Field(default=0, ge=0)

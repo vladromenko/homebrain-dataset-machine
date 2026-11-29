@@ -22,11 +22,11 @@ class Perception:
         async with self.lock:
             configuration = {**self.config,"model":"smolvlm","model_port":8093,"context":2048,"gpu_layers":0}
             args = model_args(configuration)+["--mmproj",str(Path(configuration["work"])/"models/smolvlm/mmproj.gguf"),"--no-mmproj-offload"]
-            start("perception",["nice","-n","15"]+args,configuration)
+            await asyncio.to_thread(start,"perception",["nice","-n","15"]+args,configuration)
             try:
                 return await self.query(vision,question,configuration)
             finally:
-                stop(configuration,"perception")
+                await asyncio.to_thread(stop,configuration,"perception")
 
     async def query(self, vision, question, config):
         url = f'http://127.0.0.1:{config["model_port"]}'

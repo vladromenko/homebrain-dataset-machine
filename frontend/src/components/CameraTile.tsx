@@ -4,6 +4,7 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { api, lab } from '@/lib/api';
+import {rememberViewFrame,selectCamera} from '@/lib/viewFrames';
 
 export function CameraTile({robot, role, recordingState, refreshMs = 1000}: {robot: string; role: string; recordingState: string; refreshMs?: number}) {
   const frame = useNativeFrame(robot, role, refreshMs);
@@ -12,7 +13,7 @@ export function CameraTile({robot, role, recordingState, refreshMs = 1000}: {rob
   return <section className="camera-tile">
     <div className="camera-head"><span>{label}</span><Badge variant="outline">{robot.toUpperCase()} · {frame.failed ? 'OFFLINE' : 'LIVE'}</Badge>
       <Button variant="ghost" size="icon" aria-label={`Focus ${robot} ${role} camera`}
-        onClick={() => setFocused(true)}><Expand size={14}/></Button>
+        onClick={() => {selectCamera(robot,role);setFocused(true);}}><Expand size={14}/></Button>
     </div><CameraImage {...frame} label={`${robot} ${role}`}/>
     <footer><span className={frame.failed ? 'status-dot warning' : 'status-dot'}/>
       {frame.failed ? 'Unavailable / stale' : 'Native shared view'}<span>{frame.age === null ? 'Age unavailable' : `${Math.round(frame.age)} ms`}</span>
@@ -41,6 +42,7 @@ function useNativeFrame(robot: string, role: string, refreshMs: number) {
         if (!response.ok) throw new Error('Native frame unavailable');
         const blob = await response.blob();
         if (active) {
+          rememberViewFrame(robot,role,response.headers.get('X-Frame-Ref'));
           const next = URL.createObjectURL(blob);
           if (current.current) URL.revokeObjectURL(current.current);
           current.current = next; setSource(next);

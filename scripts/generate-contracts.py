@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from homebrain.lab import contracts
 
-MODELS = ['RobotCapability','ProjectDescriptor','TaskCard','ActionRequest','ActionResult','SessionSnapshot','Progress','LabEvent']
+MODELS = ['RobotCapability','ProjectDescriptor','TaskCard','ActionRequest','ActionResult','SessionSnapshot','Progress','LabEvent','ViewContext']
 ROOT = Path(__file__).resolve().parents[1]
 
 

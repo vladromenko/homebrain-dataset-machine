@@ -122,3 +122,17 @@ export interface LabEvent {
   created_at: number;
   payload: Record<string, unknown>;
 }
+
+export interface ViewContext {
+  contract_version: "homebrain.lab.v1";
+  robot_id: "so101" | "tank" | "rosmaster";
+  camera_role: "top" | "wrist" | "front";
+  route: "Robots" | "Projects" | "Recordings" | "Jobs" | "Settings" | "Simulation";
+  section: "control" | "sensors" | "simulation" | "task" | "overview" | null;
+  domain: "physical" | "simulation";
+  project_id: "demonstrations" | "smart-swarm" | null;
+  task_id: string | null;
+  frame_ref: string | null;
+  viewer_id: string | null;
+  view_version: number;
+}
