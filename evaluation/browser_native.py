@@ -11,7 +11,7 @@ class FixtureNative:
     def __init__(self):
         self.calls=[];self.controlled=False;self.recording=False;self.finished=False;self.owner=None;self.active_operation=None;self.generation=7
         self.lidar_state='fresh'
-        self.input_mode=None;self.manual_sequence=-1
+        self.input_mode=None;self.manual_sequence=-1;self.require_neutral=False
         self.mobile_sequence=0;self.archives=[];self.collections={};self.operations={}
         self.mobile={'robot':None,'phase':'idle','session_id':None,'episode_id':None,'last_episode_id':None,'native_owner':None,'collection_id':None}
         image=np.zeros((480,640,3),dtype=np.uint8)
@@ -142,7 +142,11 @@ class FixtureNative:
         if body['operation_id']!=self.active_operation or body['sequence']<=self.manual_sequence:
             raise ValueError('Fixture manual ownership or sequence changed')
         self.manual_sequence=body['sequence']
-        return {'accepted':True,'input_mode':'manual','physical':False}
+        moving=any(body['velocities'].values())
+        accepted=not(self.require_neutral and moving)
+        if not moving:self.require_neutral=False
+        self.calls[-1].update(accepted=accepted)
+        return {'accepted':accepted,'requires_neutral':self.require_neutral,'input_mode':'manual','physical':False}
 
     async def observed(self,service,path='/api/status'):
         try:return {'available':True,'data':await self.request(service,path)}

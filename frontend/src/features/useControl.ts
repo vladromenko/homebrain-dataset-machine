@@ -23,6 +23,7 @@ export function useControl(session: Session | null) {
     socket.current = ws; ws.onopen = () => setConnected(true);
     ws.onclose = () => { proof.current.time = 0; setConnected(false);if(!paused.current)retry = setTimeout(() => setEpoch(value => value + 1), 2000); };
     ws.onmessage = event => { const message = JSON.parse(event.data); if (message.data) {setNative(message.data);manual.current=message.data.manual;}
+      if(message.kind==='manual_rearm_required'&&message.input_epoch===proof.current.epoch)window.dispatchEvent(new Event('homebrain-clear-control-inputs'));
       if(message.kind==='control_released'){paused.current=true;setReleased(true);proof.current.time=0;}
       if (message.kind === 'browser_lease') proof.current = {time: message.focused ? Date.now() : 0, epoch: message.input_epoch,window:message.input_window||''}; };
     const cleanupManual=session.robot_id==='so101'?installSo101Input(ws,precision,()=>({session:snapshot.current,manual:manual.current||snapshot.current?.readiness.manual,proof:proof.current})):()=>{};

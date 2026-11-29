@@ -9,7 +9,7 @@
       "repository": "vladromenko/so101-lerobot-imitation-learning",
       "baseline": "5c5c8043668db08601b68f1c0fa11a0c77e3dbc2",
       "branch": "codex/homebrain-lab-fence",
-      "adapter_commit": "1320bf0cc2f75fbaf7583f67e2fb3b8a6ab89a14"
+      "adapter_commit": "28eb7947da4ff72a8a8b6a9e43c86a6df9b59ca6"
     },
     "explorer": {
       "repository": "vladromenko/explorer-4.0",

@@ -106,13 +106,19 @@ class Controls:
                     self.leases.heartbeat(session["session_id"])
                 await self.input(session, entry, packet)
             elif packet.get('kind') == 'manual_input' and session['robot_id']=='so101':
-                from .so101_input import input_packet
-                await input_packet(self,session,entry,packet)
+                await self.manual(socket,session,entry,packet)
             else:
                 raise ValueError("Unsupported direct control packet")
             from .so101_input import window
             await socket.send_json({'kind':'browser_lease','focused':time.monotonic()-entry['last_packet']<.7,
                                     'input_epoch':entry['input_epoch'],'input_window':window(entry)})
+
+    async def manual(self, socket, session, entry, packet):
+        from .so101_input import input_packet
+        operation = entry.get('operation_id')
+        result = await input_packet(self,session,entry,packet)
+        if result.get('accepted') is False and result.get('requires_neutral') and entry.get('operation_id')==operation:
+            await socket.send_json({'kind':'manual_rearm_required','input_epoch':entry['input_epoch']})
 
     async def so101_status(self, socket, session, entry):
         from .so101_input import capabilities

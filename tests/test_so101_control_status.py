@@ -16,6 +16,7 @@ class Socket:
         self.incoming = asyncio.Queue()
         self.leases = asyncio.Queue()
         self.statuses = asyncio.Queue()
+        self.rearms = asyncio.Queue()
         self.reader_cancelled = asyncio.Event()
         self.reader_task = None
         self.accept = AsyncMock()
@@ -35,6 +36,8 @@ class Socket:
     async def send_json(self, value):
         if value['kind']=='browser_lease':
             await self.leases.put(value)
+        if value['kind']=='manual_rearm_required':
+            await self.rearms.put(value)
         if value['kind']=='native_status':
             await self.statuses.put(value)
 
@@ -155,3 +158,38 @@ def test_normal_passive_status_still_forwards_native_manual_capabilities(tmp_pat
         lab.stop_owned.assert_awaited_once_with(SESSION)
         assert not controls.connections
     asyncio.run(exercise())
+
+
+def test_rearm_ack_is_forwarded_without_autonomous_neutral_or_heartbeat(tmp_path,monkeypatch):
+    controls,lab,native=setup_controls(tmp_path,monkeypatch)
+    from homebrain.native_adapters import so101_input
+    result={'accepted':False,'requires_neutral':True}
+    proxy=AsyncMock(return_value=result)
+    monkeypatch.setattr(so101_input,'input_packet',proxy)
+    async def exercise():
+        socket,task=await start(controls,native)
+        try:
+            await socket.incoming.put({'kind':'heartbeat'})
+            proof=await asyncio.wait_for(socket.leases.get(),.2)
+            await socket.incoming.put({'kind':'manual_input','velocities':{'wrist_roll':1.}})
+            message=await asyncio.wait_for(socket.rearms.get(),.2)
+            assert message=={'kind':'manual_rearm_required','input_epoch':proof['input_epoch']}
+            assert controls.connections[SESSION['session_id']]['owned']
+            assert not native.packets
+            controls.leases.heartbeat.assert_called_once_with(SESSION['session_id'])
+        finally:
+            await socket.incoming.put(WebSocketDisconnect())
+            await asyncio.wait_for(task,.5)
+    asyncio.run(exercise())
+
+
+def test_old_rearm_ack_cannot_clear_the_replacement_operation(tmp_path,monkeypatch):
+    controls,lab,native=setup_controls(tmp_path,monkeypatch)
+    from homebrain.native_adapters import so101_input
+    socket=Socket();entry={'operation_id':'old','input_epoch':'same'}
+    async def replaced(*args):
+        entry['operation_id']='new'
+        return {'accepted':False,'requires_neutral':True}
+    monkeypatch.setattr(so101_input,'input_packet',replaced)
+    asyncio.run(controls.manual(socket,SESSION,entry,{}))
+    assert socket.rearms.empty() and not native.packets

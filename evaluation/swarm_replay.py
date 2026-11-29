@@ -66,17 +66,22 @@ class ReplaySwarm:
         self.lab.native.replay_inputs.append({'time_ns':time.monotonic_ns(),'velocities':dict(body['velocities']),
                                             'recording':self.lab.native.recording})
         if self.lab.native.calls[-1]['path']=='/api/lab/manual/input':
-            self.lab.native.calls[-1].update(accepted=True,fixture_recording=self.lab.native.recording)
+            self.lab.native.calls[-1].update(accepted=result.get('accepted') is True,fixture_recording=self.lab.native.recording)
         return result
 
     def start(self):
-        from smart_swarm.episode import load
+        from smart_swarm.episode import load, atomic
         self.count+=1
         source=sorted((self.source/'episodes').iterdir())[(self.count-1)%len(list((self.source/'episodes').iterdir()))]
         identifier=f'replay-attempt-{self.count}'
         target=self.destination/'episodes'/identifier
         shutil.copytree(source,target)
         metadata=load(target/'episode.json')
+        if metadata.get('source')!='synthetic_test':
+            raise ValueError('Browser replay episodes must remain explicitly synthetic')
+        metadata.update(dataset_id=self.dataset,session_id='fixture-native',episode_id=identifier,
+                        test_only=True,fixture_rebound_identity=True)
+        atomic(target/'episode.json',metadata)
         self.records.append({'id':identifier,'storage':'episodes','metadata':metadata})
         self.lab.native.project_receipt={'dataset_id':self.dataset,'session_id':'fixture-native','episode_id':identifier,
             'status':'complete','source':'synthetic_test','test_only':True}

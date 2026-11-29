@@ -92,3 +92,24 @@ test('station built screen at 1024x600 stays passive and uses native cameras',as
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1)).toBe(true);
  expect(sockets).toEqual([]);const calls=await(await request.get('/fixture/calls')).json();expect(calls.some((row:any)=>row.body&&row.path.includes('/start'))).toBe(false);
 });
+
+for(const method of ['keyboard','pointer']) {
+ test(`native rearm clears held ${method} and waits for a new press`,async({page,request})=>{
+  await page.goto('/lab');await startRobot(page,'SO101');
+  const button=page.locator('.joint-row').first().getByRole('button').last();
+  const packets=async()=>((await(await request.get('/fixture/calls')).json()).filter((row:any)=>row.path==='/api/lab/manual/input'));
+  const moves=async()=>(await packets()).filter((row:any)=>row.accepted===true&&Object.values(row.body.velocities).some(value=>value!==0)).length;
+  if(method==='keyboard')await page.keyboard.down('KeyQ');else {await button.hover();await page.mouse.down();}
+  await expect.poll(moves).toBeGreaterThan(0);
+  await request.post('/fixture/manual-rearm');
+  await expect.poll(async()=>(await packets()).at(-1)?.body.velocities).toEqual({});
+  if(method==='pointer')await expect(button).toHaveAttribute('aria-pressed','false');
+  const stopped=await moves();if(method==='keyboard')await page.keyboard.down('KeyQ');
+  await page.waitForTimeout(240);expect(await moves()).toBe(stopped);
+  if(method==='keyboard'){await page.keyboard.up('KeyQ');await page.keyboard.down('KeyQ');}
+  else {await page.mouse.up();await button.hover();await page.mouse.down();}
+  await expect.poll(moves).toBeGreaterThan(stopped);
+  if(method==='keyboard')await page.keyboard.up('KeyQ');else await page.mouse.up();
+  await page.getByRole('button',{name:'Stop control',exact:true}).click();
+ });
+}

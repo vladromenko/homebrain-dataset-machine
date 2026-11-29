@@ -93,6 +93,12 @@ def native_state():
     return {'controlled':lab.native.controlled,'recording':lab.native.recording,'physical':False}
 
 
+@app.post('/fixture/manual-rearm')
+def manual_rearm():
+    lab.native.require_neutral=True
+    return {'physical':False,'requires_neutral':True}
+
+
 @app.post('/fixture/lidar/{state}')
 def lidar_state(state:str):
     assert state in ('fresh','stale','offline')
