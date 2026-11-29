@@ -3,6 +3,7 @@ import asyncio
 import base64
 import hashlib
 import re
+import time
 from pathlib import Path
 from urllib.parse import urlsplit
 import httpx
@@ -18,6 +19,29 @@ ISOLATION = {'Cross-Origin-Opener-Policy':'same-origin',
              'Cross-Origin-Embedder-Policy':'require-corp',
              'Cross-Origin-Resource-Policy':'same-origin'}
 SHIM = Path(__file__).parents[1]/'static/simulation-viewer.js'
+READINESS = {}
+
+
+def ready_event(kind, instance):
+    upstream(kind,'')
+    if not re.fullmatch(r'[a-zA-Z0-9-]{16,64}',instance):
+        raise HTTPException(422,'Invalid native viewer instance')
+    stale=[key for key,row in READINESS.items() if time.monotonic()-row['created']>180]
+    for key in stale:READINESS.pop(key,None)
+    key=(kind,instance)
+    if key not in READINESS:
+        if len(READINESS)>=64:raise HTTPException(429,'Native viewer capacity reached')
+        READINESS[key]={'created':time.monotonic(),'event':asyncio.Event()}
+    return READINESS[key]['event']
+
+
+async def await_camera_seed(socket,kind,token,browser_auth):
+    event=ready_event(kind,socket.query_params.get('hb_view',''))
+    deadline=time.monotonic()+180
+    while not event.is_set() and time.monotonic()<deadline and authenticated(socket,token,browser_auth):
+        try:await asyncio.wait_for(event.wait(),1)
+        except TimeoutError:pass
+    return event.is_set() and authenticated(socket,token,browser_auth)
 
 
 def upstream(kind, resource, scheme='http'):
@@ -32,7 +56,9 @@ def index(content, kind):
     text = content.decode('utf-8')
     hashes = ["'sha256-"+base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()+"'"
               for script in re.findall(r'<script>(.*?)</script>', text, re.S)]
-    text = text.replace('<head>', '<head><script src="'+PREFIX+kind+'/prefix.js"></script>', 1)
+    runtime='<script async src="web_client.js"></script>'
+    if runtime not in text:raise HTTPException(503,'Native viewer document differs from pinned Studio4.0.1')
+    text = text.replace(runtime,'<script src="'+PREFIX+kind+'/prefix.js"></script>'+runtime,1)
     # Pinned Emscripten embind creates JS function wrappers. Permit this only in the viewer document.
     context = base64.b64encode(hashlib.sha256(b'event.preventDefault()').digest()).decode()
     policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' 'unsafe-hashes' 'sha256-"+context+"' "+' '.join(hashes)
@@ -95,6 +121,9 @@ async def state_socket(socket, kind, resource, token, browser_auth):
     if not authenticated(socket, token, browser_auth):
         await socket.close(code=4403)
         return
+    if resource=='ui' and not await await_camera_seed(socket,kind,token,browser_auth):
+        await socket.close(code=4403)
+        return
     await socket.accept(headers=[(key.encode(),value.encode()) for key,value in ISOLATION.items()])
     if resource != 'state':
         await socket.close(code=4001, reason='Camera navigation only; robot control uses the Homebrain lease')
@@ -121,6 +150,11 @@ async def state_socket(socket, kind, resource, token, browser_auth):
 
 
 def install(api, token, browser_auth):
+    @api.post(PREFIX+'{kind}/ready')
+    async def ready(kind: str, instance: str):
+        ready_event(kind,instance).set()
+        return {'state':'native_model_and_live_state_initialized','scope':'camera_only'}
+
     @api.get(PREFIX+'{kind}/{resource:path}')
     async def viewer(kind: str, resource: str, request: Request):
         return await page(kind,resource,request)

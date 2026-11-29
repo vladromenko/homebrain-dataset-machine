@@ -31,7 +31,7 @@ def test_model_chunks_and_content_hash_are_forwarded_without_reinterpretation(mo
 
 def test_native_script_is_unchanged_and_csp_hashes_it():
     import hashlib,base64
-    original=b'<html><head></head><script>var Module={};</script></html>'
+    original=b'<html><head></head><script>var Module={};</script><script async src="web_client.js"></script></html>'
     body,policy=viewer.index(original,'shared')
     assert b'<script>var Module={};</script>' in body
     assert b'/lab/viewer/shared/prefix.js' in body
@@ -67,10 +67,27 @@ def test_authenticated_viewer_cannot_open_ui_or_drop_socket(resource,monkeypatch
     connection=Mock(side_effect=AssertionError('Control-capable upstream was opened'))
     monkeypatch.setattr(viewer,'connect',connection)
     socket=SimpleNamespace(url=URL('ws://localhost/lab/viewer/individual/'+resource),cookies={'homebrain':'secret'},
-                           headers={'origin':'http://localhost'},close=AsyncMock(),accept=AsyncMock())
+                           headers={'origin':'http://localhost'},query_params={'hb_view':'test-viewer-instance-1'},close=AsyncMock(),accept=AsyncMock())
+    viewer.ready_event('individual','test-viewer-instance-1').set()
     asyncio.run(viewer.state_socket(socket,'individual',resource,'secret',None))
     assert socket.close.await_args.kwargs['code']==4001
     connection.assert_not_called()
+
+
+def test_ui_rejection_waits_for_real_model_and_live_state_camera_seed(monkeypatch):
+    from starlette.datastructures import URL
+    async def scenario():
+        instance='test-viewer-camera-seed';viewer.READINESS.clear()
+        socket=SimpleNamespace(url=URL('ws://localhost/lab/viewer/shared/ui'),cookies={'homebrain':'secret'},
+            headers={'origin':'http://localhost'},query_params={'hb_view':instance},close=AsyncMock(),accept=AsyncMock())
+        connection=Mock(side_effect=AssertionError('Native UI transport must stay closed'))
+        monkeypatch.setattr(viewer,'connect',connection)
+        task=asyncio.create_task(viewer.state_socket(socket,'shared','ui','secret',None))
+        await asyncio.sleep(0);socket.accept.assert_not_awaited()
+        viewer.ready_event('shared',instance).set();await task
+        assert socket.close.await_args.kwargs['code']==4001
+        connection.assert_not_called()
+    asyncio.run(scenario())
 
 
 def test_deployed_boundary_is_authenticated_and_parent_supports_isolation():
@@ -84,3 +101,33 @@ def test_deployed_boundary_is_authenticated_and_parent_supports_isolation():
         assert response.headers['cross-origin-opener-policy']=='same-origin'
         assert response.headers['cross-origin-embedder-policy']=='require-corp'
     assert "'unsafe-eval'" not in client.get('/lab').headers['content-security-policy']
+
+
+CAMERA_BOOTSTRAP_TEST = r'''
+import vm from 'node:vm';import fs from 'node:fs';import assert from 'node:assert/strict';
+const requests=[],frames=[];
+class Socket{constructor(url){this.url=url;this.handlers={};}addEventListener(name,fn){this.handlers[name]=fn;}}
+const module={parseModelBuffer:()=>42,onRuntimeInitialized:async()=>{module.initialized=true;}};
+const context={URL,Request,crypto:{randomUUID:()=> 'test-renderer-instance-123'},
+ document:{currentScript:{src:'http://localhost/lab/viewer/shared/prefix.js'}},
+ location:{href:'http://localhost/lab/viewer/shared/',host:'localhost'},
+ fetch:(url,options)=>{requests.push({url,options});return Promise.resolve({ok:true});},
+ WebSocket:Socket,Module:module,requestAnimationFrame:fn=>frames.push(fn)};
+context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),context);
+await module.onRuntimeInitialized();assert(module.initialized);
+const socket=new context.WebSocket('ws://localhost/state?sid=fixture');
+assert(socket.url.includes('/lab/viewer/shared/state?'));assert(socket.url.includes('hb_view=test-renderer-instance-123'));
+socket.handlers.message({data:new Uint8Array([1])});assert.equal(requests.length,0);
+assert.equal(module.parseModelBuffer(1,2),42);assert(context.__homebrainNativeViewer.modelParsed);
+socket.handlers.message({data:new Uint8Array([2])});assert.equal(requests.length,0);
+frames.shift()();assert.equal(requests.length,0);frames.shift()();
+assert.equal(requests.length,1);assert.equal(requests[0].options.method,'POST');
+assert.equal(requests[0].url,'/lab/viewer/shared/ready?instance=test-renderer-instance-123');
+assert.equal(context.__homebrainNativeViewer.liveStateAfterParse,1);
+'''
+
+
+def test_pinned_module_bootstrap_waits_for_post_parse_live_state_and_render_frames():
+    import subprocess
+    result=subprocess.run(['node','--input-type=module','-e',CAMERA_BOOTSTRAP_TEST,str(viewer.SHIM)],capture_output=True,text=True)
+    assert result.returncode==0,result.stderr
