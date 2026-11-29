@@ -54,7 +54,7 @@ function Page(props:any) {
  if(page==='Settings')return <SettingsView session={session}/>;
  if(!session||props.projectHome)return <Projects {...props}/>;
  return <><Button variant="ghost" size="sm" className="back" onClick={()=>{control.clear();setSession(null);}}><ChevronLeft size={14}/>Task queue</Button>
-  <Workspace session={session} task={props.task||tasks.find(session.task_id)} overview={overview} control={control} busy={actions.busy} onAction={actions.act} onSelectTask={(task_id:string)=>props.select({task_id})}/></>;
+  <Workspace key={session.session_id} session={session} task={props.task||tasks.find(session.task_id)} overview={overview} control={control} busy={actions.busy} onAction={actions.act} onSelectTask={(task_id:string)=>props.select({task_id})}/></>;
 }
 
 function Notice({message,dismiss}:any) {
