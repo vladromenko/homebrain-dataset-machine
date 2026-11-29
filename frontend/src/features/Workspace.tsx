@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect,useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, LoaderCircle, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -58,18 +58,18 @@ function ControlCard({session, control}: any) {
     <h3>{session.robot_id.toUpperCase()}</h3>
     <p>{session.robot_id === 'so101' ? 'Native leader → follower. Enable explicitly before moving the leader.' :
       'Use the keyboard or connected gamepad. Keep this view focused.'}</p>
-    <NativeControl robot={session.robot_id} control={control}/>
+    <NativeControl robot={session.robot_id} control={control} enabled={['enabled','starting','recording'].includes(session.state)}/>
   </Card>;
 }
 
-export function SessionActions({session, busy, onAction, enableReady = true, prepareLabel = 'Prepare session'}: any) {
+export function SessionActions({session, busy, onAction, enableReady = true, prepareLabel = 'Prepare session',nextLabel = 'Next task'}: any) {
   const [outcome, setOutcome] = useState('unknown');
   const [assisted, setAssisted] = useState(false);
   const primary = session.permitted_actions.find((action: string) => action !== 'retry_validation') || session.permitted_actions[0];
   const arguments_ = primary === 'confirm_outcome' ? {outcome, assisted} : {outcome: outcome === 'unknown' ? 'aborted' : outcome, assisted};
   return <div className="action-bar"><div>
     <strong>{session.receipts.length ? 'Native evidence retained' : 'Local native recording'}</strong>
-    <small>{session.native_ids.episode_id || 'Raw save and scientific acceptance are separate.'}</small>
+    <small>Raw save and scientific acceptance are separate.</small>
   </div>
     {['finish_recording', 'confirm_outcome'].includes(primary) && <div className="outcome">
       <select aria-label="Observed outcome" value={outcome} onChange={event => setOutcome(event.target.value)}>
@@ -77,7 +77,7 @@ export function SessionActions({session, busy, onAction, enableReady = true, pre
       </select><label><input type="checkbox" checked={assisted} onChange={event => setAssisted(event.target.checked)}/> Assisted</label>
     </div>}
     {primary ? <Button size="lg" disabled={busy || (primary === 'enable_control' && !enableReady)} onClick={() => onAction(primary, arguments_)}>
-      {busy ? <LoaderCircle className="spin" size={16}/> : <ArrowRight size={16}/>} {primary === 'prepare_session' ? prepareLabel : labels[primary] || primary.replaceAll('_', ' ')}
+      {busy ? <LoaderCircle className="spin" size={16}/> : <ArrowRight size={16}/>} {primary === 'prepare_session' ? prepareLabel : primary==='next_task'?nextLabel:labels[primary] || primary.replaceAll('_', ' ')}
     </Button> : <span className="pending"><LoaderCircle className="spin" size={17}/> Waiting for native readback</span>}
   </div>;
 }
@@ -111,13 +111,17 @@ function Diagnostics({ session }: {session: Session}) {
 export function ViewpointReview({session, onAction, busy}: any) {
   const [checked, setChecked] = useState(false);
   const geometry = session.project_state.overview_geometry || {};
-  if (!geometry.requires_recheck || geometry.generic_reviewed_revision === geometry.revision) return null;
+  useEffect(()=>setChecked(false),[geometry.revision,geometry.change_id]);
+  const pilot=session.project_state.operator?.task_kind==='component_pilot'||session.task_id.startsWith('component-pilot-');
+  if ((session.robot_id!=='so101' && session.project_id!=='smart-swarm') || !geometry.requires_recheck ||
+    (geometry.generic_reviewed_revision === geometry.revision && geometry.generic_reviewed_change_id === geometry.change_id)) return null;
   return <Card className="settings-card"><h3>Workspace references need recheck</h3>
     <p>Spatial assumptions were invalidated. Keep pickup, release, target and fixed references visible.</p>
-    {session.project_id === 'smart-swarm' ? <p>Finish and retain an interrupted attempt, then capture and confirm the station again.</p> : <>
+    {session.project_id === 'smart-swarm' && !pilot ? <p>Finish and retain an interrupted attempt, then capture and confirm the station again.</p> : <>
       <label><input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)}/>
         I checked the current camera framing.</label>
-      <Button disabled={!checked || busy} onClick={() => onAction('review_viewpoint', {framing_checked: true})}>Confirm reframed view</Button>
+      <Button disabled={!checked || busy} onClick={() => onAction('review_viewpoint', {framing_checked: true,
+        geometry:{revision:geometry.revision??null,change_id:geometry.change_id??null}})}>Confirm reframed view</Button>
     </>}
   </Card>;
 }

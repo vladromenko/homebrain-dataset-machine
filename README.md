@@ -8,7 +8,7 @@ Homebrain Lab is one local operator workspace over the existing SO101 Studio and
 
 ## Direct control
 
-Open **Robots → choose the robot → Control → Start control**. This explicit click checks the saved station profile and starts the existing native controller. A large live camera stays beside the controls; the assistant collapses to give it room. SO101 follows the physical leader arm. Tank and ROSMASTER also provide press-and-hold direction buttons, keyboard and gamepad input. Release a direction to stop that input; **Stop control** releases the owned controller. Dataset recording is optional and separate.
+The landing screen shows **SO101, ROSMASTER and Tank**, each with **Control, Record, Sensors and Simulation**. Choose **Control → Start control** to use the existing native controller without creating a native dataset or collection. A large live camera stays beside the controls; the assistant collapses to give it room. SO101 follows the physical leader arm. Tank and ROSMASTER also provide press-and-hold direction buttons, keyboard and gamepad input. ROSMASTER arm and leader/mirror controls are in ordinary control. **Stop control** releases the owned controller; the header labels its STOP target and provides a separate **Stop all**.
 
 Starting is cancelled on focus loss, tab hiding, target change or STOP. The STOP generation captured before preparation and the current input identity must still match before native enable. An active attempt is resumed rather than replaced.
 
@@ -16,12 +16,12 @@ Routine assistant questions about the next step, saved data, camera availability
 
 ## First recording
 
-1. Open **Projects → Robot demonstrations → Place a cube in the marked box**.
-2. Put the cube and box inside the **top** and **wrist** views. Keep the physical workspace clear.
-3. Choose **Prepare session**. The application checks native device identities and camera freshness and creates/reuses the native development dataset.
-4. At the robot, explicitly choose **Enable control** and follow the existing native leader/follower procedure. Startup and task selection do not enable motors.
-5. Choose **Start recording**, perform the placement, then **Finish recording**. Raw data is saved by Studio, including source timestamps and native calibration provenance.
-6. Wait for **Checking**, inspect the retained result, choose the directly observed outcome and assistance status, then **Confirm outcome → Next task**.
+1. Open **SO101 → Control** and put one cube and an open container inside both **Workspace camera** and **Gripper camera** views.
+2. While attending the physical robot, choose **Start control** and verify the native leader/follower and STOP procedure. This step creates no dataset.
+3. Choose **Record** beside **Stop control**. This explicit recording intent creates/reuses the native development dataset and starts its writer. If the overview changed, review the fresh framing and choose **Confirm reframed view** first.
+4. Demonstrate one placement. Choose the observed outcome and assistance state, then **Finish recording**. Studio retains source timestamps and calibration provenance.
+5. Wait for **Checking**. The same workspace keeps the saved attempt and **Confirm outcome**, recovery and retry controls. A raw save is not scientific admission.
+6. Choose **Confirm outcome → Next task → Choose next recording**. A lost response requires **Reconcile native state**; a new Start is never silently substituted.
 
 The same shell provides native Tank docking and ROSMASTER docking/placement tasks. Smart Swarm adds its own staged instructions, timed observations, witness cameras, decision sealing and evaluator reveal. Its facade remains the authority for allocations, scientific gates, admission and splits. Study tasks remain gated until its actual development and station qualification requirements are met.
 
@@ -46,6 +46,8 @@ A raw save, technical integrity, successful unassisted motor demonstration and a
 | OpenCV ORB/CLAHE/RANSAC, ArUco/PnP | Conservative stationary-reference checks, exposure/focus ambiguity handling and measured-marker geometry. No metric workspace is invented from an uncalibrated image. |
 
 Versions are pinned in [frontend/package-lock.json](frontend/package-lock.json), [requirements.lock](requirements.lock) and the optional runtime manifests. Optional inference/viewer environments are separate from the native robot environments. OpenClaw was inspected as an alternative; it is not installed as a competing Homebrain supervisor. OpenCode's native built-in delegation did not pass the bounded local-model probe; Homebrain issues actual bounded child runtime sessions instead of trusting model-invented session IDs.
+
+`npm ci && npm run build` in `frontend` produces the operator assets and their build manifest. `/api/health` identifies the backend commit, frontend commit and verified asset hash. Missing assets produce an actionable service page; legacy recovery is explicitly available at `/legacy`. The browser shows build identity and mismatches. See [selective reuse](docs/SELECTIVE_REUSE.md) for the upstream patterns retained in this interface.
 
 ## Camera and audio
 

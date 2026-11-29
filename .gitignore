@@ -20,6 +20,8 @@ homebrain/static/lab/
 config.dev.json
 
 *.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
 frontend/node_modules
 
 runtime-*/

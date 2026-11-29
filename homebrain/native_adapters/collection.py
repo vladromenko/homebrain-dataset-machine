@@ -6,6 +6,10 @@ async def prepare(lab, session, task):
     ros = await lab.native.request('explorer', '/api/lab/rosmaster/status')
     if health.get('armed') or health['session']['thread_active'] or ros['armed'] or ros['recording']['thread_active']:
         raise ValueError('A native controller or writer is active. Finish it before preparation.')
+    return await bind(lab,session,task)
+
+
+async def bind(lab, session, task):
     series = await lab.native.request('explorer', '/api/lab/collections/prepare', {
         'task': task['control_profile'], 'profile': task['control_profile'],
         'binding': 'development-'+task['task_id'], 'instruction': task['title']})

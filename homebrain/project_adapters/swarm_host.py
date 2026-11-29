@@ -11,7 +11,7 @@ def enrich(facade, snapshot):
     from smart_swarm.lab_domain import session_state, relocation_readiness
     from smart_swarm.physical_story_operator import archived_rgb_started
     state = session_state(facade.domain.config,snapshot['task_id'])
-    if state and 'markers' in state:
+    if state and isinstance(state.get('card'),dict) and state['card'].get('family') and 'markers' in state:
         from smart_swarm.physical_story_source import story_phases
         phases=story_phases(state)
         index=len(state['markers'])

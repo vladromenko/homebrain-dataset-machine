@@ -123,32 +123,10 @@ class Lab:
 
     async def project_action(self, operation, request):
         try:
-            unresolved = [row for row in self.journal.unresolved() if row['session_id']==request.session_id and row['id']!=operation]
-            if unresolved and request.action not in ('reconcile','stop'):
-                raise PermissionError('Reconcile the unresolved operation before another action')
-            if request.action == 'reconcile':
-                from .recovery import reconcile_project
-                return await reconcile_project(self, operation, request)
-            geometry = self.journal.profile('camera_geometry') or {}
-            if request.action in ('start_recording', 'start_mobile', 'mark', 'grant_relocation', 'predict', 'reveal') and geometry.get('requires_recheck'):
-                raise PermissionError('The C920 references require recheck. Capture and confirm the station again before starting.')
-            if request.action in ('prepare_session','enable_control','start_recording','submit_job','start_mobile','predict'):
-                from .workload import yield_inference
-                await yield_inference(self)
-            await self.project_control(request)
-            if request.action == 'enable_control':
-                response = self.result(operation, 'accepted', request.expected_revision, 'Native control transition acknowledged.')
-                self.journal.complete(operation, response)
-                return response
-            else:
-                outgoing = project_request(request)
-                if request.action=='finish_recording':
-                    outgoing['_native_finish_binding'] = self.journal.profile('finalize:'+request.session_id)
-                response = await self.swarm.call('action',outgoing)
-            response["native_acknowledgement"]["project_operation_id"] = response["operation_id"]
-            response["operation_id"] = operation
-            if request.action == 'confirm_station' and response['status'] == 'accepted':
-                self.journal.profile('camera_geometry', {'requires_recheck': False, 'station_receipts': response['receipts']})
+            from .project_dispatch import dispatch
+            from .project_effects import terminal
+            response=await dispatch(self,operation,request)
+            terminal(self,operation,request,response)
             self.journal.complete(operation, response)
             return response
         except (ValueError, PermissionError, KeyError) as error:

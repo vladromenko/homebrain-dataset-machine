@@ -7,24 +7,54 @@ import { ControllerReadings } from './ControllerReadings';
 import { Simulation } from './Simulation';
 import { RobotControl } from './RobotControl';
 import { api, lab } from '@/lib/api';
+import { blocksNewControl, prepareControl } from './controlSession';
 
-export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView}: any) {
+export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,clearControl,controlActions}: any) {
   const [robot, setRobot] = useState(session?.robot_id || 'so101');
-  useEffect(() => {if (session) setRobot(session.robot_id);}, [session?.session_id]);
+  const [tab,setTab] = useState('control');
+  const [error,setError] = useState('');
+  const [focusWorkspace,setFocusWorkspace]=useState(false);
+  useEffect(()=>{if(focusWorkspace){document.querySelector('.operator-workspace')?.scrollIntoView({block:'start'});setFocusWorkspace(false);}},[focusWorkspace]);
+  async function choose(id: string, mode: string) {
+    setRobot(id);setTab(mode==='record' ? 'control' : mode);setError('');
+    setFocusWorkspace(mode==='control'||mode==='record');
+    onView?.({robot_id:id,camera_role:id==='so101'?'top':'front',route:mode==='simulation'?'Simulation':'Robots'});
+    if(mode==='record' && controlSession?.robot_id===id && controlSession.state==='enabled') return;
+    if (mode==='record' && !(session?.robot_id===id && session.project_id==='demonstrations' && session.state!=='complete')) {
+      if (blocksNewControl(session)) {setError('Resume or reconcile the retained attempt before opening a new recording.');return;}
+      clearControl?.();try {await prepareControl(id,retain);} catch (failure) {setError(String(failure));}
+    }
+  }
   const capability = overview?.robots.find((row: any) => row.robot_id === robot);
   return <div className="projects"><div className="eyebrow">ROBOT WORKSPACE</div><h1>Choose your robot</h1>
-    <div className="robot-tabs">{['so101', 'tank', 'rosmaster'].map(id =>
-      <Button key={id} variant={robot === id ? 'default' : 'outline'} onClick={() => setRobot(id)}>{id.toUpperCase()}</Button>)}</div>
-    <Tabs defaultValue="control"><TabsList>
+    <RobotEntries overview={overview} choose={choose}/>
+    {error && <div role="alert" className="notice error">{error}</div>}
+    {session && <div className="resume"><span>Retained attempt: {session.robot_id.toUpperCase()} · {session.state.replaceAll('_',' ')}</span>
+      <Button variant="outline" onClick={openTask}>Resume current attempt</Button></div>}
+    <Tabs value={tab} onValueChange={setTab}><TabsList>
       <TabsTrigger value="control">Control</TabsTrigger><TabsTrigger value="sensors">Sensors & models</TabsTrigger>
       <TabsTrigger value="simulation">Simulation</TabsTrigger></TabsList>
       <TabsContent value="control"><RobotControl key={robot} robot={robot} session={session} retain={retain}
-        task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}/>
+        task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}
+        controlSession={controlSession} retainControl={retainControl} onView={onView} controlActions={controlActions}/>
         <details><summary>Robot capabilities & native recovery</summary><Capability robot={robot} capability={capability}/></details></TabsContent>
       <TabsContent value="sensors"><Sensors robot={robot} capability={capability}/></TabsContent>
       <TabsContent value="simulation"><Simulation key={robot} robot={robot}/></TabsContent>
     </Tabs>
   </div>;
+}
+
+function RobotEntries({overview,choose}: any) {
+  return <div className="robot-entry-grid">{['so101','rosmaster','tank'].map(id => {
+    const robot = overview?.robots.find((row: any) => row.robot_id===id);
+    const fresh = robot?.cameras.some((camera: any) => camera.connected && camera.age_ms<500);
+    return <Card key={id} className="robot-entry"><h2>{id.toUpperCase()}</h2>
+      <p>{robot?.state==='available' ? 'Native service connected' : 'Native service unavailable'} · {fresh ? 'Fresh camera' : 'Camera checked on Start'}</p>
+      <div><Button size="sm" onClick={() => choose(id,'control')}>Control</Button><Button size="sm" variant="outline" onClick={() => choose(id,'record')}>Record</Button>
+        <Button size="sm" variant="ghost" onClick={() => choose(id,'sensors')}>Sensors</Button>
+        <Button size="sm" variant="ghost" onClick={() => choose(id,'simulation')}>Simulation</Button></div>
+    </Card>;
+  })}</div>;
 }
 
 function Capability({robot, capability}: any) {

@@ -1166,7 +1166,20 @@ th,td {
 
 .operator-workspace {
   margin: 18px 0 26px;
+  scroll-margin-top:90px;
 }
+.robot-entry-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0;}
+.robot-entry {padding:12px;min-width:0;gap:8px;}
+.robot-entry h2 {font-size:18px;margin:0;}
+.robot-entry p {font-size:11px;line-height:1.5;min-height:24px;margin:0;}
+.robot-entry > div {display:flex;gap:6px;margin:0;flex-wrap:wrap;}
+.robot-entry button {padding:6px 9px;font-size:11px;}
+.operator-primary {display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end;}
+.operator-primary > button {height:56px;min-width:160px;font-size:18px;}
+.operator-primary .action-bar {border:0;padding:0;background:transparent;}
+.native-control fieldset {border:0;margin:0;padding:0;}
+.native-control h4 {margin:12px 0 6px;font-size:13px;}
+@media(max-width:760px) {.robot-entry-grid {grid-template-columns:1fr;}}
 .operator-bar {
   display: flex;
   align-items: center;

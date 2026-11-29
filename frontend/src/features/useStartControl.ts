@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { startControl } from './startControl';
+import { startControl, recordFromControl } from './startControl';
 
 export function useStartControl(robot: string, session: any, retain: any, control: any) {
   const request = useRef<AbortController | null>(null);
@@ -22,5 +22,13 @@ export function useStartControl(robot: string, session: any, retain: any, contro
     catch (failure) {setError(pending.signal.aborted ? 'Control cancelled. Press Start control when this view is focused.' : String(failure));}
     finally {request.current = null; setBusy(false);}
   }
-  return {busy, phase, error, begin, stop};
+  async function record() {
+    if (request.current || !session) return;
+    const pending = new AbortController(); request.current = pending;
+    setBusy(true); setError(''); setPhase('Starting recording…');
+    try {await recordFromControl(session,{retain,ready:control.ready},pending.signal);}
+    catch (failure) {setError(String(failure));}
+    finally {request.current = null;setBusy(false);}
+  }
+  return {busy, phase, error, begin, stop, record};
 }

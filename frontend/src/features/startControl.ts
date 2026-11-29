@@ -1,19 +1,14 @@
 import { api, lab, type Session } from '@/lib/api';
 
-const tasks: Record<string, string> = {so101: 'so101-placement', tank: 'tank-docking', rosmaster: 'rosmaster-docking'};
-
 export async function startControl(robot: string, current: Session | null, callbacks: any, signal: AbortSignal) {
   focused(signal);
-  let session = current || await api<Session>(`${lab}/select`, {project_id: 'demonstrations', task_id: tasks[robot]}, signal);
+  let session = current?.permitted_actions.includes('enable_control') ? current :
+    await api<Session>(`${lab}/control-sessions`, {robot_id: robot}, signal);
   callbacks.retain(session);
   session = await api<Session>(`${lab}/sessions/${session.session_id}`, undefined, signal);
   const generation = session.readiness.native_stop_generation;
   if (!Number.isInteger(generation)) throw new Error('Native control is unavailable. Check the device connection.');
   callbacks.phase('Checking devices…');
-  if (session.permitted_actions.includes('prepare_session')) {
-    await operation(session, 'prepare_session', {}, signal);
-    session = await api<Session>(`${lab}/sessions/${session.session_id}`, undefined, signal); callbacks.retain(session);
-  }
   if (!session.permitted_actions.includes('enable_control')) throw new Error('This attempt needs review before control can start. Open the retained task.');
   callbacks.phase('Connecting control…');
   await waitFor(() => !!callbacks.ready(), signal);
@@ -22,6 +17,24 @@ export async function startControl(robot: string, current: Session | null, callb
   callbacks.phase('Starting control…');
   await operation(session, 'enable_control', {expected_native_generation: generation, expected_input_epoch: epoch}, signal);
   callbacks.retain(await api<Session>(`${lab}/sessions/${session.session_id}`, undefined, signal));
+}
+
+export async function recordFromControl(session: Session, callbacks: any, signal: AbortSignal) {
+  focused(signal);
+  const generation = session.readiness.native_stop_generation;
+  if(typeof generation!=='number'||!Number.isInteger(generation))throw new Error('Fresh native control status is required before Record.');
+  await waitFor(() => !!callbacks.ready(),signal);
+  const proof = {expected_native_generation:generation,expected_input_epoch:callbacks.ready()};
+  if (session.project_state.control_only) {
+    await operation(session,'prepare_recording',proof,signal);
+    session = await api<Session>(`${lab}/sessions/${session.session_id}`,undefined,signal);
+    const handover=session.project_state.control_handover as any;
+    if(handover?.from_generation===generation && handover.to_generation===generation+1) proof.expected_native_generation=handover.to_generation;
+    callbacks.retain(session);
+  }
+  focused(signal);
+  await operation(session,'start_recording',proof,signal);
+  callbacks.retain(await api<Session>(`${lab}/sessions/${session.session_id}`,undefined,signal));
 }
 
 export async function operation(session: Session, action: string, arguments_: any, signal?: AbortSignal) {

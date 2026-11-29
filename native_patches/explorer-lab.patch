@@ -431,10 +431,10 @@ index 0000000..baaf65c
 +            raise HTTPException(503,'No fresh authorized ROSMASTER frame: '+str(error)) from error
 diff --git a/explorer4/lab_ros_guard.py b/explorer4/lab_ros_guard.py
 new file mode 100644
-index 0000000..da86f49
+index 0000000..6296a98
 --- /dev/null
 +++ b/explorer4/lab_ros_guard.py
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,28 @@
 +"""Fence Homebrain WS actions to the actual browser input and captured STOP generation."""
 +import time
 +
@@ -452,6 +452,17 @@ index 0000000..da86f49
 +        if action in ('record_start', 'mirror_on', 'preset') and (operator.owner != owner or not operator.lease):
 +            raise PermissionError('Explicitly enable this native controller before the requested action')
 +    return expected
++
++
++def release_control(operator, owner, expected):
++    with operator.operation:
++        with operator.lock:
++            if type(expected) is not int or operator.generation!=expected:
++                raise PermissionError('Owned release cancelled by STOP')
++            if operator.owner!=owner or not operator.lease:
++                raise PermissionError('Only this native owner may release its controller')
++        operator.stop('Homebrain owned recording-profile handover')
++    return {'released':True,'expected_next_generation':expected+1}
 diff --git a/explorer4/lab_simulation.py b/explorer4/lab_simulation.py
 new file mode 100644
 index 0000000..979e8ae
@@ -501,9 +512,18 @@ index 0000000..979e8ae
 +    _reservations.pop(kind).close()
 +    return {'closed': True, 'domain': 'simulation'}
 diff --git a/explorer4/rosmaster_console.py b/explorer4/rosmaster_console.py
-index 9d01734..9f127ab 100644
+index 9d01734..30e6ec8 100644
 --- a/explorer4/rosmaster_console.py
 +++ b/explorer4/rosmaster_console.py
+@@ -14,7 +14,7 @@ from .paths import DATA
+ from . import grasp_trial, local_work
+ 
+ # Actions that open the robot (serial/camera/motors). STOP and status reads are never gated.
+-HARDWARE_ACTIONS={'acquire','enable','prepare','mirror_on','mirror_toggle','leader','record_start','trial_start','preset','pair_capture','rgb'}
++HARDWARE_ACTIONS={'acquire','enable','prepare','mirror_on','mirror_toggle','leader','record_start','trial_start','preset','pair_capture','rgb','release_control'}
+ 
+ recorder=RosmasterSession(operator)
+ _plans={'at':0,'items':[]}
 @@ -186,10 +186,18 @@ def telemetry(health,mode,notice):
          'log':(s.get('logs',[])+([operator.error] if operator.error else [])+([notice] if notice else []))[-14:]}
  
@@ -532,7 +552,7 @@ index 9d01734..9f127ab 100644
                  await socket.send_json(payload)
                  await asyncio.sleep(.1)
          finally:
-@@ -224,6 +233,8 @@ async def websocket(socket:WebSocket):
+@@ -224,12 +233,17 @@ async def websocket(socket:WebSocket):
      action_lock=asyncio.Lock();pending=[]
      async def act(action,value):
          try:
@@ -541,7 +561,17 @@ index 9d01734..9f127ab 100644
              if (recorder.active() and (recorder.plan or {}).get('kind')=='conditioned_grasp' and
                  action not in {'stop','emergency','record_finish','grasp_outcome'}):
                  raise PermissionError('Идёт одиночная проба. Сначала нажмите STOP')
-@@ -246,7 +257,7 @@ async def websocket(socket:WebSocket):
+             if action in HARDWARE_ACTIONS and not local_work.hardware_allowed('rosmaster'):
+                 local_work.require_hardware_mode('rosmaster')
+-            if action=='stop':
++            if action=='release_control':
++                from .lab_ros_guard import release_control
++                await asyncio.to_thread(release_control,operator,owner,request_generation)
++            elif action=='stop':
+                 reason='Браузер: '+str(value.get('reason','кнопка STOP'))[:100]
+                 await asyncio.to_thread(operator.stop,reason);state['notice']='Остановлено · '+reason
+             elif action=='acquire':
+@@ -246,7 +260,7 @@ async def websocket(socket:WebSocket):
                  await asyncio.to_thread(request,'/preset',{'lease':operator.lease,'name':'up'})
                  state['notice']='Рука выпрямляется'
              elif action in ('enable','prepare'):
@@ -550,7 +580,7 @@ index 9d01734..9f127ab 100644
                  profile='prepare' if action=='prepare' else value.get('profile','rosmaster_manual')
                  if profile not in {'prepare','rosmaster_manual','rosmaster_dock','rosmaster_pick_place'}:raise ValueError('Неизвестный режим управления')
                  # Connect automatically: start the inert agent and take serial/camera if needed.
-@@ -255,14 +266,14 @@ async def websocket(socket:WebSocket):
+@@ -255,14 +269,14 @@ async def websocket(socket:WebSocket):
                      state['notice']='Подключение ROSMASTER…'
                      await asyncio.to_thread(request,'/acquire',{},45)
                  if generation!=operator.generation:raise RuntimeError('Включение отменено кнопкой STOP; нажмите «Включить» заново')
@@ -567,7 +597,7 @@ index 9d01734..9f127ab 100644
                  if action=='trial_start':
                      from . import trials
                      plan=trials.load(str(value.get('plan','')))
-@@ -292,7 +303,7 @@ async def websocket(socket:WebSocket):
+@@ -292,7 +306,7 @@ async def websocket(socket:WebSocket):
                      if operator.lease:await asyncio.to_thread(operator.stop,'Переключение на задачу '+name)
                      health=await asyncio.to_thread(lambda:(ensure_agent(),request('/health'))[1])
                      if not health.get('hardware_open'):await asyncio.to_thread(request,'/acquire',{},45)
@@ -576,7 +606,7 @@ index 9d01734..9f127ab 100644
                  recorder.start(owner,name,str(value.get('scene','scene-01'))[:60],
                                 'correction' if value.get('category')=='correction' else 'demonstration',
                                 str(value.get('collection') or time.strftime('%Y-%m-%d')+'-'+name)[:80],plan=plan,study=study)
-@@ -362,7 +373,7 @@ async def websocket(socket:WebSocket):
+@@ -362,7 +376,7 @@ async def websocket(socket:WebSocket):
                          # Same motor profile as the recording task (arm only), so «Начать запись» keeps this
                          # session and the mirror instead of restarting control (that dropped the mirror).
                          prof=value.get('profile') if value.get('profile') in ('rosmaster_pick_place','rosmaster_manual') else 'rosmaster_manual'
@@ -821,3 +851,37 @@ index 0000000..37631b5
 +    assert client.post('/api/lab/quality/episode/exclude',json={'collection_id':'foreign'}).status_code==403
 +    assert client.post('/api/lab/quality/episode/exclude',json={'collection_id':'ours'}).json()['raw_retained']
 +    assert calls==['episode']
+diff --git a/tests/test_lab_owned_release.py b/tests/test_lab_owned_release.py
+new file mode 100644
+index 0000000..4fc1367
+--- /dev/null
++++ b/tests/test_lab_owned_release.py
+@@ -0,0 +1,28 @@
++"""Nonphysical concurrency fences for an owned manual-to-record transition."""
++import threading
++from types import SimpleNamespace
++import pytest
++from explorer4.lab_ros_guard import release_control
++
++
++def operator(extra_stop=False):
++    state=SimpleNamespace(operation=threading.Lock(),lock=threading.RLock(),generation=7,owner='ours',lease='fixture',stops=0)
++    def stop(reason):
++        state.stops+=1;state.generation+=2 if extra_stop else 1;state.owner=None;state.lease=None
++    state.stop=stop
++    return state
++
++
++def test_owned_release_does_not_stop_a_foreign_owner_or_refresh_stop():
++    native=operator()
++    with pytest.raises(PermissionError):release_control(native,'foreign',7)
++    with pytest.raises(PermissionError):release_control(native,'ours',6)
++    assert native.stops==0
++    result=release_control(native,'ours',7)
++    assert native.stops==1 and result['expected_next_generation']==8 and native.generation==8
++
++
++def test_concurrent_stop_cannot_be_refreshed_away_by_handover():
++    native=operator(extra_stop=True)
++    result=release_control(native,'ours',7)
++    assert result['expected_next_generation']==8 and native.generation==9

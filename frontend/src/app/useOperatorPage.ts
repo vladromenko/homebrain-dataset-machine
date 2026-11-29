@@ -2,13 +2,12 @@ import { useEffect, useState } from 'react';
 
 function savedPage() {
   try {
-    const page = localStorage.getItem('homebrain-page') || '';
-    return ['Robots','Projects','Recordings','Jobs','Settings'].includes(page) ? page : 'Robots';
+    return 'Robots';
   } catch {return 'Robots';}
 }
 
 export function useOperatorPage() {
   const [page, setPage] = useState(savedPage);
-  useEffect(() => {try {localStorage.setItem('homebrain-page', page);} catch {}}, [page]);
+  useEffect(() => {try {localStorage.setItem('homebrain-navigation-version','3');} catch {}}, []);
   return [page, setPage] as const;
 }

@@ -1,0 +1,95 @@
+"""Loopback-only fixture server. It has no native network transport or robot authority."""
+import asyncio
+import os
+import sys
+import tempfile
+from contextlib import asynccontextmanager
+from pathlib import Path
+from types import SimpleNamespace
+from fastapi import FastAPI,Request
+from fastapi.responses import HTMLResponse,Response
+from fastapi.staticfiles import StaticFiles
+
+
+def no_outbound_network(event,arguments):
+    if event=='socket.connect':
+        raise PermissionError('Nonphysical browser fixture cannot open any outbound connection')
+
+
+sys.addaudithook(no_outbound_network)
+from homebrain.config import ROOT
+from homebrain.lab.api import router
+from homebrain.lab.service import Lab
+from homebrain.lab.catalog import descriptor
+from homebrain.lab.contracts import SessionSnapshot
+from .browser_native import FixtureNative,FixtureControls
+
+folder=Path(tempfile.mkdtemp(prefix='homebrain-browser-fixture-'))
+os.environ['HOMEBRAIN_LAB_HANDOVER_DIR']=str(folder/'handover')
+lab=Lab({'runtime':str(folder),'min_available_gb':8})
+lab.native=FixtureNative();lab.studio.native=lab.native;lab.controls=FixtureControls(lab)
+
+
+async def peer(method,params=None):
+    if method=='descriptor':return {**descriptor(),'project_id':'smart-swarm','title':'Smart Swarm'}
+    if method=='tasks':return {'tasks':[],'total':0}
+    if method=='progress':return {'scope':'nonphysical fixture','attempts':0}
+    if method=='jobs':return {'jobs':[],'eligibility':{'eligible':False},'recipes':[]}
+    return {}
+
+
+lab.swarm=SimpleNamespace(registration=lambda:{'fixture':True},call=peer,close=lambda:None)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    worker=asyncio.create_task(lab.recover())
+    yield
+    worker.cancel();await asyncio.gather(worker,return_exceptions=True)
+
+
+app=FastAPI(lifespan=lifespan)
+
+
+@app.get('/lab')
+def index():
+    html=(ROOT/'homebrain/static/lab/index.html').read_text()
+    return HTMLResponse(html.replace('<body>','<body><div style="background:#542;color:white;text-align:center">NONPHYSICAL BROWSER FIXTURE · NO ROBOT CONNECTION</div>'))
+
+
+@app.get('/api/history')
+@app.get('/api/events')
+def empty():
+    return []
+
+
+@app.get('/fixture/calls')
+def calls():
+    return lab.native.calls
+
+
+@app.post('/fixture/reset')
+def reset():
+    with lab.journal.db() as db:
+        for table in ('sessions','operations','events','profiles'):db.execute('DELETE FROM '+table)
+    lab.native=FixtureNative();lab.studio.native=lab.native
+    return {'physical':False}
+
+
+@app.get('/api/lab/v1/frame/{robot}/{role}')
+def frame(robot:str,role:str):
+    return Response(lab.native.jpeg,media_type='image/jpeg',headers={'X-Frame-Age-Ms':'15','X-Frame-Sequence':'10'})
+
+
+@app.post('/fixture/retained/{state}')
+def retained(state:str,manual:bool=False):
+    permitted=['reconcile'] if state in ('unknown','incomplete') else ['confirm_outcome','retry_validation']
+    value=SessionSnapshot(session_id='fixture-control' if manual else 'fixture-retained',project_id='manual-control' if manual else 'demonstrations',task_id='manual-so101' if manual else 'so101-placement',
+        robot_id='so101',domain='physical',state=state,instruction='Nonphysical retained attempt.',permitted_actions=permitted,
+        receipts=[{'source':'synthetic_test','test_only':True}],native_ids={} if manual else {'dataset_id':'ds_'+'a'*16},project_state={'control_only':manual}).model_dump()
+    lab.journal.save_session(value)
+    return value
+
+
+app.include_router(router(lab,'fixture-token'))
+app.mount('/lab-assets',StaticFiles(directory=ROOT/'homebrain/static/lab'),name='assets')

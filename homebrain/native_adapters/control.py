@@ -112,7 +112,7 @@ class Controls:
             raise ValueError("Native mobile connection is unavailable")
         nonce = uuid.uuid4().hex
         self.lab.journal.profile('ros-operation:'+session['session_id'], {'nonce':nonce,'action':packet['action']})
-        if packet['action'] in ('enable','record_start'):
+        if packet['action'] in ('enable','record_start','release_control'):
             observed = await self.lab.native.request('explorer','/api/lab/rosmaster/status')
             from ..lab.fencing import expected
             expected({'expected_native_generation':packet.get('expected_generation')}, observed['generation'])

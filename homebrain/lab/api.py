@@ -21,14 +21,22 @@ class Launcher(BaseModel):
     launcher_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
 
 
+class ManualSelection(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    robot_id: str = Field(pattern=r'^(so101|tank|rosmaster)$')
+
+
 def router(lab, token):
     api = APIRouter()
     commit = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
     dirty = bool(subprocess.check_output(['git', '-C', str(ROOT), 'status', '--porcelain', '--untracked-files=no'], text=True).strip())
+    from ..build_identity import frontend
+    build = frontend(ROOT,commit)
 
     @api.get("/api/health")
     def health():
-        return {"service_id": "homebrain-lab", "contract_version": "homebrain.lab.v1", "source_commit": commit, 'source_dirty': dirty, "status": "ready"}
+        return {"service_id": "homebrain-lab", "contract_version": "homebrain.lab.v1", "source_commit": commit, 'source_dirty': dirty,
+                'frontend':build,"status":"ready" if build['matches_backend'] else 'frontend_'+build['state']}
 
     @api.post("/api/lab/v1/auth/ticket")
     def ticket(body: Launcher):
@@ -95,6 +103,11 @@ def install_read_routes(api, lab):
 
 
 def install_action_routes(api, lab, token):
+    @api.post('/api/lab/v1/control-sessions')
+    async def manual_session(body: ManualSelection):
+        from .manual import select
+        return await select(lab,body.robot_id)
+
     @api.post("/api/lab/v1/select")
     async def select(body: Selection):
         return await lab.select(body.project_id, body.task_id)

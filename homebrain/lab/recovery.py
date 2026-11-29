@@ -150,6 +150,8 @@ async def project_operations(lab, session):
                 identifier = observed['operation_id']
                 observed["native_acknowledgement"]["project_operation_id"] = identifier
                 observed["operation_id"] = row["id"]
+                from .project_effects import terminal
+                terminal(lab,row['id'],json.loads(row['request']),observed)
                 lab.journal.complete(row["id"], observed)
 
 

@@ -38,13 +38,13 @@ export function useTasks(project: string, group: string) {
   return { tasks, offset, setOffset, total, error, find: (id: string) => cache.current.get(id) };
 }
 
-export function useSession() {
+export function useSession(storageKey = 'homebrain-session', eventName = 'homebrain-selected-session') {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
-    const saved = localStorage.getItem('homebrain-session');
+    const saved = localStorage.getItem(storageKey);
     if (saved) api<Session>(`${lab}/sessions/${saved}`).then(setSession)
-      .catch(() => localStorage.removeItem('homebrain-session'));
+      .catch(() => localStorage.removeItem(storageKey));
   }, []);
   useEffect(() => {
     if (!session) return;
@@ -53,22 +53,23 @@ export function useSession() {
     return () => clearInterval(timer);
   }, [session?.session_id]);
   const retain = (value: Session) => {
-    localStorage.setItem('homebrain-session', value.session_id);
+    localStorage.setItem(storageKey, value.session_id);
     setSession(value);
   };
   useEffect(() => {
     const select = (event: Event) => retain((event as CustomEvent).detail);
-    window.addEventListener('homebrain-selected-session', select);
-    return () => window.removeEventListener('homebrain-selected-session', select);
+    window.addEventListener(eventName, select);
+    return () => window.removeEventListener(eventName, select);
   }, []);
   return { session, setSession, retain, error };
 }
 
-export function useAction(session: Session | null, setSession: (value: Session | null) => void, setError: (value: string) => void) {
+export function useAction(session: Session | null, setSession: (value: Session | null) => void, setError: (value: string) => void, storageKey = 'homebrain-session', inputProof?:()=>string|null) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   async function act(action: string, args: any) {
     if (!session || pending.current) return;
+    const fence={expected_native_generation:session.readiness.native_stop_generation,expected_input_epoch:inputProof?.()??session.readiness.input_epoch};
     pending.current = true; setBusy(true); setError('');
     try {
       const current = await api<Session>(`${lab}/sessions/${session.session_id}`);
@@ -77,13 +78,13 @@ export function useAction(session: Session | null, setSession: (value: Session |
         target_id: current.task_id, expected_revision: current.revision,
         idempotency_key: crypto.randomUUID(), arguments: { ...args,
           ...(['enable_control', 'start_recording'].includes(action)
-            ? { expected_native_generation: current.readiness.native_stop_generation, expected_input_epoch: current.readiness.input_epoch } : {}),
+            ? fence : {}),
         },
       });
       if (['rejected', 'unknown'].includes(result.status)) setError(result.message);
       setSession(await api(`${lab}/sessions/${session.session_id}`));
       if (action === 'next_task') {
-        setSession(null); localStorage.removeItem('homebrain-session');
+        setSession(null); localStorage.removeItem(storageKey);
       }
     } catch (failure) { setError(String(failure)); }
     finally { pending.current = false; setBusy(false); }

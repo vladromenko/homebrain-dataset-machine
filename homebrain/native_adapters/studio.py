@@ -12,6 +12,13 @@ class Studio:
         if status["recording"].get("active") or status["teleoperation"].get("active"):
             raise ValueError("Studio is active. Finish its current session before preparing another.")
         await self.check_preview(status)
+        result = await self.bind_dataset(session,task)
+        session["readiness"] = {"hardware_stop_generation": status["hardware_stop_generation"],
+            "preview": status.get("preview"), "resources": status.get("resources"),
+            "calibration": "Native live readback required on Enable control"}
+        return result
+
+    async def bind_dataset(self, session, task):
         profile = self.journal.profile("so101-demonstrations")
         if profile is None:
             dataset = await self.native.request("studio", "/api/datasets", {
@@ -20,9 +27,6 @@ class Studio:
             profile = {"dataset_id": dataset["dataset_id"], "purpose": "development", "camera_roles": ["top", "wrist"]}
             self.journal.profile("so101-demonstrations", profile)
         session["native_ids"]["dataset_id"] = profile["dataset_id"]
-        session["readiness"] = {"hardware_stop_generation": status["hardware_stop_generation"],
-            "preview": status.get("preview"), "resources": status.get("resources"),
-            "calibration": "Native live readback required on Enable control"}
         return {"profile": profile, "nonactuating": True}
 
     async def check_preview(self, status):

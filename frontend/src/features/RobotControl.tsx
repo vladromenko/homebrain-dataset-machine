@@ -7,50 +7,65 @@ import { SessionActions, ViewpointReview } from './Workspace';
 import { blocksNewControl } from './controlSession';
 import { useStartControl } from './useStartControl';
 import { DirectionControls } from './DirectionControls';
+import { RecordingStatus } from './RecordingStatus';
 
-export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView}: any) {
-  const reusable = session && !session.project_state.archive_inspection && ['selected','prepared','enabled','starting','recording','saving','checking'].includes(session.state);
-  const current = reusable && session.robot_id === robot && session.project_id === 'demonstrations' ? session : null;
-  useEffect(() => {onControlView(current?.session_id || null); return () => onControlView(null);}, [current?.session_id]);
-  const start = useStartControl(robot, current, retain, control);
-  const running = current && ['enabled', 'starting', 'recording'].includes(current.state);
-  const blocked = !current && blocksNewControl(session);
+export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions}: any) {
+  const current = session?.robot_id === robot && ['demonstrations','manual-control'].includes(session.project_id) ? session : null;
+  const active = controlSession?.robot_id===robot ? controlSession : current;
+  useEffect(() => {onControlView(active?.session_id || null); return () => onControlView(null);}, [active?.session_id]);
+  const start = useStartControl(robot, active, retainControl||retain, control);
+  const running = active && ['enabled', 'starting', 'recording'].includes(active.state);
+  const blocked = (!active && blocksNewControl(session)) || ['incomplete','unknown'].includes(active?.state);
   return <section className="operator-workspace" aria-label={`${robot.toUpperCase()} physical control`}>
     <div className="operator-bar"><div><h2>{robot.toUpperCase()} control</h2>
       <Badge variant={running ? 'default' : 'outline'}>{running ? 'Control running' : 'Not started here'}</Badge></div>
-      {running ? <Button size="lg" variant="destructive" onClick={start.stop}>Stop control</Button> :
-        <Button size="lg" disabled={start.busy || blocked || !!current?.pending_work.length}
+      <div className="operator-primary">{running ? <Button size="lg" variant="destructive" onClick={start.stop}>Stop control</Button> :
+        <Button size="lg" disabled={start.busy || blocked || !!active?.pending_work.length}
           onClick={start.begin}>{start.busy ? start.phase : 'Start control'}</Button>}
+        <RecordButtons session={active||current} running={!!running} start={start} actions={actions} control={control}/></div>
     </div>
     {start.error && <div role="alert" className="notice error">{start.error}</div>}
     {blocked && <p>An existing attempt is active. <Button onClick={openTask}>Resume active session</Button></p>}
     {!!current?.blockers.length && <div role="alert" className="notice warning">{current.blockers.join(' · ')}</div>}
-    <div className="operator-grid"><ControlCamera robot={robot} session={current}/><aside className="operator-panel">
+    <div className="operator-grid"><ControlCamera robot={robot} session={active||current} onView={onView}/><aside className="operator-panel">
       <h3>{running ? 'You have control' : 'Ready when you are'}</h3>
       <p>{robot === 'so101' ? 'Press Start control, then move the physical leader arm. The follower follows your hand.' :
         'Press Start control, then hold a direction below. Release to stop. You can also use WASD or a gamepad.'}</p>
       <DirectionControls robot={robot} control={control} enabled={!!running}/>
+      <NativeControl robot={robot} control={control} enabled={!!running}/>
       <p className="muted">Switching robot or leaving the window releases control. STOP stays available above.</p>
-      {current && <RecordingOptions session={current} task={task} control={control} actions={actions} openTask={openTask}/>}
     </aside></div>
+    {(active||current) && <RecordingOptions session={active||current} task={task} control={control} actions={active?.project_state.control_only?(controlActions||actions):actions} openTask={openTask} start={start}/>}
+    {current && active?.session_id!==current.session_id && <RecordingOptions session={current} task={task} control={control} actions={actions} openTask={openTask} start={start}/>}
   </section>;
 }
 
-function ControlCamera({robot, session}: any) {
+function ControlCamera({robot, session,onView}: any) {
   const [role, setRole] = useState('top');
+  function switchView(value:string) {setRole(value);onView?.({robot_id:robot,camera_role:value,route:'Robots'});}
   return <div className="operator-camera">{robot === 'so101' && <div className="operator-camera-tabs">
-    <Button variant={role === 'top' ? 'secondary' : 'ghost'} onClick={() => setRole('top')}>Workspace camera</Button>
-    <Button variant={role === 'wrist' ? 'secondary' : 'ghost'} onClick={() => setRole('wrist')}>Gripper camera</Button>
+    <Button variant={role === 'top' ? 'secondary' : 'ghost'} onClick={() => switchView('top')}>Workspace camera</Button>
+    <Button variant={role === 'wrist' ? 'secondary' : 'ghost'} onClick={() => switchView('wrist')}>Gripper camera</Button>
   </div>}<CameraTile key={`${robot}/${role}`} robot={robot} role={robot === 'so101' ? role : 'front'} refreshMs={200}
     recordingState={session?.recording.state || 'not recording'}/></div>;
 }
 
-function RecordingOptions({session, task, control, actions, openTask}: any) {
-  return <details className="operator-recording"><summary>Record a dataset attempt</summary>
-    <p>{task?.title || session.task_id}. Recording starts only when you choose Start recording.</p>
+function RecordingOptions({session, task, control, actions, openTask, start}: any) {
+  return <section className="operator-recording" aria-label="Recording and retained review"><h3>Record a dataset attempt</h3>
+    <p>{session.project_state.control_only ? 'Manual control creates no dataset. Record begins a native development demonstration.' : task?.title || session.task_id}</p>
+    <RecordingStatus session={session}/>
     <ViewpointReview session={session} onAction={actions.act} busy={actions.busy}/>
-    {session.state !== 'prepared' && <SessionActions session={session} busy={actions.busy} onAction={actions.act} enableReady={control.connected}/>}
+    {session.state==='complete' && <Button onClick={openTask}>Choose next recording</Button>}
+    {!['enabled','starting','recording','prepared','complete'].includes(session.state) &&
+      <SessionActions session={session} busy={actions.busy} onAction={actions.act} enableReady={control.connected} nextLabel={session.project_state.control_only?'Close control session':'Next task'}/>}
+    {!!session.receipts.length && <p>Attempt retained · {session.state.replaceAll('_',' ')} · {session.receipts.length} native receipts</p>}
     <Button variant="ghost" onClick={openTask}>Full recording workspace</Button>
-    <details><summary>Native input details</summary><NativeControl robot={session.robot_id} control={control}/></details>
-  </details>;
+  </section>;
+}
+
+function RecordButtons({session,running,start,actions,control}:any) {
+  if(session && !session.project_state.control_only && session.permitted_actions.some((action:string)=>['start_recording','finish_recording'].includes(action))) {
+    return <SessionActions session={session} busy={actions.busy} onAction={actions.act} enableReady={control.connected}/>;
+  }
+  return <Button size="lg" disabled={!running||start.busy||!session?.project_state.control_only} onClick={start.record}>Record</Button>;
 }

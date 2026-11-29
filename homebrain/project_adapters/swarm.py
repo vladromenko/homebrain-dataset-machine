@@ -14,6 +14,8 @@ class Swarm:
         self.manifest = None
 
     def registration(self):
+        if self.process and self.process.returncode is None and self.manifest:
+            return self.manifest
         path = directory()/"smart-swarm.json"
         return json.loads(path.read_text()) if path.exists() else None
 
@@ -27,10 +29,13 @@ class Swarm:
         if len(argv) != 3 or argv[1:] != ["-m", "smart_swarm.lab_facade"]:
             raise ValueError("Unsupported project facade entrypoint")
         env = {**os.environ, **descriptor.get("environment", {})}
-        self.process = await asyncio.create_subprocess_exec(argv[0],str(ROOT/"homebrain/project_adapters/swarm_host.py"), cwd=descriptor["working_directory"],
+        from .peer_revision import pinned
+        checkout=await asyncio.to_thread(pinned,descriptor)
+        env['PYTHONPATH']=str(checkout/'src')+os.pathsep+env.get('PYTHONPATH','')
+        self.process = await asyncio.create_subprocess_exec(argv[0],str(ROOT/"homebrain/project_adapters/swarm_host.py"), cwd=checkout,
             env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,limit=2_000_000)
-        self.manifest = descriptor
+        self.manifest = {**descriptor,'repository_path':str(checkout),'published_origin':descriptor['repository_path'],'working_directory':str(checkout)}
 
     async def call(self, method, params=None):
         async with self.lock:

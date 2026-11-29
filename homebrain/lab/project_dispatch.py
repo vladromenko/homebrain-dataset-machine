@@ -1,0 +1,39 @@
+"""Coordinate common resource/geometry checks without implementing scientific phases."""
+from .fencing import project_request
+from .project_effects import component,reviewed,bind
+
+
+async def dispatch(lab,operation,request):
+    unresolved=[row for row in lab.journal.unresolved() if row['session_id']==request.session_id and row['id']!=operation]
+    if unresolved and request.action not in ('reconcile','stop'):
+        raise PermissionError('Reconcile the unresolved operation before another action')
+    if request.action=='reconcile':
+        from .recovery import reconcile_project
+        return await reconcile_project(lab,operation,request)
+    session=await lab.snapshot(request.session_id)
+    if session['revision']!=request.expected_revision:
+        raise ValueError('Project revision changed; refresh before acting')
+    geometry=lab.journal.profile('camera_geometry') or {}
+    if request.action=='review_viewpoint':
+        if not component(session):
+            raise PermissionError('This project phase requires its station capture and confirmation workflow.')
+        from .transitions import review_viewpoint
+        receipt=await review_viewpoint(lab,session,request.arguments)
+        return lab.result(operation,'accepted',request.expected_revision,'Current pilot framing reviewed; scientific qualification is unchanged.',receipt)
+    if request.action in ('start_recording','start_mobile','mark','grant_relocation','predict','reveal'):
+        if geometry.get('requires_recheck') and not (component(session) and reviewed(geometry)):
+            raise PermissionError('Review current pilot framing or capture and confirm the required distributed station views.')
+    if request.action in ('prepare_session','enable_control','start_recording','submit_job','start_mobile','predict'):
+        from .workload import yield_inference
+        await yield_inference(lab)
+    bind(lab,operation,request)
+    await lab.project_control(request)
+    if request.action=='enable_control':
+        return lab.result(operation,'accepted',request.expected_revision,'Native control transition acknowledged.')
+    outgoing=project_request(request)
+    if request.action=='finish_recording':
+        outgoing['_native_finish_binding']=lab.journal.profile('finalize:'+request.session_id)
+    response=await lab.swarm.call('action',outgoing)
+    response['native_acknowledgement']['project_operation_id']=response['operation_id']
+    response['operation_id']=operation
+    return response

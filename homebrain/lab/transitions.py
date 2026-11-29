@@ -8,12 +8,18 @@ def state(session, name, instruction, actions):
 
 
 async def transition(lab, session, request):
-    if request.action in ('prepare_session','enable_control','start_recording'):
+    if request.action in ('prepare_session','enable_control','prepare_recording','start_recording'):
         from .workload import yield_inference
         await yield_inference(lab)
     handlers = {"prepare_session": prepare, "enable_control": enable, "start_recording": start,
                 "finish_recording": finish, "confirm_outcome": outcome, "next_task": next_task,
                 "retry_validation": validate, "reconcile": reconcile, "stop": stop, 'review_viewpoint': review_viewpoint}
+    if request.action=='prepare_recording':
+        from .manual import prepare_recording
+        return await prepare_recording(lab,session,request.arguments)
+    if request.action=='enable_control' and session['project_state'].get('control_only'):
+        from .manual import enable as manual_enable
+        return await manual_enable(lab,session,request.arguments)
     return await handlers[request.action](lab, session, request.arguments)
 
 
@@ -70,8 +76,9 @@ async def tank_start(lab, session, recording, arguments):
 
 
 async def start(lab, session, arguments):
+    from .project_effects import reviewed
     geometry = lab.journal.profile('camera_geometry') or {}
-    if geometry.get('requires_recheck') and geometry.get('generic_reviewed_revision') != geometry.get('revision'):
+    if 'top' in card(session)['camera_roles'] and geometry.get('requires_recheck') and not reviewed(geometry):
         raise ValueError('The overview references changed or were interrupted. Review the workspace before recording a new attempt.')
     input_epoch(arguments,lab.controls.require(session))
     if session["robot_id"] == "so101":
@@ -156,7 +163,11 @@ async def review_viewpoint(lab, session, arguments):
     if arguments.get('framing_checked') is not True:
         raise ValueError('Check that the pickup, release, target and stationary references are visible')
     geometry = lab.journal.profile('camera_geometry') or {}
-    lab.journal.profile('camera_geometry', {**geometry, 'generic_reviewed_revision': geometry.get('revision')})
+    from .project_effects import key
+    if arguments.get('geometry')!=key(geometry):
+        raise ValueError('The overview changed after this review opened. Inspect the new frame before confirming.')
+    lab.journal.profile('camera_geometry', {**geometry, 'generic_reviewed_revision': geometry.get('revision'),
+        'generic_reviewed_change_id':geometry.get('change_id')})
     receipt = {'source': 'operator_framing_review', 'revision': geometry.get('revision'),
                'metric_geometry_valid': False, 'scientific_station_qualification': False}
     session['receipts'].append(receipt)

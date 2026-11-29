@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse
 from fastapi import FastAPI,Request,HTTPException
-from fastapi.responses import FileResponse,Response,StreamingResponse,JSONResponse
+from fastapi.responses import FileResponse,Response,StreamingResponse,JSONResponse,HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel,Field,ConfigDict
 from .config import load,ROOT
@@ -65,7 +65,8 @@ def index_sources():
     roots = {str(ROOT)} | {root for adapter in adapters.values() for root in adapter.spec['approved_roots']}
     peer = lab.swarm.registration()
     if peer:
-        roots.add(peer['repository_path'])
+        from .project_adapters.peer_revision import pinned
+        roots.add(str(pinned(peer)))
     for root in roots:
         index_root(store,Path(root))
 
@@ -140,7 +141,8 @@ async def monitor_events():
             if previous is not None and revision!=previous:
                 from .memory_context import invalidate_device
                 invalidate_device(store,config['camera_id'],'Camera viewpoint changed')
-                lab.journal.profile('camera_geometry',{'requires_recheck':True,'revision':revision})
+                import uuid
+                lab.journal.profile('camera_geometry',{'requires_recheck':True,'revision':revision,'change_id':uuid.uuid4().hex})
                 guidance = 'The C920 workspace references require recheck. '+status['scene'].get('guidance','Keep the pickup, release and fixed reference areas fully visible, then recheck the workspace.')
                 events.emit('viewpoint_changed',guidance,1)
                 local_voice.announce(guidance)
@@ -173,7 +175,7 @@ async def guard(request, call_next):
     if origin and origin != str(request.base_url).rstrip("/") and not (handoff and origin == "null"):
         return JSONResponse({"error":"Cross-origin request denied"},403)
     provided = request.headers.get("authorization","").removeprefix("Bearer ") or request.cookies.get("homebrain","")
-    public = request.url.path in ("/","/lab","/api/login","/api/health","/api/launcher/handoff") or request.url.path.startswith(("/static/","/lab-assets/"))
+    public = request.url.path in ("/","/lab","/legacy","/api/login","/api/health","/api/launcher/handoff") or request.url.path.startswith(("/static/","/lab-assets/"))
     if not public and not secrets.compare_digest(provided,TOKEN):
         return JSONResponse({"error":"Authentication required"},401)
     response = await call_next(request)
@@ -201,7 +203,14 @@ def login(body:Login):
 @app.get("/lab")
 def index():
     built = ROOT/"homebrain/static/lab/index.html"
-    return FileResponse(built if built.exists() else ROOT/"homebrain/static/index.html")
+    if built.exists() and (built.parent/'build.json').is_file():
+        return FileResponse(built)
+    return HTMLResponse('<h1>Homebrain operator application needs its frontend build</h1><p>Rebuild and deploy this application revision on Homebrain. Robot services retain their native state.</p><p><a href="/api/health">Service and build status</a> · <a href="/legacy">Legacy recovery assistant</a></p>',status_code=503)
+
+
+@app.get('/legacy')
+def legacy():
+    return FileResponse(ROOT/'homebrain/static/index.html')
 
 
 @app.get("/api/status")

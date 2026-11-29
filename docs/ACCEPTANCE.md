@@ -1,6 +1,6 @@
 # Acceptance evidence
 
-This report distinguishes implementation from observation. No physical motion was commanded during installation and no new physical demonstration is claimed by this integration.
+This report distinguishes implementation from observation. No new physical demonstration is claimed by this integration. See the dated audit entries for automated request attempts and their outcomes.
 
 | Area | Implemented / observed | Remaining named check |
 | --- | --- | --- |
@@ -27,3 +27,13 @@ Computer-use browser surfaces were unavailable in this session (`iab` unavailabl
 Final source verification: 57 application tests and 24 targeted Studio lease, scoped Finish, camera recovery and teleoperation tests passed. Explorer’s 23 adapter/readiness/fake-writer tests passed against its deployed patch. These are software regressions, not attended physical demonstrations. The frontend production build and owned-source size/control-flow checks passed.
 
 28 November operator correction: Robots now opens with one explicit Start control, a large primary camera and press-and-hold mobile direction controls. Start performs native preparation, then enable; original STOP generation and browser input identity are checked. Fake-transport rendering checks cover cancellation, STOP during preparation and replacement ownership. Browser visual confirmation remains operator-attended.
+
+## 29 November operator audit, in progress
+
+The replacement route uses a control-only common session. Native dataset/collection preparation is deferred until an explicit recording intent. The three robot cards expose Control/Record/Sensors/Simulation, recording controls sit beside Start/Stop, and saved/review/recovery actions remain on the same workspace. The header labels its STOP target and supplies independent Stop all calls. Missing frontend assets no longer silently serve the legacy assistant.
+
+Twenty actual headless Chromium route tests passed against the built frontend at 1280×800 and 1440×900: landing migration, all three control-only routes, SO101 Record/Finish/review/Next, reload after accepted Finish, retained incomplete/unknown/review states and independent manual-controller recovery. Seventy-three application tests also passed. They used a clearly labelled nonphysical native/project fixture, not physical robotics. The fixture's first setup had an incomplete Studio transport replacement: six enable requests reached the native boundary and were rejected by its STOP-generation fence. Readback confirmed control inactive, zero samples and unchanged idle writer state. The fixture now replaces both native references and blocks every outbound socket connection. Those rejected requests are not successful control evidence.
+
+The ROSMASTER adapter adds an owner- and generation-fenced release for recording-profile handover. Eleven focused adapter tests passed. Installation preserved the native baseline and unrelated edits, retained Studio and its camera ownership, and restarted only idle Explorer with the canonical physical-activity reservation held. No actuator command was sent by that adapter deployment.
+
+FIRST_RECORD_READY remains pending the deployed-build/Mac entry check and attended first SO101 attempt. LAB_COMPLETE also requires the remaining assistant, staged-project and individually listed physical checks; browser fixtures do not satisfy those checks.
