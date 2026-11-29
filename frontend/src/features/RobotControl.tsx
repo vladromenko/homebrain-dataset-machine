@@ -9,7 +9,7 @@ import { useStartControl } from './useStartControl';
 import { DirectionControls } from './DirectionControls';
 import { RecordingStatus } from './RecordingStatus';
 
-export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions}: any) {
+export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions,view}: any) {
   const current = session?.robot_id === robot && ['demonstrations','manual-control'].includes(session.project_id) ? session : null;
   const active = controlSession?.robot_id===robot ? controlSession : current;
   useEffect(() => {onControlView(active?.session_id || null); return () => onControlView(null);}, [active?.session_id]);
@@ -27,7 +27,7 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
     {start.error && <div role="alert" className="notice error">{start.error}</div>}
     {blocked && <p>An existing attempt is active. <Button onClick={openTask}>Resume active session</Button></p>}
     {!!current?.blockers.length && <div role="alert" className="notice warning">{current.blockers.join(' · ')}</div>}
-    <div className="operator-grid"><ControlCamera robot={robot} session={active||current} onView={onView}/><aside className="operator-panel">
+    <div className="operator-grid"><ControlCamera robot={robot} session={active||current} onView={onView} role={view?.camera_role||'top'}/><aside className="operator-panel">
       <h3>{running ? 'You have control' : 'Ready when you are'}</h3>
       <p>{robot === 'so101' ? 'Press Start control, then move the physical leader arm. The follower follows your hand.' :
         'Press Start control, then hold a direction below. Release to stop. You can also use WASD or a gamepad.'}</p>
@@ -40,9 +40,8 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
   </section>;
 }
 
-function ControlCamera({robot, session,onView}: any) {
-  const [role, setRole] = useState('top');
-  function switchView(value:string) {setRole(value);onView?.({robot_id:robot,camera_role:value,route:'Robots'});}
+function ControlCamera({robot, session,onView,role = 'top'}: any) {
+  function switchView(value:string) {onView?.({robot_id:robot,camera_role:value,route:'Robots',section:'control'});}
   return <div className="operator-camera">{robot === 'so101' && <div className="operator-camera-tabs">
     <Button variant={role === 'top' ? 'secondary' : 'ghost'} onClick={() => switchView('top')}>Workspace camera</Button>
     <Button variant={role === 'wrist' ? 'secondary' : 'ghost'} onClick={() => switchView('wrist')}>Gripper camera</Button>

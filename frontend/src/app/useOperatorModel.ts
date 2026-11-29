@@ -12,7 +12,7 @@ export function useOperatorModel() {
  const data=useOverview();const selected=useSession();const target=useSession('homebrain-control-session','homebrain-control-session');
  const {session,setSession}=selected;const task=useTaskCard(session);const tasks=useTasks(project,group);
  const owner=target.session||session;
- const control=useControl(['Projects','Robots'].includes(page) && (page==='Projects'||view.robot_id===owner?.robot_id)?owner:null);
+ const control=useControl((page==='Projects'&&!projectHome&&owner?.session_id===session?.session_id)||(page==='Robots'&&view.route!=='Simulation'&&view.section!=='sensors'&&view.robot_id===owner?.robot_id)?owner:null);
  const actions=useAction(session,setSession,data.setError,'homebrain-session',control.ready);
  const controlActions=useAction(target.session,target.setSession,data.setError,'homebrain-control-session',control.ready);
  useEffect(()=>{if(session)setProject(session.project_id==='manual-control'?'demonstrations':session.project_id);},[session?.project_id]);
@@ -25,11 +25,19 @@ export function useOperatorModel() {
  }
  function onPage(value:string) {
   control.clearInputs();if(!['Projects','Robots'].includes(value))control.clear();
-  setView((old:any)=>({...old,route:value}));if(value==='Robots')setChat(false);setPage(value);
+  setView((old:any)=>({...old,route:value,section:value==='Robots'?'control':undefined}));if(value==='Robots')setChat(false);setPage(value);
   if(value==='Projects')setProjectHome(true);
  }
  return {page,setPage,chat,setChat,project,group,setGroup,setProject,view,setView,data,selected,session,setSession,task,tasks,projectHome,
   control,actions,controlActions,owner,controlSession:target.session,retainControl,select,onPage,overview:data.overview,retain:(value:any)=>{selected.retain(value);setProjectHome(false);},
   clearControl:()=>{control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');},
-  openTask:()=>{control.clearInputs();setProjectHome(false);setPage('Projects');},onControlView:()=>{}};
+  openTask:()=>revealTask({control,target,session,setProjectHome,setPage}),onControlView:()=>{}};
+}
+
+function revealTask({control,target,session,setProjectHome,setPage}:any) {
+ control.clearInputs();
+ if(target.session && target.session.session_id!==session?.session_id) {
+  control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');
+ }
+ setProjectHome(false);setPage('Projects');
 }

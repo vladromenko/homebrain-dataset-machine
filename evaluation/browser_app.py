@@ -68,6 +68,11 @@ def calls():
     return lab.native.calls
 
 
+@app.get('/fixture/native-state')
+def native_state():
+    return {'controlled':lab.native.controlled,'recording':lab.native.recording,'physical':False}
+
+
 @app.post('/fixture/reset')
 def reset():
     with lab.journal.db() as db:

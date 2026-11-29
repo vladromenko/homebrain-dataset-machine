@@ -9,16 +9,16 @@ import { RobotControl } from './RobotControl';
 import { api, lab } from '@/lib/api';
 import { blocksNewControl, prepareControl } from './controlSession';
 
-export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,clearControl,controlActions}: any) {
-  const [robot, setRobot] = useState(session?.robot_id || 'so101');
+export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,clearControl,controlActions,view}: any) {
+  const robot = view?.robot_id || 'so101';
   const [tab,setTab] = useState('control');
   const [error,setError] = useState('');
   const [focusWorkspace,setFocusWorkspace]=useState(false);
   useEffect(()=>{if(focusWorkspace){document.querySelector('.operator-workspace')?.scrollIntoView({block:'start'});setFocusWorkspace(false);}},[focusWorkspace]);
   async function choose(id: string, mode: string) {
-    setRobot(id);setTab(mode==='record' ? 'control' : mode);setError('');
+    setTab(mode==='record' ? 'control' : mode);setError('');
     setFocusWorkspace(mode==='control'||mode==='record');
-    onView?.({robot_id:id,camera_role:id==='so101'?'top':'front',route:mode==='simulation'?'Simulation':'Robots'});
+    onView?.({robot_id:id,camera_role:id==='so101'?'top':'front',route:mode==='simulation'?'Simulation':'Robots',section:mode==='record'?'control':mode});
     if(mode==='record' && controlSession?.robot_id===id && controlSession.state==='enabled') return;
     if (mode==='record' && !(session?.robot_id===id && session.project_id==='demonstrations' && session.state!=='complete')) {
       if (blocksNewControl(session)) {setError('Resume or reconcile the retained attempt before opening a new recording.');return;}
@@ -31,12 +31,12 @@ export function RobotViews({overview, session, retain, task, actions, openTask, 
     {error && <div role="alert" className="notice error">{error}</div>}
     {session && <div className="resume"><span>Retained attempt: {session.robot_id.toUpperCase()} · {session.state.replaceAll('_',' ')}</span>
       <Button variant="outline" onClick={openTask}>Resume current attempt</Button></div>}
-    <Tabs value={tab} onValueChange={setTab}><TabsList>
+    <Tabs value={tab} onValueChange={value=>choose(robot,value)}><TabsList>
       <TabsTrigger value="control">Control</TabsTrigger><TabsTrigger value="sensors">Sensors & models</TabsTrigger>
       <TabsTrigger value="simulation">Simulation</TabsTrigger></TabsList>
       <TabsContent value="control"><RobotControl key={robot} robot={robot} session={session} retain={retain}
         task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}
-        controlSession={controlSession} retainControl={retainControl} onView={onView} controlActions={controlActions}/>
+        controlSession={controlSession} retainControl={retainControl} onView={onView} controlActions={controlActions} view={view}/>
         <details><summary>Robot capabilities & native recovery</summary><Capability robot={robot} capability={capability}/></details></TabsContent>
       <TabsContent value="sensors"><Sensors robot={robot} capability={capability}/></TabsContent>
       <TabsContent value="simulation"><Simulation key={robot} robot={robot}/></TabsContent>

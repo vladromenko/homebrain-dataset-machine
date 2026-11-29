@@ -87,3 +87,14 @@ test('manual fault recovery preserves the separately selected recording',async({
  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('homebrain-control-session'))).toBeNull();
  expect(await page.evaluate(()=>localStorage.getItem('homebrain-session'))).toBe(selected.session_id);
 });
+
+for(const tab of ['Simulation','Sensors & models']) {
+ test(`leaving physical Control for ${tab} releases its input owner`,async({page,request})=>{
+  await start(page,'ROSMASTER');
+  const before=(await (await request.get('/fixture/calls')).json()).length;
+  await page.getByRole('tab',{name:tab,exact:true}).click();
+  await expect.poll(async()=> (await (await request.get('/fixture/native-state')).json()).controlled).toBe(false);
+  const calls=(await (await request.get('/fixture/calls')).json()).slice(before);
+  expect(calls.filter((call:any)=>call.body && call.path.includes('/teleoperation/start'))).toEqual([]);
+ });
+}
