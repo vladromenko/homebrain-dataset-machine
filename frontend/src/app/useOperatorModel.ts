@@ -21,8 +21,11 @@ export function useOperatorModel() {
  useEffect(()=>{if(session)setProject(session.project_id==='manual-control'?'demonstrations':session.project_id);},[session?.project_id]);
  async function select(card:Task) {
   control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');
-  setView({robot_id:card.robot_id,camera_role:card.robot_id==='so101'?'top':'front',route:'Projects',section:'task'});
-  try {selected.retain(await api(`${lab}/select`,{project_id:project,task_id:card.task_id}));setProjectHome(false);}catch(error){data.setError(String(error));}
+  try {
+   const snapshot=await api<any>(`${lab}/select`,{project_id:project,task_id:card.task_id});
+   setView({robot_id:snapshot.robot_id,camera_role:snapshot.robot_id==='so101'?'top':'front',route:'Projects',section:'task'});
+   selected.retain(snapshot);setProjectHome(false);
+  }catch(error){data.setError(String(error));}
  }
  function retainControl(value:any) {
   target.retain(value);if(!value.project_state.control_only)selected.retain(value);
