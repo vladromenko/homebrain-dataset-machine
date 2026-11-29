@@ -2,9 +2,9 @@
   "schema": "homebrain.acceptance.v2",
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
-  "installed_common": "4730e647952da4964c652babe49aabe88b58b940",
+  "installed_common": "7af593d4c54c3da45749fc80800c751306293f4b",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "5843ab7885322f1795372b64e7cc5fb942523f01",
+  "installed_native_explorer": "24d6a791c90a07f511c532929076efcf02747792",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -41,9 +41,9 @@
     },
     {
       "id": "native_3d",
-      "status": "software-verified",
-      "evidence": "Authenticated same-origin native Studio spectator proxy and isolation headers;8 targeted transport tests. Installed viewer port8036 retained.",
-      "remaining": "Actual deployed WASM, model/state, camera navigation and robot control verification in progress."
+      "status": "simulation-verified",
+      "evidence": "Actual common7af593d: WASM/model/state loaded, parent+iframe crossOriginIsolated=true, right-drag/wheel changed53.3% of non-HUD image pixels; world frames0 and observations/native hardware state unchanged. SO101 viewer only.",
+      "remaining": "Other robot/shared/room viewers, robot input and recording need runtime checks; named controls remain pending."
     },
     {
       "id": "simulation_controls",
@@ -54,8 +54,8 @@
     {
       "id": "private_room",
       "status": "software-verified",
-      "evidence": "Private registered scene loader24d6a7;57 inert cases; all5scenes compile; historical3scene hashes unchanged. Raw assets stay local.",
-      "remaining": "Deploy private registry, expose catalog, run scene/collision/robot-eye checks. Geometry and mounting provisional; editable clutter not yet authored."
+      "evidence": "Private loader24d6a7 and verified local registry installed;57inert cases; all5scenes compile; historical3scene hashes unchanged. Raw assets stay local.",
+      "remaining": "Expose catalog, run scene/collision/robot-eye checks. Geometry and mounting provisional; editable clutter not yet authored."
     },
     {
       "id": "sensor_rviz",
