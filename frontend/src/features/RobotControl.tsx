@@ -41,12 +41,12 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
       <LidarReadings robot={robot} compact/>
       <NativeControl robot={robot} control={control} enabled={!!running} session={active||current} mode={running?active.project_state.input_mode:inputMode}/>
       {robot==='so101'&&<RecordingDataset value={datasetChoice} onChange={setDatasetChoice}
-        disabled={start.busy||!!active&&!active.project_state.control_only}
+        disabled={start.busy||!!active&&!active.project_state.control_only&&!active.permitted_actions.includes('prepare_session')}
         bound={active?.project_state.recording_dataset}/>}
       <p className="muted">Switching robot or leaving the window releases control. STOP stays available above.</p>
     </aside></div>
-    {(active||current) && <RecordingOptions session={active||current} task={task} control={control} actions={active?.project_state.control_only?(controlActions||actions):actions} openTask={openTask} start={start}/>}
-    {current && active?.session_id!==current.session_id && <RecordingOptions session={current} task={task} control={control} actions={actions} openTask={openTask} start={start}/>}
+    {(active||current) && <RecordingOptions session={active||current} task={task} control={control} actions={active?.project_state.control_only?(controlActions||actions):actions} openTask={openTask} start={start} {...{inputMode,datasetChoice}}/>}
+    {current && active?.session_id!==current.session_id && <RecordingOptions session={current} task={task} control={control} actions={actions} openTask={openTask} start={start} {...{inputMode,datasetChoice}}/>}
   </section>;
 }
 
@@ -59,14 +59,14 @@ function ControlCamera({robot, session,onView,role = 'top'}: any) {
     recordingState={session?.recording.state || session?.recording.phase || (session?.recording.recording ? 'recording' : 'not recording')}/></div>;
 }
 
-function RecordingOptions({session, task, control, actions, openTask, start}: any) {
+function RecordingOptions({session, task, control, actions, openTask, start,inputMode,datasetChoice}: any) {
   return <section className="operator-recording" aria-label="Recording and retained review"><h3>Record a dataset attempt</h3>
     <p>{session.project_state.control_only ? 'Manual control creates no dataset. Record begins a native development demonstration.' : task?.title || session.task_id}</p>
     <RecordingStatus session={session}/>
     <ViewpointReview session={session} onAction={actions.act} busy={actions.busy}/>
     {session.state==='complete' && <Button onClick={openTask}>Choose next recording</Button>}
     {!['enabled','starting','recording','prepared','complete'].includes(session.state) &&
-      <SessionActions session={session} busy={actions.busy} onAction={actions.act} enableReady={control.connected} nextLabel={session.project_state.control_only?'Close control session':'Next task'}/>}
+      <SessionActions session={session} busy={actions.busy} onAction={actions.act} enableReady={control.connected} nextLabel={session.project_state.control_only?'Close control session':'Next task'} {...{inputMode,datasetChoice}}/>}
     {!!session.receipts.length && <p>Attempt retained · {session.state.replaceAll('_',' ')} · {session.receipts.length} native receipts</p>}
     <Button variant="ghost" onClick={openTask}>Full recording workspace</Button>
   </section>;

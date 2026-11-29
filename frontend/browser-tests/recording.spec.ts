@@ -117,3 +117,19 @@ test('ordinary leader recording reuses the selected native wrist dataset without
  await expect(page.getByLabel('Recording dataset',{exact:true})).toHaveValue('ds_'+'b'.repeat(16));
  await expect(page.getByText(/FIXTURE ONLY retained task/)).toBeVisible();
 });
+
+test('SO101 card Record preserves chosen leader and existing dataset through Prepare',async({page,request})=>{
+ await page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:'SO101',exact:true})}).getByRole('button',{name:'Record',exact:true}).click();
+ await page.getByLabel('Recording dataset',{exact:true}).selectOption('ds_'+'b'.repeat(16));
+ await page.getByLabel('SO101 input mode').selectOption('leader');
+ await page.getByRole('button',{name:'Prepare session',exact:true}).click();
+ await expect(page.getByLabel('Recording dataset',{exact:true})).toHaveValue('ds_'+'b'.repeat(16));
+ await expect(page.getByLabel('Recording dataset',{exact:true})).toBeDisabled();
+ const calls=await(await request.get('/fixture/calls')).json();
+ expect(calls.filter((row:any)=>row.path==='/api/datasets'&&row.body)).toHaveLength(0);
+ expect(calls.filter((row:any)=>row.path.startsWith('/api/teleoperation/start')||row.path==='/api/record/start')).toHaveLength(0);
+ const id=await page.evaluate(()=>localStorage.getItem('homebrain-session'));
+ const selected=await(await request.get('/api/lab/v1/sessions/'+id)).json();
+ expect(selected.native_ids.dataset_id).toBe('ds_'+'b'.repeat(16));
+ expect(selected.project_state.input_mode).toBe('leader');
+});
