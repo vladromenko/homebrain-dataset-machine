@@ -85,3 +85,9 @@ test('closing a world fences polling before its native process exits',async()=>{
   assert(value.closed);assert(!value.owned);await value.poll();assert.equal(calls.length,1);
   calls[0].resolve({closed:true});await closing;assert.equal(value.state,null);
 });
+
+test('the repair message names the visible common-interface control',async()=>{
+  const {value,calls}=controller(),errors=[];value.fail=message=>errors.push(message);
+  const pending=value.command('reset');calls[0].reject(Error('Native: Управление остановлено. Нажмите «Двигать модель»'));
+  await pending;assert(errors.at(-1).includes('Take robot control'));assert(!errors.at(-1).includes('Двигать модель'));
+});

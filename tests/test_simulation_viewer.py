@@ -106,6 +106,7 @@ def test_deployed_boundary_is_authenticated_and_parent_supports_isolation():
 CAMERA_BOOTSTRAP_TEST = r'''
 import vm from 'node:vm';import fs from 'node:fs';import assert from 'node:assert/strict';
 const requests=[],frames=[];
+const preference=process.argv[2],storage=new Map();if(preference&&preference!=='unavailable')storage.set('mjwv_fps_cap',preference);
 class Socket{constructor(url){this.url=url;this.handlers={};}addEventListener(name,fn){this.handlers[name]=fn;}}
 const module={parseModelBuffer:()=>42,onRuntimeInitialized:async()=>{module.initialized=true;}};
 const context={URL,Request,crypto:{randomUUID:()=> 'test-renderer-instance-123'},
@@ -113,23 +114,26 @@ const context={URL,Request,crypto:{randomUUID:()=> 'test-renderer-instance-123'}
  location:{href:'http://localhost/lab/viewer/shared/',host:'localhost'},
  fetch:(url,options)=>{requests.push({url,options});return Promise.resolve({ok:true});},
  WebSocket:Socket,Module:module,requestAnimationFrame:fn=>frames.push(fn)};
+context.localStorage={getItem:key=>{if(preference==='unavailable')throw Error('Blocked');return storage.get(key)??null;},setItem:(key,value)=>storage.set(key,value)};
 context.window=context;vm.createContext(context);vm.runInContext(fs.readFileSync(process.argv[1],'utf8'),context);
+assert.equal(storage.get('mjwv_fps_cap'),preference==='unavailable'?undefined:preference||'30');
 await module.onRuntimeInitialized();assert(module.initialized);
 const socket=new context.WebSocket('ws://localhost/state?sid=fixture');
 assert(socket.url.includes('/lab/viewer/shared/state?'));assert(socket.url.includes('hb_view=test-renderer-instance-123'));
 socket.handlers.message({data:new Uint8Array([1])});assert.equal(requests.length,0);
 assert.equal(module.parseModelBuffer(1,2),42);assert(context.__homebrainNativeViewer.modelParsed);
 socket.handlers.message({data:new Uint8Array([2])});assert.equal(requests.length,0);
-frames.shift()();assert.equal(requests.length,0);frames.shift()();
+for(let index=0;index<3;index++){frames.shift()();assert.equal(requests.length,0);}frames.shift()();
 assert.equal(requests.length,1);assert.equal(requests[0].options.method,'POST');
 assert.equal(requests[0].url,'/lab/viewer/shared/ready?instance=test-renderer-instance-123');
 assert.equal(context.__homebrainNativeViewer.liveStateAfterParse,1);
 '''
 
 
-def test_pinned_module_bootstrap_waits_for_post_parse_live_state_and_render_frames():
+@pytest.mark.parametrize('preference',[None,'120','0','unavailable'])
+def test_pinned_module_bootstrap_waits_for_post_parse_live_state_and_render_frames(preference):
     import subprocess
-    result=subprocess.run(['node','--input-type=module','-e',CAMERA_BOOTSTRAP_TEST,str(viewer.SHIM)],capture_output=True,text=True)
+    result=subprocess.run(['node','--input-type=module','-e',CAMERA_BOOTSTRAP_TEST,str(viewer.SHIM),*([preference] if preference else [])],capture_output=True,text=True)
     assert result.returncode==0,result.stderr
 
 

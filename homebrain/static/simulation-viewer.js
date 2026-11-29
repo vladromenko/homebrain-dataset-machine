@@ -1,5 +1,8 @@
 /* Prefix adaptation only. Physics, rendering, models and camera controls remain upstream. */
 (() => {
+  // Studio4.0.1's own display cap; simulation and camera capture clocks are unchanged.
+  try {if(localStorage.getItem('mjwv_fps_cap')===null)localStorage.setItem('mjwv_fps_cap','30');}
+  catch {} // Restricted browser storage must not prevent the native viewer opening.
   const prefix = new URL('.', document.currentScript.src).pathname;
   const instance = crypto.randomUUID();
   const state = {instance, modelParsed:false, liveStateAfterParse:0, readySent:false};
@@ -20,11 +23,14 @@
       if(new URL(String(url),location.href).pathname.endsWith('/state'))this.addEventListener('message',event=>{
         if(state.modelParsed&&typeof event.data!=='string'){
           state.liveStateAfterParse++;
-          if(!state.readySent)requestAnimationFrame(()=>requestAnimationFrame(notifyReady));
+          if(!state.readySent)afterFrames(4);
         }
       });
     }
   };
+  function afterFrames(remaining){
+    requestAnimationFrame(()=>remaining>1?afterFrames(remaining-1):notifyReady());
+  }
   function notifyReady(){
     if(state.readySent)return;
     state.readySent=true;

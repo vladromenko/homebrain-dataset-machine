@@ -42,7 +42,7 @@ class SimulationControl {
       else value=await this.call(name,{seed:0,...values});
       if (name==='close') {this.closed=true; this.owned=false; this.state=null; this.show(null);}
       else this.accept(value);
-    } catch (failure) {if(this.active) this.fail(String(failure));}
+    } catch (failure) {if(this.active) this.fail(simulationFailure(failure));}
     finally {if(this.active) this.busy(false);}
   }
   async neutral() {
@@ -50,7 +50,7 @@ class SimulationControl {
     if (!this.owned) return;
     const generation=this.inputGeneration;
     try {this.accept(await this.call(this.kind==='individual'?'neutral':'pause'));}
-    catch (failure) {if(this.owned&&generation===this.inputGeneration){this.stop();if(this.active)this.fail(String(failure));}}
+    catch (failure) {if(this.owned&&generation===this.inputGeneration){this.stop();if(this.active)this.fail(simulationFailure(failure));}}
   }
   stop() {
     this.clear();
@@ -80,7 +80,7 @@ function installSimulation(control:SimulationControl) {
     if(document.hidden || !document.hasFocus() || inFlight) return;
     inFlight=true;
     try {await control.poll();}
-    catch(failure) {if(control.active && control.owned) {control.stop(); control.fail(String(failure));}}
+    catch(failure) {if(control.active && control.owned) {control.stop(); control.fail(simulationFailure(failure));}}
     finally {inFlight=false;}
   }, 400);
   const stop=()=>control.stop(), visibility=()=>{if(document.hidden) stop();};
@@ -93,4 +93,13 @@ function installSimulation(control:SimulationControl) {
     window.removeEventListener('homebrain-stop-simulation',stop); window.removeEventListener('blur',stop);
     document.removeEventListener('visibilitychange',visibility);
   };
+}
+
+function simulationFailure(failure:unknown) {
+  const message=String(failure);
+  if(message.includes('Управление остановлено')||message.includes('Obsolete input ownership'))
+    return 'Simulation control was released. Select Take robot control before sending another input.';
+  if(message.includes('Сценой управляет другая страница'))
+    return 'Another page owns this simulation. Release control on that page before claiming it here.';
+  return message;
 }
