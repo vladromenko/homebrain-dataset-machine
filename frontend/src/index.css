@@ -1325,3 +1325,17 @@ th,td {
     gap: 14px;
   }
 }
+.project-workflow {
+  padding:16px!important;
+  gap:8px!important;
+  box-shadow:none!important;
+}
+.project-workflow h3 {margin:0;font-size:14px}
+.project-workflow p {margin:0;font-size:12px;line-height:1.45}
+.project-workflow .journey {flex-wrap:wrap;justify-content:flex-start;gap:10px;margin:0;padding:8px 0;font-size:11px}
+.project-workflow .journey>span:last-child {margin-left:0;font-size:11px}
+.workspace .progress-counters {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.workspace .progress-counters>div {padding:8px}
+.workspace .progress-counters strong {font-size:18px}
+.workspace .progress-counters span {font-size:11px}
+@media(max-width:700px) {.workspace .progress-counters {grid-template-columns:repeat(2,minmax(0,1fr))}}

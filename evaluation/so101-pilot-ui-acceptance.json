@@ -1,0 +1,65 @@
+{
+  "schema": "homebrain.so101-pilot-ui.acceptance.v1",
+  "date": "2026-11-29",
+  "common_tested_base": "7a9af28db6a3cfa50f5bfe4f2b29d6b3402ecbc6",
+  "smart_swarm_commit": "f88fa94b5ccebc47083304679f929ff1ef905c3d",
+  "contract_version": "homebrain.lab.v1",
+  "operator_contract": "smart-swarm.operator.v1",
+  "application_tests": {
+    "passed": 86
+  },
+  "smart_swarm_focused_tests": {
+    "passed": 25
+  },
+  "browser": {
+    "full_suite": {
+      "stats": {
+        "startTime": "2026-11-29T12:30:49.784Z",
+        "duration": 157045.139,
+        "expected": 38,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "viewports": [
+        "1280x800",
+        "1440x900"
+      ],
+      "result_sha256": "67441bfc2a57ca8251ba62fe72b7f6846b15d8362acccb9c65bd7665c5451e81"
+    },
+    "smart_swarm_after_css": {
+      "stats": {
+        "startTime": "2026-11-29T12:37:41.722Z",
+        "duration": 95809.831,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "viewports": [
+        "1280x800",
+        "1440x900"
+      ],
+      "result_sha256": "370c222aa058bf60126625982386dadcab5e3f48fc6680972cde9d0c7bb4b6c5"
+    }
+  },
+  "native_replay": {
+    "adapter": "evaluation/swarm_replay.py",
+    "source_kind": "existing explicitly technical native export; not physical evidence",
+    "isolation": "all outbound socket connections denied in evaluation process",
+    "source_ledgers": "unchanged through interruption and replacement",
+    "admitted_physical_histories": 0
+  },
+  "hardware": {
+    "observed_cameras": [
+      "top",
+      "wrist"
+    ],
+    "recording": "idle",
+    "teleoperation": "idle",
+    "physical_verification": "pending operator following, STOP, reach, release, recording and interruption"
+  },
+  "optimizer_runs_this_ui_pass": 0,
+  "physical_recordings_added_this_ui_pass": 0,
+  "physical_actuator_commands_this_ui_pass": 0
+}

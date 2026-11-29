@@ -15,3 +15,9 @@ The common UI shows the component/development/study/control scopes separately. N
 `evaluation/swarm_replay.py` exercises the actual Smart Swarm facade against copies of existing explicitly technical native recordings. The evaluation server forbids outbound network sockets, uses isolated journals and rejects synthetic physical admission. This checks UI/API/data linkage, not real following, STOP or manipulation competence. Replay media and runtime data stay outside Git.
 
 The focused browser cases cover the full pilot, failed-outcome retention, interruption/replacement with unchanged source ledgers, unknown acknowledgement without another Start, and Explorer relocation observation while Studio is idle. Existing control-only, reconnect and manual recovery browser cases remain in the suite. The real attended pilot still requires the operator beside SO101.
+
+## Software acceptance, 29 November 2026
+
+The merged integration source passed 86 application tests, the legacy JavaScript syntax check, the TypeScript/production build and 38 browser cases at 1280×800 and 1440×900. After the final scoped spacing change, all eight Smart Swarm browser cases passed again. Smart Swarm's setup/recovery changes passed 25 focused project tests. The portable result is `evaluation/so101-pilot-ui-acceptance.json`; private browser traces and images remain outside Git.
+
+The real passive predeployment check found fresh top/wrist streams, idle Studio recording/teleoperation, no active native jobs, idle Explorer and idle ROSMASTER. No actuator, recording or optimizer was started for this interface pass. The software fixtures retain failed and interrupted attempts and reject synthetic physical admission. Physical following, STOP, manipulation, the first real pilot recording and its interrupted recovery remain attended checks. The immutable deployment and consumed source revision are reported separately in the private shared handover.
