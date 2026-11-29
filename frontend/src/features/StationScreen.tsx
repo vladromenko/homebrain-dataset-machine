@@ -13,7 +13,7 @@ export function StationScreen() {
   refresh();const timer=setInterval(refresh,2000);return()=>{active=false;clearInterval(timer);};
  },[]);
  const session=state?.session,robot=view||session?.robot_id||'so101';
- const recording=session?.robot_id===robot?session.recording.state:'not recording';
+ const recording=session?.robot_id===robot?(session.recording.state||session.recording.phase||(session.recording.recording?'recording':'not recording')):'not recording';
  async function stop() {
   try{await api(`${lab}/stop/${robot}`,{});}catch(failure){setError(String(failure));}
  }
@@ -34,7 +34,7 @@ function StationTask({session,robot,overview,stale}:any) {
  const operator=session?.project_state.operator,recommended=operator?.recommended_action;
  const native=overview?.robots.find((item:any)=>item.robot_id===robot);
  return <section className="station-task" aria-label="Current station task"><div>
-  <strong>{session?.task_id||'No task selected'}</strong><span>{session?`${stale?'Last received: ':''}${session.project_id} · ${session.state.replaceAll('_',' ')} · ${session.recording.state}`:'Choose a task in the operator workspace.'}</span>
+  <strong>{session?.task_id||'No task selected'}</strong><span>{session?`${stale?'Last received: ':''}${session.project_id} · ${session.state.replaceAll('_',' ')} · ${session.recording.state||session.recording.phase||'not recording'}`:'Choose a task in the operator workspace.'}</span>
   <p>{recommended?`Next: ${recommended.label||recommended.action.replaceAll('_',' ')}. ${recommended.blocked_reason||''}`:session?.instruction||'Connect using the Mac entry or pair your phone/tablet.'}</p>
  </div><div className="station-readiness"><strong>{robot.toUpperCase()}</strong><span>{native?.state==='available'?'Native service connected':'Native service unavailable'}</span>
   {session?.blockers?.length>0&&<p>{session.blockers.join(' · ')}</p>}</div></section>;

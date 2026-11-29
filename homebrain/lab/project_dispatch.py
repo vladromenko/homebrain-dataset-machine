@@ -34,6 +34,10 @@ async def dispatch(lab,operation,request):
     await lab.project_control(request)
     if request.action=='enable_control':
         return lab.result(operation,'accepted',request.expected_revision,'Native control transition acknowledged.')
+    return await peer_action(lab,operation,request)
+
+
+async def peer_action(lab, operation, request):
     outgoing=project_request(request)
     if request.action=='start_recording':
         outgoing['arguments']['input_mode']=(lab.journal.profile('input-mode:'+request.session_id) or {}).get('input_mode','leader')
