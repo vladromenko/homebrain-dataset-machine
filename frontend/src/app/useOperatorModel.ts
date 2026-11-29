@@ -5,7 +5,7 @@ import {useControl} from '@/features/useControl';
 import {useOperatorPage} from './useOperatorPage';
 import {useViewContext} from './useViewContext';
 import {useAction,useOverview,useSession,useTasks,useTaskCard} from './useWorkspace';
-import {taskLink,useTaskLink} from './useTaskLink';
+import {taskLink,useTaskLink,rememberTaskLink} from './useTaskLink';
 
 export function useOperatorModel() {
  const [page,setPage]=useOperatorPage(); const [chat,setChat]=useState(false);
@@ -25,7 +25,7 @@ export function useOperatorModel() {
   try {
    const snapshot=await api<any>(`${lab}/select`,{project_id:card.project_id||project,task_id:card.task_id});
    setView({robot_id:snapshot.robot_id,camera_role:snapshot.robot_id==='so101'?'top':'front',route:'Projects',section:'task'});
-   selected.retain(snapshot);setProjectHome(false);
+   selected.retain(snapshot);rememberTaskLink(snapshot);setProjectHome(false);
   }catch(error){data.setError(String(error));}
  }
  function retainControl(value:any) {

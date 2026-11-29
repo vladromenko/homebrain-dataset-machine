@@ -6,6 +6,15 @@ export function taskLink(search=location.search) {
  return project==='smart-swarm'&&task&&/^[a-z][a-z0-9-]{1,120}$/.test(task)?{project,task}:null;
 }
 
+export function rememberTaskLink(snapshot:any) {
+ const query=new URLSearchParams(location.search);
+ ['project','task'].forEach(key=>query.delete(key));
+ if(snapshot.project_id==='smart-swarm'){
+  query.set('project',snapshot.project_id);query.set('task',snapshot.task_id);
+ }
+ const search=query.toString();history.replaceState(history.state,'',location.pathname+(search?'?'+search:'')+location.hash);
+}
+
 export function useTaskLink({selected,target,overview,select,setError}:any) {
  const opened=useRef(false);
  useEffect(()=>{
