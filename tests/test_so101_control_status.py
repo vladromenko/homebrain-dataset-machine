@@ -130,6 +130,10 @@ def test_passive_failure_cancels_reader_and_releases_once_without_enable(tmp_pat
         controls.leases.heartbeat.assert_not_called()
         controls.leases.revoke.assert_called_once_with(SESSION['session_id'])
         lab.stop_owned.assert_awaited_once_with(SESSION)
+        released = lab.journal.event.call_args.args
+        assert released[:2] == (SESSION['session_id'],'control_release')
+        assert released[3]['reason'] == 'OSError: Passive native status unavailable'
+        assert released[3]['operation_id'] == 'owned-native-operation'
     asyncio.run(exercise())
 
 
