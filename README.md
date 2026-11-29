@@ -1,3 +1,5 @@
+SO101 integration status and remaining work: [incident checkpoint](docs/SO101_INCIDENT.md).
+
 # Homebrain Lab — robotics dataset workstation
 
 Homebrain Lab is one local operator workspace over the existing SO101 Studio and Explorer robotics backends. It brings task selection, human control, native recording, validation, evidence review, simulation and an English assistant into the same application. It extends this repository's original independent Homebrain assistant; it is the same project.
