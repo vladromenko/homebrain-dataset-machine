@@ -120,7 +120,9 @@ export function ViewpointReview({session, onAction, busy}: any) {
     (geometry.generic_reviewed_revision === geometry.revision && geometry.generic_reviewed_change_id === geometry.change_id)) return null;
   return <Card className="settings-card"><h3>Workspace references need recheck</h3>
     <p>Spatial assumptions were invalidated. Keep pickup, release, target and fixed references visible.</p>
-    {session.project_id === 'smart-swarm' && !pilot ? <p>Finish and retain an interrupted attempt, then capture and confirm the station again.</p> : <>
+    {session.project_state.operator?.task_kind==='station' ?
+      <p>Follow the attended station check below. Verify current framing, native following and STOP. Distributed witness sightlines remain unqualified.</p> :
+      session.project_id === 'smart-swarm' && !pilot ? <p>Finish and retain an interrupted attempt, then capture and confirm the station again.</p> : <>
       <label><input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)}/>
         I checked the current camera framing.</label>
       <Button disabled={!checked || busy} onClick={() => onAction('review_viewpoint', {framing_checked: true,
