@@ -49,6 +49,7 @@ class FixtureNative:
             self.mobile_finish(body['outcome']);return self.mobile_status('tank')
         if path.startswith('/api/status') or path=='/api/lab/capabilities':
             return {'profiles':{'tank_dock':{'robot':'tank'},'rosmaster_pick_place':{'robot':'rosmaster'}},'episodes':self.archives,'collections':self.collections,'jobs':[]}
+        if path=='/api/fleet/captures':return {'active':None,'records':[]}
         if path.startswith('/api/fleet'): return {'robots':{},'active':False}
         if path=='/api/lab/recordings':return {'episodes':self.archives,'collections':self.collections}
         if path=='/api/lab/collections/prepare':return self.prepare_collection(body)

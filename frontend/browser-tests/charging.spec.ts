@@ -4,6 +4,8 @@ for(const robot of ['ROSMASTER','TANK']){
  test(`${robot} charging keeps motion disabled and routes Record to technical sensors`,async({page,context,request,baseURL})=>{
   await request.post('/fixture/reset');await request.post('/fixture/charging');
   await context.addCookies([{name:'homebrain',value:'fixture-token',url:baseURL!}]);
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(String(error)));
+  page.on('response',response=>{if(response.status()>=500)errors.push(new URL(response.url()).pathname);});
   await page.goto('/lab');
   const card=page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:robot,exact:true})});
   await card.getByRole('button',{name:'Control',exact:true}).click();
@@ -20,5 +22,6 @@ for(const robot of ['ROSMASTER','TANK']){
   expect(calls.filter((row:any)=>row.body&&(/teleoperation\/start|record\/start|record_start|fixture-ws/.test(row.path)))).toHaveLength(0);
   const capture=calls.find((row:any)=>row.path==='/api/lab/observation/capture');
   expect(capture.body).toEqual({seconds:15,actor:'codex_agent'});
+  expect(errors).toEqual([]);
  });
 }
