@@ -19,13 +19,22 @@ class Studio:
         return result
 
     async def bind_dataset(self, session, task):
-        profile = self.journal.profile("so101-demonstrations")
+        technical = task.get('dataset_intent') == 'technical_hardware_check'
+        key = 'so101-technical-hardware-check' if technical else 'so101-demonstrations'
+        settings = {'recording_protocol':'technical_hardware_check','recording_actor':'codex_agent',
+                    'user_attended_authorization':True,'training_demonstration':False,
+                    'recording_outcome':'unknown','assisted':True} if technical else {}
+        profile = self.journal.profile(key)
         if profile is None:
             dataset = await self.native.request("studio", "/api/datasets", {
-                "name": "Homebrain Lab / development demonstrations", "task": task["title"],
-                "source": "hardware", "camera_mode": "two_camera", "target_episodes": 1})
-            profile = {"dataset_id": dataset["dataset_id"], "purpose": "development", "camera_roles": ["top", "wrist"]}
-            self.journal.profile("so101-demonstrations", profile)
+                "name": "Homebrain Lab / SO101 technical hardware checks" if technical else "Homebrain Lab / development demonstrations",
+                "task": "technical_hardware_check: agent-operated bounded SO101 point check; no placement or training demonstration" if technical else task["title"],
+                "source": "hardware", "camera_mode": "two_camera", "target_episodes": 1, **settings})
+            profile = {"dataset_id": dataset["dataset_id"], "purpose": 'technical_hardware_check' if technical else "development",
+                       "camera_roles": ["top", "wrist"]}
+            self.journal.profile(key, profile)
+        if technical:
+            session['project_state']['technical_check'] = settings
         session["native_ids"]["dataset_id"] = profile["dataset_id"]
         return {"profile": profile, "nonactuating": True}
 

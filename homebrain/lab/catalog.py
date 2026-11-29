@@ -26,7 +26,21 @@ def tasks():
                "Use the native leader arm or the selected keyboard/gamepad control."],
         control_profile=profile, source_group="development", split="unallocated",
         allowed_actions=["prepare_session"], outcome_requirements=["outcome", "assisted"],
-        eligibility="native_checks_required").model_dump() for key, (robot, title, profile, cameras) in RECIPES.items()]
+        eligibility="native_checks_required").model_dump() for key, (robot, title, profile, cameras) in RECIPES.items()] + [technical_check()]
+
+
+def technical_check():
+    return TaskCard(task_id='so101-technical-hardware-check', project_id='demonstrations',
+        title='SO101 technical hardware check', protocol_revision='technical-hardware-check-v1',
+        plan_revision='incident-point-check-no-study-quota', robot_id='so101',
+        dataset_intent='technical_hardware_check', camera_roles=['top','wrist'],
+        setup=['Codex agent operates only the explicitly authorized bounded point checks while the user attends.',
+               'Keep the motion area clear and native STOP reachable. No placement task is requested.',
+               'Retain original state, actions, input provenance, camera frames and timestamps. Outcome remains unknown.'],
+        control_profile='so101_pick_place', source_group='technical_hardware_check', split='excluded',
+        allowed_actions=['prepare_session'], outcome_requirements=['unknown_outcome_no_human_confirmation'],
+        eligibility='never_training_demonstration', native={'recording_actor':'codex_agent',
+            'user_attended_authorization':True,'training_demonstration':False}).model_dump()
 
 
 def capabilities(studio, explorer):
