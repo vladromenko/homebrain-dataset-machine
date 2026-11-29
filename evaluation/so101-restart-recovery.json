@@ -1,0 +1,42 @@
+{
+  "schema": "homebrain.so101-restart-recovery.v1",
+  "date": "2026-11-29",
+  "deployed_common_commit": "a1f5aa7614c95881fc905570b98bd18c2962e731",
+  "smart_swarm_commit": "6341dffbf8d224a35064012884a3c500b63b21f8",
+  "common_application_tests_passed": 101,
+  "project_setup_recovery_tests_passed": 7,
+  "browser_stats": {
+    "startTime": "2026-11-29T13:42:02.217Z",
+    "duration": 98709.58899999999,
+    "expected": 10,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "browser_viewports": [
+    "1280x800",
+    "1440x900"
+  ],
+  "replay": "actual facade over existing explicitly technical native material; outbound sockets denied; synthetic physical admission rejected",
+  "fixed_failures": [
+    "Next-attempt view context used an absent robot ID and crashed rendering",
+    "Offline mobile readiness stranded independent SO101 setup",
+    "Previous-boot attended window remained eligible for control preparation"
+  ],
+  "reconciliation": "Original failed readiness query remains unknown and explicitly reconciled; no actuator action repeated",
+  "storage": {
+    "external_volume_detected": false,
+    "common_web_runtime": "isolated internal disk recovery profile",
+    "native_environments_modified": false,
+    "owned_inference": "disabled; external models unavailable"
+  },
+  "physical": {
+    "prior_boot_attended_check": "operator confirmed; native 1981 following samples, both calibrations verified, STOP devices closed without errors; original receipt retained",
+    "current_boot_attended_check": "required anew after host reboot",
+    "placement_recordings_added": 0,
+    "optimizer_runs": 0,
+    "actuator_commands_sent_by_this_recovery": 0
+  },
+  "contract_version": "homebrain.lab.v1",
+  "scope": "software recovery and attended station qualification; no manipulation competence or study-completion claim"
+}
