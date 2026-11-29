@@ -90,7 +90,8 @@ async def start(controls, native):
     task = asyncio.create_task(controls.open(socket, SESSION))
     await asyncio.wait_for(native.status_started.wait(), .5)
     entry = controls.connections[SESSION['session_id']]
-    entry.update(owned=True, input_mode='manual', operation_id='owned-native-operation', native_generation=5)
+    entry.update(owned=True, input_mode='manual', operation_id='owned-native-operation', native_generation=5,
+                 owned_operations={'owned-native-operation'})
     return socket, task
 
 
@@ -115,8 +116,8 @@ def test_passive_status_block_does_not_delay_heartbeat_manual_or_neutral(tmp_pat
             await asyncio.wait_for(task, .5)
         assert native.status_cancelled.is_set() and native.status_task.done()
         assert socket.reader_task.done() and not controls.connections
-        controls.leases.revoke.assert_called_once_with(SESSION['session_id'])
-        lab.stop_owned.assert_awaited_once_with(SESSION)
+        controls.leases.revoke.assert_called_once_with(SESSION['session_id'],frozenset({'owned-native-operation'}))
+        lab.stop_owned.assert_awaited_once_with(SESSION,frozenset({'owned-native-operation'}))
     asyncio.run(exercise())
 
 
@@ -131,8 +132,8 @@ def test_passive_failure_cancels_reader_and_releases_once_without_enable(tmp_pat
         assert native.status_task.done() and not controls.connections
         assert not native.packets
         controls.leases.heartbeat.assert_not_called()
-        controls.leases.revoke.assert_called_once_with(SESSION['session_id'])
-        lab.stop_owned.assert_awaited_once_with(SESSION)
+        controls.leases.revoke.assert_called_once_with(SESSION['session_id'],frozenset({'owned-native-operation'}))
+        lab.stop_owned.assert_awaited_once_with(SESSION,frozenset({'owned-native-operation'}))
         released = lab.journal.event.call_args.args
         assert released[:2] == (SESSION['session_id'],'control_release')
         assert released[3]['reason'] == 'OSError: Passive native status unavailable'
@@ -155,7 +156,7 @@ def test_normal_passive_status_still_forwards_native_manual_capabilities(tmp_pat
             await socket.incoming.put(WebSocketDisconnect())
             await asyncio.wait_for(task, .5)
         assert native.status_task.done() and socket.reader_task.done()
-        lab.stop_owned.assert_awaited_once_with(SESSION)
+        lab.stop_owned.assert_awaited_once_with(SESSION,frozenset({'owned-native-operation'}))
         assert not controls.connections
     asyncio.run(exercise())
 

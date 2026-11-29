@@ -26,12 +26,12 @@ class Controls:
         if any(row['robot_id']==session['robot_id'] for row in self.connections.values()):
             await socket.close(code=4409, reason="Another browser owns this control connection")
             return
-        await socket.accept()
         entry = {"last_packet": 0, "native": None, "state": {}, "owner": None, "owned": False,
-                 'robot_id': session['robot_id'],'input_epoch':uuid.uuid4().hex}
+                 'robot_id': session['robot_id'],'input_epoch':uuid.uuid4().hex,'owned_operations':set()}
         self.connections[identifier] = entry
         reason = "socket_closed"
         try:
+            await socket.accept()
             if session["robot_id"] != "so101":
                 await self.mobile(socket, session, entry)
             else:
@@ -39,7 +39,8 @@ class Controls:
         except (WebSocketDisconnect, TimeoutError, OSError, ValueError, PermissionError) as error:
             reason = type(error).__name__+": "+str(error)[:500]
         finally:
-            self.connections.pop(identifier, None)
+            if self.connections.get(identifier) is entry:
+                self.connections.pop(identifier, None)
             await self.release(session, entry, reason)
 
     async def so101(self, socket, session, entry):
@@ -174,15 +175,17 @@ class Controls:
         raise OSError('Native ROSMASTER acknowledgement is unknown; reconcile operation '+nonce+' before retrying')
 
     async def release(self, session, entry, reason='ownership_release'):
+        operations = frozenset(entry.get('owned_operations',()))
         self.lab.journal.event(session['session_id'],'control_release',0,{'reason':reason,
             'owned':entry.get('owned',False),'operation_id':entry.get('operation_id'),
+            'owned_operations':sorted(operations),
             'last_browser_packet_age_s':time.monotonic()-entry.get('last_packet',0)})
-        self.leases.revoke(session['session_id'])
+        self.leases.revoke(session['session_id'],operations)
         if not entry['owned']:
             return
         try:
             if session['robot_id'] == 'so101':
-                await self.lab.stop_owned(session)
+                await self.lab.stop_owned(session,operations)
             elif entry['native']:
                 if session['robot_id'] == 'tank':
                     await entry['native'].send(json.dumps({'kind':'clear'}))
@@ -190,7 +193,8 @@ class Controls:
                     await entry['native'].close()
         except Exception as error:
             self.lab.journal.event(session['session_id'], 'stop_unconfirmed', 0, {'message':str(error)})
-        entry['owned'] = False
+        if frozenset(entry.get('owned_operations',())) == operations:
+            entry['owned'] = False
 
     async def record_permit(self, session, status, dataset, arguments):
         from ..lab.fencing import expected
@@ -208,8 +212,10 @@ class Controls:
         return operation
 
     def permit(self, session, generation, dataset=None):
-        self.require(session)
-        return self.leases.issue(session['session_id'], generation, dataset)
+        entry = self.require(session)
+        operation = self.leases.issue(session['session_id'], generation, dataset)
+        entry.setdefault('owned_operations',set()).add(operation)
+        return operation
 
     async def observed(self, session):
         if session["robot_id"] == "tank":

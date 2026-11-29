@@ -36,9 +36,9 @@ class NativeLeases:
                 record['expires'] = time.monotonic()+.7
                 self.write(record)
 
-    def revoke(self, session):
+    def revoke(self, session, operations):
         for record in list(self.entries.values()):
-            if record['session_id'] == session:
+            if record['session_id'] == session and record['operation_id'] in operations:
                 record['revoked'] = True
                 self.write(record)
 

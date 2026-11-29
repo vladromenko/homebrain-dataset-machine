@@ -187,12 +187,18 @@ class Lab:
                     self.journal.event(session["session_id"], "readback_unavailable", session["revision"], {"message": str(error)})
             await asyncio.sleep(2)
 
-    async def stop_owned(self, session):
+    async def stop_owned(self, session, operations=None):
+        if operations is None:
+            entry = getattr(self.controls,'connections',{}).get(session['session_id'],{})
+            operations = entry.get('owned_operations',())
+        operations = frozenset(operations)
+        if not operations:
+            return {'requested':False, 'reason':'No native operation was issued to this control connection'}
         native = await self.native.request('studio', '/api/lab/lease')
         active = native.get('active') or {}
         operation = active.get('operation_id')
         proof = self.controls.leases.entries.get(operation, {})
-        if proof.get('session_id') != session['session_id']:
+        if operation not in operations or proof.get('session_id') != session['session_id']:
             return {'requested':False, 'reason':'Native control belongs to another owner or is already stopped'}
         return await self.native.request('studio', '/api/lab/lease/stop', {'operation_id':operation})
 
