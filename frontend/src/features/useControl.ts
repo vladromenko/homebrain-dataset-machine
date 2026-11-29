@@ -3,8 +3,9 @@ import { lab, type Session } from '@/lib/api';
 import { tankKeys, robotKey, typing, standardPad, neutralPad, rosInput } from './controlMappings';
 import { installScreenInput } from './screenInput';
 import {installSo101Input} from './so101Input';
+import {rosmasterAccess,resetRosmasterProfile,type RosmasterAccess} from './rosmasterProfile';
 type Send = (value: unknown) => void;
-type InputState = { keys: Set<string>; screen: Set<string>; locked: Set<string>; padBlocked: boolean; buttons: Set<number> };
+type InputState = { keys: Set<string>; screen: Set<string>; locked: Set<string>; padBlocked: boolean; buttons: Set<number>;profile?:string };
 const modal = () => !!document.querySelector('[role="dialog"]');
 
 export function useControl(session: Session | null) {
@@ -12,6 +13,7 @@ export function useControl(session: Session | null) {
   const proof = useRef({time: 0, epoch: '',window:''});
   const snapshot=useRef(session);snapshot.current=session;
   const manual=useRef<any>(null);
+  const observed=useRef<any>({});
   const paused=useRef(false);const [released,setReleased]=useState(false);
   const [epoch, setEpoch] = useState(0);
   const [native, setNative] = useState<any>({}); const [connected, setConnected] = useState(false);
@@ -22,16 +24,16 @@ export function useControl(session: Session | null) {
     let retry: ReturnType<typeof setTimeout>;
     socket.current = ws; ws.onopen = () => setConnected(true);
     ws.onclose = () => { proof.current.time = 0; setConnected(false);if(!paused.current)retry = setTimeout(() => setEpoch(value => value + 1), 2000); };
-    ws.onmessage = event => { const message = JSON.parse(event.data); if (message.data) {setNative(message.data);manual.current=message.data.manual;}
+    ws.onmessage = event => { const message = JSON.parse(event.data); if (message.data) {observed.current=message.data;setNative(message.data);manual.current=message.data.manual;ws.dispatchEvent(new Event('homebrain-rosmaster-profile'));}
       if(message.kind==='manual_rearm_required'&&message.input_epoch===proof.current.epoch)window.dispatchEvent(new Event('homebrain-clear-control-inputs'));
       if(message.kind==='control_released'){paused.current=true;setReleased(true);proof.current.time=0;}
       if (message.kind === 'browser_lease') proof.current = {time: message.focused ? Date.now() : 0, epoch: message.input_epoch,window:message.input_window||''}; };
     const cleanupManual=session.robot_id==='so101'?installSo101Input(ws,precision,()=>({session:snapshot.current,manual:manual.current||snapshot.current?.readiness.manual,proof:proof.current})):()=>{};
-    const cleanup = installInputs(ws, session.robot_id, precision);
-    return () => { ws.onclose = null; clearTimeout(retry);cleanupManual(); cleanup(); ws.close(); socket.current = null; manual.current=null;setConnected(false); setNative({}); };
+    const cleanup = installInputs(ws, session.robot_id, precision,()=>rosmasterAccess(snapshot.current,observed.current));
+    return () => { ws.onclose = null; clearTimeout(retry);cleanupManual(); cleanup(); ws.close(); socket.current = null; manual.current=null;observed.current={};setConnected(false); setNative({}); };
   }, [session?.session_id, epoch]);
   function send(packet: unknown) { if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(packet)); }
-  return { native, connected, send,released,reconnect:()=>setEpoch(value=>value+1),handoff:()=>{socket.current?.dispatchEvent(new Event('homebrain-clear-inputs'));send({kind:'handoff'});}, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
+  return { native,rosmaster:rosmasterAccess(session,native), connected, send,released,reconnect:()=>setEpoch(value=>value+1),handoff:()=>{socket.current?.dispatchEvent(new Event('homebrain-clear-inputs'));send({kind:'handoff'});}, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
     ready: () => socket.current?.readyState === WebSocket.OPEN && Date.now() - proof.current.time < 500 ? proof.current.epoch : null,
     screenKey: (code: string, pressed: boolean) => socket.current?.dispatchEvent(new CustomEvent('homebrain-screen-key', {detail: {code, pressed}})),
     manualKey:(joint:string,direction:number,pressed:boolean)=>socket.current?.dispatchEvent(new CustomEvent('homebrain-manual-input',{detail:{joint,direction,pressed,source:`screen:${joint}:${direction}`}})),
@@ -53,18 +55,18 @@ function keyHandler(state: InputState, send: Send, robot: string) {
   };
 }
 
-function focusedInput(state: InputState, send: Send, robot: string, precision: React.RefObject<boolean>) {
+function focusedInput(state: InputState, send: Send, robot: string, precision: React.RefObject<boolean>,access:RosmasterAccess) {
   if (document.hidden || !document.hasFocus()) return;
   send({ kind:'heartbeat' });
   const blocked = typing() || modal(); const pad = standardPad();
   if (pad && neutralPad(pad) && !blocked) state.padBlocked = false;
-  if (robot === 'rosmaster') send(rosInput(blocked ? new Set() : new Set([...state.keys, ...state.screen]), state.padBlocked || blocked ? null : pad, precision.current));
-  if (robot === 'rosmaster' && pad && !state.padBlocked && !blocked) presetButtons(state, pad, send);
+  if (robot === 'rosmaster') send(rosInput(blocked ? new Set() : new Set([...state.keys, ...state.screen]), state.padBlocked || blocked ? null : pad, precision.current,access));
+  if (robot === 'rosmaster' && access.arm && pad && !state.padBlocked && !blocked) presetButtons(state, pad, send);
   if (robot === 'tank' && pad && !state.padBlocked && !blocked) tankPad(pad, send);
   if (pad?.buttons[1]?.pressed && !state.padBlocked && !blocked) { state.keys.clear(); state.padBlocked = true; send({ kind:'clear' }); }
 }
 
-function installInputs(ws: WebSocket, robot: string, precision: React.RefObject<boolean>) {
+function installInputs(ws: WebSocket, robot: string, precision: React.RefObject<boolean>,access:()=>RosmasterAccess) {
   const state: InputState = { keys:new Set(),screen:new Set(),locked:new Set(),padBlocked:true,buttons:new Set() };
   const send: Send = value => { if (ws.bufferedAmount > 65536) ws.close();
     else if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value)); };
@@ -74,16 +76,18 @@ function installInputs(ws: WebSocket, robot: string, precision: React.RefObject<
   const down = (event: KeyboardEvent) => handler(event,true); const up = (event: KeyboardEvent) => handler(event,false);
   const focus = () => { if (typing() || modal()) clear(); };
   const zero = () => clear();
+  const profile=()=>{if(robot==='rosmaster')resetRosmasterProfile(state,access(),()=>window.dispatchEvent(new Event('homebrain-clear-control-inputs')));};
+  ws.addEventListener('homebrain-rosmaster-profile',profile);
   ws.addEventListener('homebrain-clear-inputs', zero);
   window.addEventListener('homebrain-clear-control-inputs', zero);
   const loss = () => clear(true);
   ws.addEventListener('homebrain-release', loss); const visibility = () => { if (document.hidden) loss(); };
-  const timer = setInterval(() => focusedInput(state,send,robot,precision),100);
+  const timer = setInterval(() => {profile();focusedInput(state,send,robot,precision,access());},100);
   const observer = new MutationObserver(() => { if (modal()) clear(); });
   observer.observe(document.body,{ childList:true,subtree:true });
   window.addEventListener('keydown',down); window.addEventListener('keyup',up); window.addEventListener('blur',loss);
   window.addEventListener('gamepaddisconnected',loss); document.addEventListener('visibilitychange',visibility); document.addEventListener('focusin',focus);
-  return () => { removeScreen(); window.removeEventListener('homebrain-clear-control-inputs',zero); ws.removeEventListener('homebrain-clear-inputs', zero); ws.removeEventListener('homebrain-release', loss); clearInterval(timer); observer.disconnect(); loss(); window.removeEventListener('keydown',down); window.removeEventListener('keyup',up); window.removeEventListener('blur',loss); window.removeEventListener('gamepaddisconnected',loss); document.removeEventListener('visibilitychange',visibility); document.removeEventListener('focusin',focus); };
+  return () => { removeScreen();ws.removeEventListener('homebrain-rosmaster-profile',profile); window.removeEventListener('homebrain-clear-control-inputs',zero); ws.removeEventListener('homebrain-clear-inputs', zero); ws.removeEventListener('homebrain-release', loss); clearInterval(timer); observer.disconnect(); loss(); window.removeEventListener('keydown',down); window.removeEventListener('keyup',up); window.removeEventListener('blur',loss); window.removeEventListener('gamepaddisconnected',loss); document.removeEventListener('visibilitychange',visibility); document.removeEventListener('focusin',focus); };
 }
 
 function tankPad(pad: Gamepad, send: Send) {

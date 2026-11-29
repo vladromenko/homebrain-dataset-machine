@@ -3,6 +3,7 @@ import {HoldButton} from './HoldButton';
 
 export function DirectionControls({robot, control, enabled}: any) {
   if (robot === 'so101') return null;
+  enabled=enabled&&(robot!=='rosmaster'||control.rosmaster?.base===true);
   return <><div className="direction-pad" aria-label="Robot base directions">
     <HoldButton code="KeyW" label="Forward" enabled={enabled} control={control}><ArrowUp/></HoldButton>
     <HoldButton code="KeyA" label={robot === 'tank' ? 'Turn left' : 'Left'} enabled={enabled} control={control}><ArrowLeft/></HoldButton>

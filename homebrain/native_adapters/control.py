@@ -149,7 +149,8 @@ class Controls:
                 allowed.update(homebrain_request=uuid.uuid4().hex,expected_generation=status['generation'])
             await downstream.send(json.dumps(allowed))
         elif packet["kind"] == "input":
-            allowed = {key: packet[key] for key in ("drive", "arm", "pitch", "roll", "grip", "slow") if key in packet}
+            from .rosmaster_input import mask
+            allowed = mask(packet, entry)
             await downstream.send(json.dumps(allowed))
 
     async def command(self, session, packet):
@@ -162,6 +163,9 @@ class Controls:
             observed = await self.lab.native.request('explorer','/api/lab/rosmaster/status')
             from ..lab.fencing import expected
             expected({'expected_native_generation':packet.get('expected_generation')}, observed['generation'])
+        if session['robot_id']=='rosmaster' and packet['action']=='enable':
+            entry['rosmaster_profile'] = packet.get('profile')
+            await entry['native'].send(json.dumps({'drive':[0,0,0],'arm':[0,0,0],'pitch':0,'roll':0,'grip':0,'slow':True}))
         await entry["native"].send(json.dumps({**packet,'homebrain_request':nonce}))
         entry["owned"] = True
         started = time.monotonic()
