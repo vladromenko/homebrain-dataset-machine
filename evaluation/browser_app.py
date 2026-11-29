@@ -73,6 +73,13 @@ def native_state():
     return {'controlled':lab.native.controlled,'recording':lab.native.recording,'physical':False}
 
 
+@app.post('/fixture/lidar/{state}')
+def lidar_state(state:str):
+    assert state in ('fresh','stale','offline')
+    lab.native.lidar_state=state
+    return {'physical':False}
+
+
 @app.post('/fixture/reset')
 def reset():
     with lab.journal.db() as db:

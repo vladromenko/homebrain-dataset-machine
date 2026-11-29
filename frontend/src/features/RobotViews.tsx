@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ControllerReadings } from './ControllerReadings';
+import { LidarReadings } from './LidarReadings';
 import { Simulation } from './Simulation';
 import { RobotControl } from './RobotControl';
 import { api, lab } from '@/lib/api';
@@ -79,7 +80,7 @@ function Sensors({robot, capability}: any) {
     return () => clearInterval(timer);
   }, []);
   const observed = hub?.data?.robots?.[robot];
-  return <div className="sensor-grid"><Card className="settings-card"><h2>Sensor & model provenance</h2>
+  return <div className="sensor-grid"><LidarReadings robot={robot}/><Card className="settings-card"><h2>Sensor & model provenance</h2>
     {capability?.cameras.map((camera: any) => <p key={camera.role}><strong>{camera.role}</strong> · {camera.source} ·
       {camera.age_ms == null ? ' Freshness readback required' : ` ${Math.round(camera.age_ms)} ms`}</p>)}
     <p>World transform: unknown until measured calibration is supplied.</p>

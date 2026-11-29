@@ -15,6 +15,8 @@ class Simulation(BaseModel):
 def install(api, lab):
     from .capture import install as install_capture
     install_capture(api, lab)
+    from .lidar import install as install_lidar
+    install_lidar(api, lab)
     @api.get('/api/lab/v1/sensors')
     async def sensors():
         value = await lab.native.observed('explorer', '/api/fleet/live')

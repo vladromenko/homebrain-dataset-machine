@@ -9,6 +9,7 @@ from homebrain.native_adapters.control import Controls
 class FixtureNative:
     def __init__(self):
         self.calls=[];self.controlled=False;self.recording=False;self.finished=False;self.owner=None;self.active_operation=None;self.generation=7
+        self.lidar_state='fresh'
         image=np.zeros((480,640,3),dtype=np.uint8)
         cv2.putText(image,'FIXTURE - NOT HARDWARE',(30,220),cv2.FONT_HERSHEY_SIMPLEX,.9,(150,240,180),2)
         self.jpeg=cv2.imencode('.jpg',image)[1].tobytes()
@@ -31,6 +32,7 @@ class FixtureNative:
         if path=='/api/health': return {'armed':self.controlled,'session':{'thread_active':self.controlled},'jobs':[],'compute_job':None}
         if path=='/api/lab/rosmaster/status': return {'generation':self.generation,'armed':self.controlled,'owner':self.owner,'recording':{'thread_active':self.recording}}
         if path=='/api/lab/status': return {'generation':7,'owner':self.owner,'thread_active':self.controlled,'recording':self.recording,'session_id':'fixture-native'}
+        if path.startswith('/api/lab/lidar/'):return fixture_lidar(path.rsplit('/',1)[-1],self.lidar_state)
         if path=='/api/lab/record/start':
             self.controlled=True;self.recording=body['record'];self.owner=body['owner'];return {'session_id':'fixture-native'}
         if path in ('/api/status','/api/lab/capabilities'): return {'profiles':{'tank_dock':{'robot':'tank'},'rosmaster_pick_place':{'robot':'rosmaster'}}}
@@ -57,7 +59,8 @@ class FixtureNative:
         return {}
 
     async def observed(self,service,path='/api/status'):
-        return {'available':True,'data':await self.request(service,path)}
+        try:return {'available':True,'data':await self.request(service,path)}
+        except OSError:return {'available':False,'data':{},'error':'Nonphysical fixture disconnected'}
 
     async def frame(self,service,path):
         return self.jpeg,'image/jpeg'
@@ -66,6 +69,16 @@ class FixtureNative:
         self.calls.append({'robot':robot,'path':'fixture-stop','body':{}})
         self.controlled=False
         return {'stopped':True,'physical':False}
+
+
+def fixture_lidar(robot,state):
+    if state=='offline':raise OSError('Nonphysical fixture disconnected')
+    names=('scan','scan_rear') if robot=='rosmaster' else ('scan',)
+    scans=[{'stream':name,'frame_id':'fixture_laser','source':'synthetic_test','sequence':7,
+            'age_s':.02 if state=='fresh' else 5,'fresh':state=='fresh','status':state,
+            'nearest_m':.38 if robot=='tank' else .51,'ranges_m':[.38,1.,None,2.],
+            'angle_min':0,'angle_increment':1.5,'beam_stride':1,'sample_count':4,'valid_count':3} for name in names]
+    return {'version':'homebrain.lidar.v1','robot_id':robot,'read_only':True,'scans':scans,'freshness_limit_s':1}
 
 
 class FixtureControls(Controls):
