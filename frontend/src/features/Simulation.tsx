@@ -13,15 +13,34 @@ export function Simulation({robot}: {robot: string}) {
       <select value={kind} onChange={event => setKind(event.target.value)} aria-label="Simulation world">
         <option value="individual">Individual robot</option><option value="shared">Shared world</option>
       </select></div>
-    <h2>Native MuJoCo · {robot.toUpperCase()}</h2>
+    <h2>Native MuJoCo · {activeRobot(state,kind,robot).toUpperCase()}</h2>
+    {state&&activeRobot(state,kind,robot)!==robot&&<p>Press Open simulation to select {robot.toUpperCase()}.</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
+    {kind==='shared'&&<SceneChoice sim={sim}/>}
     {state && <iframe key={kind} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
       style={{width:'100%',height:'min(65vh,640px)',minHeight:360,border:0}} allow="cross-origin-isolated"/>}
     <SimulationActions sim={sim} kind={kind}/>
+    {kind==='shared'&&<p>Interactive shared-world recording is not available yet.</p>}
+    {state?.rgb&&<details><summary>Robot camera · {kind==='shared'?state.selected:state.profile}</summary>
+      <img className="simulation-frame" src={`data:image/jpeg;base64,${state.rgb}`} alt="Native simulation robot camera"/></details>}
     <Targets sim={sim} kind={kind} robot={robot}/>
     {sim.error && <p role="alert">{sim.error}</p>}
     <p className="muted">Control releases on focus loss. Open simulation again to reclaim it. Simulated evidence is separate from physical data.</p>
   </Card>;
+}
+
+function activeRobot(state:any,kind:string,fallback:string) {
+  if(kind==='shared')return state?.selected||fallback;
+  return ['so101','rosmaster','tank'].find(name=>state?.profile?.startsWith(name))||fallback;
+}
+
+function SceneChoice({sim}:any) {
+  const labels:Record<string,string>={workshop:'Workshop',storage:'Storage',inspection:'Inspection'};
+  return <label>Scene<select aria-label="Simulation scene" value={sim.state?.scene||'workshop'} disabled={sim.busy||!sim.owned}
+    onChange={event=>sim.command('scene',{scene:event.target.value})}>
+    {Object.entries(sim.state?.scenes||{}).map(([name,row]:any)=><option key={name} value={name} disabled={!row.available}>
+      {labels[name]||row.label}{row.available?'':` · ${row.reason}`}</option>)}
+  </select></label>;
 }
 
 function SimulationActions({sim, kind}: any) {
@@ -38,7 +57,7 @@ function Targets({sim, kind, robot}: any) {
   const state = sim.state;
   const view = kind === 'individual' ? state : state?.world?.robots?.[robot];
   const limits = view?.limits;
-  if (!limits || !sim.owned || state?.requested_profile) return null;
+  if (!limits || !sim.owned || state?.requested_profile || activeRobot(state,kind,robot)!==robot) return null;
   const initial = kind === 'individual' ? state.target : robot === 'so101' ? view.observation : limits[0].map(() => 0);
   return <div className="sim-targets"><h3>Manual model targets</h3>
     <p>Adjust a channel and hold Apply targets. Releasing pauses input after the native timeout.</p>

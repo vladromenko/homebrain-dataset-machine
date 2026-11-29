@@ -10,9 +10,10 @@ export function useSimulation(robot: string, kind: string) {
   const target = useRef<number[] | null>(null);
   const holding = useRef(false);
   const call = (command: string, arguments_: any = {}) => api(`${lab}/simulation/${kind}`, {command, arguments: {operator: owner.current, ...arguments_}});
-  useEffect(() => installSimulation({kind, owner, owned, target, holding, setState, setError}), [kind, robot]);
-  async function command(name: string) {
+  useEffect(() => {setState(null);return installSimulation({kind, owner, owned, target, holding, setState, setError});}, [kind, robot]);
+  async function command(name: string, values: any = {}) {
     setBusy(true); setError('');
+    if (['scene','select','reset','restore','close','start','pause'].includes(name)) {holding.current=false;target.current=null;}
     try {
       let result;
       if (name === 'start') {
@@ -22,10 +23,10 @@ export function useSimulation(robot: string, kind: string) {
           : await call('select', {agent: robot});
       } else if (name === 'pause') {
         result = await call('release'); owned.current = false;
-      } else result = await call(name, {seed: 0});
+      } else result = await call(name, {seed: 0,...values});
       if (name === 'close') owned.current = false;
       if (result.owner !== owner.current) owned.current = false;
-      setState(result);
+      setState(name==='close'?null:result);
     } catch (failure) { setError(String(failure)); }
     finally { setBusy(false); }
   }
@@ -41,7 +42,7 @@ function installSimulation({kind, owner, owned, target, holding, setState, setEr
     holding.current = false; target.current = null;
     if (owned.current) { owned.current = false; call('release').catch(() => {}); }
   };
-  let inFlight = false;
+  let inFlight = false, active = true;
   const timer = setInterval(async () => {
     if (document.hidden || !document.hasFocus() || inFlight) return;
     inFlight = true;
@@ -49,10 +50,10 @@ function installSimulation({kind, owner, owned, target, holding, setState, setEr
       const value = owned.current
         ? await call(holding.current && target.current ? 'target' : 'heartbeat', target.current && holding.current ? {target: target.current} : {})
         : await api(`${lab}/simulation/${kind}`);
-      setState(value);
-      if (owned.current && value.owner !== owner.current) stop();
+      if (active) setState(value);
+      if (active && owned.current && value.owner !== owner.current) stop();
     } catch (failure) {
-      if (owned.current) { stop(); setError(String(failure)); }
+      if (active && owned.current) { stop(); setError(String(failure)); }
     } finally { inFlight = false; }
   }, 400);
   const visibility = () => { if (document.hidden) stop(); };
@@ -63,6 +64,7 @@ function installSimulation({kind, owner, owned, target, holding, setState, setEr
   window.addEventListener('homebrain-stop-simulation', stop);
   window.addEventListener('blur', stop); document.addEventListener('visibilitychange', visibility);
   return () => {
+    active = false;
     clearInterval(timer); observer.disconnect(); document.removeEventListener('focusin', focus); stop(); window.removeEventListener('homebrain-stop-simulation', stop); window.removeEventListener('blur', stop);
     document.removeEventListener('visibilitychange', visibility);
   };
