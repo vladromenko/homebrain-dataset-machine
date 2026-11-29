@@ -108,6 +108,7 @@ def lidar_state(state:str):
 
 @app.post('/fixture/reset')
 async def reset():
+    lab.config['motion_inhibited_robots']=[]
     lab.fixture_recovery.cancel()
     workers=list(lab.workers)
     for worker in workers:worker.cancel()
@@ -126,6 +127,12 @@ async def reset():
         db.execute('DELETE FROM memory');db.execute('DELETE FROM memory_evidence');db.execute('DELETE FROM history')
         if db.execute("SELECT 1 FROM sqlite_master WHERE name='assistant_investigations'").fetchone():db.execute('DELETE FROM assistant_investigations')
     return {'physical':False}
+
+
+@app.post('/fixture/charging')
+def charging():
+    lab.config['motion_inhibited_robots']=['rosmaster','tank']
+    return {'physical':False,'scope':'Outbound-network-denied browser fixture only'}
 
 
 @app.get('/fixture/memories')
