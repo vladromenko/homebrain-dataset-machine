@@ -795,6 +795,12 @@ select {
 .lidar-compact .lidar-scan p { margin: 4px 0; font-size: 12px; }
 .lidar-compact .lidar-missing { min-height: 0; font-size: 12px; }
 .lidar-compact small { font-size: 10px; }
+.investigations { padding: 12px; max-height: 300px; overflow: auto; border-top: 1px solid var(--border); }
+.investigations h3 { font-size: 14px; }
+.investigation { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.investigation small { display: block; }
+.investigation-answer { white-space: pre-wrap; }
+.investigation pre { max-height: 200px; overflow: auto; }
 .simulation-frame {
   width:100%;
   max-height:380px;

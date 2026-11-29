@@ -6,6 +6,7 @@ import { enableSpeech, muteSpeech } from '@/lib/speech';
 import { api, lab, type Session } from '@/lib/api';
 import { chatAdapter } from './chatAdapter';
 import { VoiceInput } from './VoiceInput';
+import { Investigations } from './Investigations';
 
 export function Assistant(props: {session: Session | null; onClose: () => void}) {
   const [history, setHistory] = useState<any[] | null>(null);
@@ -45,6 +46,7 @@ function Conversation({ session, onClose, history }: any) {
       </ComposerPrimitive.Root>
     </ThreadPrimitive.Root>
     <Sources sources={sources}/>
+    <Investigations/>
     <p className="assistant-footnote">Assistant suggestions never establish physical safety or scientific acceptance.</p>
   </aside></AssistantRuntimeProvider>;
 }

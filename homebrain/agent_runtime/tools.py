@@ -71,6 +71,8 @@ def read(runtime, path, adapters, start_line=1):
 
 
 async def operation(runtime, scope, session, action, identifier):
+    if scope.get('background_job'):
+        raise PermissionError('Background investigations are read-only and cannot change control, recording or project state.')
     if scope['role'] != 'coordinator':
         raise PermissionError('Specialists only investigate; the coordinator owns typed operations')
     if session is None:

@@ -30,7 +30,9 @@ Final source verification: 57 application tests and 24 targeted Studio lease, sc
 
 ## 29 November operator audit, in progress
 
-Memory regression checks now cover restart after twelve newer unrelated task notes, question-dependent FTS ranking, device/task isolation, actual tool-query forwarding, explicit remember/correct/forget without model inference, and preservation of correction dependencies. These are software checks; they do not establish remembered statements as physical observations. The deployed retrieval strategy is identified as scoped lexical FTS5 rather than an uninitialized semantic path.
+Memory regression checks now cover restart after twelve newer unrelated task notes, question-dependent FTS ranking, device/task isolation, actual tool-query forwarding, explicit remember/correct/forget without model inference, and preservation of correction dependencies. These are software checks; they do not establish remembered statements as physical observations. The implemented retrieval strategy is identified as scoped lexical FTS5 rather than an uninitialized semantic path.
+
+Background investigation checks hold a synthetic inquiry open while ordinary guidance and the local voice acknowledgement complete, cancel that inquiry, and recover durable results or interrupted state after restart. A background coordinator is denied even an otherwise explicit motor operation. Playback tests mute a mocked owned `aplay` process; they do not play audio or qualify a physical speaker/microphone. Full source-investigation throughput remains distinct from acknowledgement latency and requires measurement against the deployed model/configuration.
 
 The replacement route uses a control-only common session. Native dataset/collection preparation is deferred until an explicit recording intent. The three robot cards expose Control/Record/Sensors/Simulation, recording controls sit beside Start/Stop, and saved/review/recovery actions remain on the same workspace. The header labels its STOP target and supplies independent Stop all calls. Missing frontend assets no longer silently serve the legacy assistant.
 

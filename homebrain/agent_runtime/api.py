@@ -25,6 +25,8 @@ def install(app, runtime, adapters):
     runtime.adapters = adapters
     from .inference import install as install_inference
     install_inference(app, runtime)
+    from .background import install as install_background
+    install_background(app,runtime)
     @app.post('/api/lab/v1/chat')
     async def chat(body: Chat):
         async def stream():

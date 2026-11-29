@@ -29,6 +29,7 @@ class Store:
     def db(self):
         connection = sqlite3.connect(self.path, timeout=10)
         connection.row_factory = sqlite3.Row
+        connection.execute('PRAGMA journal_mode=WAL')
         return connection
 
     def state(self, key, default=None):

@@ -15,47 +15,61 @@ class Runtime:
         self.config, self.store, self.lab, self.token = config, store, lab, token
         self.queue = asyncio.Lock()
         self.requests = {}
+        self.background = None
 
-    async def answer(self, text, conversation, selection):
+    async def answer(self, text, conversation, selection, view_context=None):
         command = await self.direct(text,conversation,selection)
         if command:
             yield {'type':'answer','text':command['message'],'operation':command.get('operation')}
             if command.get('sources'): yield {'type':'sources','sources':command['sources']}
             if command.get('performance'): yield {'type':'performance',**command['performance']}
             return
-        load,message = await self.availability(selection)
-        if message:
-            yield {'type':'answer','text':message,'resource_profile':load}
-            return
-        if self.queue.locked():
-            yield {'type': 'answer', 'text': 'A local assistant request is already running. Native controls remain available.'}
-            return
+        from .background import manager
+        try:
+            job = manager(self).submit(text,conversation,selection,view_context)
+            message = 'Investigation queued in the background. You can keep using the workspace, ask a status question, or cancel it in the assistant.'
+            self.store.history(conversation,'assistant',message)
+            yield {'type':'answer','text':message,'investigation_id':job['id']}
+        except ValueError as error:
+            yield {'type':'answer','text':str(error)}
+
+    async def investigate(self, text, conversation, selection, view_context=None):
         async with self.queue:
-            identifier = uuid.uuid4().hex
-            scope = {'text': text, 'conversation': conversation, 'selection': selection, 'role': 'coordinator', 'delegations': 0, 'sources': [], 'started_monotonic':time.monotonic()}
-            self.requests[identifier] = scope
-            self.store.history(conversation, 'user', text)
-            try:
-                context = await self.context(text, selection, identifier)
-                context += '\nRecent conversation: '+json.dumps(self.store.history(conversation)[-3:-1])[:600]
-                answer = ''
-                async for event in self.run(identifier, text, context):
-                    if event['type'] == 'answer':
-                        answer += event['text']
-                    yield event
-                if not answer.strip():
-                    answer = 'The local model returned no grounded answer. Inspect the visible native receipt or retry the read-only inquiry.'
-                    self.store.audit('agent_empty_answer',{'request':identifier,'quality':'failed'})
-                    yield {'type':'answer','text':answer}
-                self.store.history(conversation, 'assistant', answer)
-                yield {'type': 'sources', 'sources': scope['sources']}
-                yield {'type':'performance', 'provider_metrics':scope.get('provider_metrics',[]),
-                       'complete_answer_s':time.monotonic()-scope['started_monotonic']}
-            except Exception as error:
-                yield {'type': 'answer', 'text': 'Local investigation could not finish: '+str(error)+'. Native task state is unchanged.'}
-            finally:
-                await self.cancel_children(scope)
-                self.requests.pop(identifier, None)
+            load,message = await self.availability(selection)
+            if message:
+                yield {'type':'deferred','text':message,'resource_profile':load}
+                return
+            async for event in self.investigation(text,conversation,selection,view_context):
+                yield event
+
+    async def investigation(self, text, conversation, selection, view_context=None):
+        identifier = uuid.uuid4().hex
+        scope = {'text':text,'conversation':conversation,'selection':selection,'view_context':view_context,
+                 'role':'coordinator','background_job':True,'delegations':0,'sources':[],'started_monotonic':time.monotonic()}
+        self.requests[identifier] = scope
+        try:
+            context = await self.context(text,selection,identifier)
+            context += '\nRecent conversation: '+json.dumps(self.store.history(conversation)[-3:-1])[:600]
+            answer = ''
+            async for event in self.run(identifier,text,context):
+                if event['type']=='answer':answer += event['text']
+                yield event
+            if not answer.strip():
+                answer = 'The local model returned no grounded answer. Inspect the visible native receipt or retry the read-only inquiry.'
+                self.store.audit('agent_empty_answer',{'request':identifier,'quality':'failed'})
+                yield {'type':'error','text':answer}
+            self.store.history(conversation,'assistant',answer)
+            yield {'type':'sources','sources':scope['sources']}
+            yield {'type':'performance','provider_metrics':scope.get('provider_metrics',[]),
+                   'complete_answer_s':time.monotonic()-scope['started_monotonic']}
+        except Exception as error:
+            yield {'type':'error','text':'Local investigation could not finish: '+str(error)+'. Native task state is unchanged.'}
+        finally:
+            await self.cancel_children(scope)
+            self.requests.pop(identifier,None)
+
+    async def close(self):
+        if self.background:await self.background.close()
 
     async def availability(self, selection):
         from ..lab.workload import inspect

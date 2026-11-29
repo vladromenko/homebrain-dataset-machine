@@ -23,6 +23,7 @@ from homebrain.lab.service import Lab
 from homebrain.lab.catalog import descriptor
 from homebrain.lab.contracts import SessionSnapshot
 from homebrain.store import Store
+from homebrain.memory_context import initialize
 from homebrain.agent_runtime.runtime import Runtime
 from homebrain.agent_runtime.api import install as install_assistant
 from .browser_native import FixtureNative,FixtureControls
@@ -32,7 +33,20 @@ os.environ['HOMEBRAIN_LAB_HANDOVER_DIR']=str(folder/'handover')
 lab=Lab({'runtime':str(folder),'min_available_gb':8})
 lab.native=FixtureNative();lab.studio.native=lab.native;lab.controls=FixtureControls(lab)
 memory=Store(str(folder/'memory.sqlite'))
+initialize(memory)
 assistant=Runtime(lab.config,memory,lab,'fixture-token')
+assistant.fixture_release=asyncio.Event()
+
+
+async def fixture_investigation(*args):
+    async with assistant.queue:
+        yield {'type':'tool','tool':'NONPHYSICAL source fixture','state':'running'}
+        await assistant.fixture_release.wait()
+        yield {'type':'answer','text':'Nonphysical source investigation completed.'}
+        yield {'type':'sources','sources':[{'tool':'read','result':{'path':'fixture-only.py','revision':'synthetic_test'}}]}
+
+
+assistant.investigate=fixture_investigation
 
 
 async def peer(method,params=None):
@@ -92,18 +106,26 @@ async def reset():
     for worker in workers:worker.cancel()
     await asyncio.gather(lab.fixture_recovery,*workers,return_exceptions=True)
     await lab.controls.shutdown()
+    await assistant.close();assistant.background=None;assistant.fixture_release=asyncio.Event()
     with lab.journal.db() as db:
         for table in ('sessions','operations','events','profiles'):db.execute('DELETE FROM '+table)
     lab.native=FixtureNative();lab.studio.native=lab.native;lab.controls=FixtureControls(lab)
     lab.locks.clear();lab.fixture_recovery=asyncio.create_task(lab.recover())
     with memory.db() as db:
-        db.execute('DELETE FROM memory');db.execute('DELETE FROM history')
+        db.execute('DELETE FROM memory');db.execute('DELETE FROM memory_evidence');db.execute('DELETE FROM history')
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='assistant_investigations'").fetchone():db.execute('DELETE FROM assistant_investigations')
     return {'physical':False}
 
 
 @app.get('/fixture/memories')
 def fixture_memories():
     return memory.memories()
+
+
+@app.post('/fixture/release-investigation')
+def release_investigation():
+    assistant.fixture_release.set()
+    return {'physical':False}
 
 
 @app.get('/api/lab/v1/frame/{robot}/{role}')

@@ -52,6 +52,8 @@ Versions are pinned in [frontend/package-lock.json](frontend/package-lock.json),
 
 ## Assistant memory
 
+Routine status and saved-receipt questions use typed native readbacks. Deep source investigations return an immediate acknowledgement and appear in **Background investigations** with progress, cancellation and retained results/evidence. They share the existing model pool and may still take minutes on the CPU baseline. Background roles cannot change motor, recording or project state. Interrupted jobs remain interrupted after restart; no robot operation is resumed. Native workload/memory admission still applies to model execution. English local voice releases its listening loop after the acknowledgement and announces a later result; muting interrupts only Homebrain's own playback process.
+
 Assistant memory uses **scoped lexical FTS5 retrieval**. Project, device, task, supersession and expiry are applied before the result limit; the actual question ranks the remaining notes. Global preferences are retained alongside relevant scoped knowledge. No separate semantic encoder is enabled by this path. Explicit requests such as “Remember that I prefer short English replies”, “Remember for this robot: …”, “Correct note 12: …” and “Forget note 12” use deterministic typed operations. Settings also provides correction/removal. Corrections preserve the original scope and source/camera invalidation dependencies. Operator notes never override current native observations or authorize movement.
 
 ## Lidar readings
