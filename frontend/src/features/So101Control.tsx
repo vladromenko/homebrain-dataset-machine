@@ -19,6 +19,7 @@ export function InputMode({mode,setMode,enabled,busy}:any) {
 
 export function So101Control({control,session,enabled=false,mode}:any) {
  const manual=control.native?.manual||session?.readiness.manual;
+ const measured=control.native?.teleoperation?.active===true&&control.native?.recording?.active!==true?control.native.teleoperation.measured_joints:null;
  const selected=mode||session?.project_state.input_mode||'manual';
  const [precision,setPrecision]=useState(true);
  useEffect(()=>{control.setPrecision(precision);},[precision]);
@@ -29,17 +30,18 @@ export function So101Control({control,session,enabled=false,mode}:any) {
   <Button variant="outline" aria-pressed={precision} onClick={()=>setPrecision(value=>!value)}>
    {precision?'Precision speed':'Normal speed'}</Button>
   {manual?.joints?.length?<div className="joint-controls">{manual.joints.map((joint:any,index:number)=><JointJog
-   key={joint.name} {...{joint,index,control}} enabled={enabled&&control.connected}/>)}</div>:
+   key={joint.name} {...{joint,index,control}} measured={measured?.[index]} enabled={enabled&&control.connected}/>)}</div>:
    <p role="status">Native joint capabilities are unavailable. No joint movement is available until Studio reports them.</p>}
   <p className="muted">No leader is needed in this mode. Native measured state, calibration and watchdog remain authoritative.</p>
   <p className="muted">Gamepad: left stick first two joints, right stick elbow/wrist flex, shoulders wrist roll, triggers gripper. Return to neutral after focus loss; B stops.</p>
  </section>;
 }
 
-function JointJog({joint,index,control,enabled}:any) {
+function JointJog({joint,index,control,enabled,measured}:any) {
  const keys=jointKeys[index]?.map(code=>code.replace('Key','')).join(' / ');
  return <div className="joint-row"><div><strong>{joint.label||joint.name}</strong>
-  <small>{joint.min}–{joint.max} {joint.unit?.replaceAll('_',' ')}{keys?` · keys ${keys}`:''}</small></div>
+  <small>{joint.min}–{joint.max} {joint.unit?.replaceAll('_',' ')}{keys?` · keys ${keys}`:''}</small>
+  <small>{Number.isFinite(measured)?`Measured: ${measured.toFixed(2)} ${joint.unit?.replaceAll('_',' ')||'native units'}`:'Measured feedback unavailable'}</small></div>
   <HoldButton label={`${joint.label||joint.name} decrease`} enabled={enabled} onHold={(held:boolean)=>control.manualKey(joint.name,-1,held)}><Minus/></HoldButton>
   <HoldButton label={`${joint.label||joint.name} increase`} enabled={enabled} onHold={(held:boolean)=>control.manualKey(joint.name,1,held)}><Plus/></HoldButton>
  </div>;

@@ -18,6 +18,7 @@ export function available(session:any) {
 export function blocked(session:any,action:string,values:any,busy:boolean) {
  const authority=session.project_state.operator?.phase_authority;
  if(busy||!action||session.pending_work.length>0&&action!=='reconcile')return 'Waiting for authoritative operation readback.';
+ if(action==='confirm_attended_check'&&session.readiness.native_control_active===true)return 'Use STOP SO101 and wait for native closure before confirming this check.';
  if(action==='mark'&&(authority?.requires_writer_recording??true)&&session.recording.state!=='recording')return 'Placement observation requires its native recording.';
  if(action==='start_recording'&&session.readiness.native_control_active===false)return 'Enable native control explicitly before recording.';
  if(action==='start_recording'&&session.readiness.native_control_owned===false)return 'Start control for this attempt before recording. Another native owner cannot authorize this recording.';

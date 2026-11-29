@@ -44,11 +44,26 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
         <p>Capture the current views, then begin a new check for the selected input mode.</p></Card>}
     <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard {...{session,control,inputMode,setInputMode,busy}}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
     {session.project_id === 'smart-swarm' ? <>
-      {controlPermitted(session)&&<Button variant="outline" disabled={busy || !control.connected || !control.ready?.() || !!session.recording.active || !!session.pending_work.length || session.readiness.native_control_active===true}
-        onClick={() => onAction('enable_control', {input_mode:inputMode})}>{session.readiness.native_control_active?'Native control enabled':'Start control'}</Button>}
+      {controlPermitted(session)&&<ProjectControlStart {...{session,control,busy,onAction,inputMode}}/>}
       <ProjectAction session={session} busy={busy} onAction={onAction} inputMode={inputMode}/>
     </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected} inputMode={inputMode}/>}
   </div>;
+}
+
+function ProjectControlStart({session,control,busy,onAction,inputMode}:any) {
+ const reason=projectControlReason(session,control);
+ const active=session.readiness.native_control_active===true;
+ return <div><Button variant="outline" disabled={busy||!!reason||active||!!session.recording.active||!!session.pending_work.length}
+  onClick={()=>onAction('enable_control',{input_mode:inputMode})}>{active?'Native control enabled':'Start control'}</Button>
+  {!active&&reason&&<p role="status">{reason}</p>}</div>;
+}
+
+function projectControlReason(session:any,control:any) {
+ if(!Number.isInteger(session.readiness.native_stop_generation))return 'Waiting for the native STOP generation before Start control.';
+ if(!control.connected||!control.ready?.())return 'Keep this workspace focused and wait for its control lease before Start control.';
+ const capabilities=control.native?.manual||session.readiness.manual;
+ if(session.robot_id==='so101'&&!capabilities?.joints?.length)return 'Waiting for native SO101 joint capabilities before Start control.';
+ return null;
 }
 
 function Journey({ session }: any) {
