@@ -28,6 +28,8 @@ def card(session):
 
 
 async def prepare(lab, session, arguments):
+    from .motion_policy import require_motion
+    require_motion(lab.config,session['robot_id'])
     from .storage import require
     session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     task = card(session)

@@ -27,7 +27,7 @@ def test_invalid_local_restriction_fails_closed(invalid):
 
 
 @pytest.mark.parametrize('robot',['tank','rosmaster'])
-@pytest.mark.parametrize('handler',[manual.enable,transitions.enable,transitions.start])
+@pytest.mark.parametrize('handler',[manual.enable,manual.prepare_recording,transitions.prepare,transitions.enable,transitions.start])
 def test_actuator_acquiring_start_rejects_before_native_access(robot,handler):
     lab=SimpleNamespace(config=CONFIG,native=SimpleNamespace(request=AsyncMock()),controls=SimpleNamespace(require=Mock()))
     with pytest.raises(PermissionError,match='charging'):
