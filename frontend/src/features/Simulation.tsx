@@ -16,7 +16,7 @@ export function Simulation({robot}: {robot: string}) {
         <option value="individual">Individual robot</option><option value="shared">Shared world</option>
       </select></div>
     <h2>Native MuJoCo · {activeRobot(state,kind,robot).toUpperCase()}</h2>
-    {state&&activeRobot(state,kind,robot)!==robot&&<p>Press Open simulation to select {robot.toUpperCase()}.</p>}
+    {state&&activeRobot(state,kind,robot)!==robot&&<p>{state.requested_profile?'Loading the native robot model…':`Select Take robot control to choose ${robot.toUpperCase()}.`}</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
     {kind==='shared'&&<SceneChoice sim={sim}/>}
     <SimulationActions sim={sim} kind={kind}/>
@@ -55,11 +55,11 @@ function SceneChoice({sim}:any) {
 
 function SimulationActions({sim, kind}: any) {
   const actions = ['start', 'pause', 'reset', 'demonstrate', ...(kind === 'individual' ? [] : ['snapshot', 'restore']), 'close'];
-  const names: Record<string, string> = {start: sim.state?'Take robot control':'Open simulation', pause: 'Release control', close: 'Close simulation'};
+  const names: Record<string, string> = {start: sim.state?'Take robot control':'Open simulation', pause: 'STOP simulation', close: 'Close simulation'};
   return <><p role="status">{sim.state?.viewer_closing?'Closing native simulation…':sim.state?.viewer_closed?'Viewer closed. Select Take robot control to inspect native status.':sim.owned?'Robot control belongs to this page.':sim.state?'Robot control is released. Use Take robot control before moving or recording.':'Simulation is closed.'}</p>
     <div className="robot-tabs">{actions.map(action =>
-    <Button key={action} variant={action === 'start' ? 'default' : 'outline'}
-      disabled={sim.busy || (action==='close'&&(!sim.state||sim.state.recording||sim.state.finalizing)) || (action !== 'start' && action !== 'close' && !sim.owned)} onClick={() => sim.command(action)}>
+    <Button key={action} variant={action==='pause'?'destructive':action === 'start' ? 'default' : 'outline'}
+      disabled={sim.busy || (!!(sim.state?.requested_profile||sim.state?.requested_scene)&&!['pause','close'].includes(action)) || (action==='close'&&(!sim.state||sim.state.recording||sim.state.finalizing)) || (action !== 'start' && action !== 'close' && !sim.owned)} onClick={() => sim.command(action)}>
       {names[action] || action.charAt(0).toUpperCase() + action.slice(1)}
     </Button>)}</div></>;
 }

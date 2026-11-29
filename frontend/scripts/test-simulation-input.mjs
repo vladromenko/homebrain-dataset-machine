@@ -103,3 +103,10 @@ test('failed close retains an inspect action without reopening the old viewer',a
   const closing=value.command('close');calls[0].reject(Error('Another owner has this simulator'));
   await closing;assert(shown.at(-1).viewer_closed);assert(!value.owned);assert(value.closed);
 });
+
+test('STOP prevents further local targets before native acknowledgement arrives',async()=>{
+  const {value,calls}=controller(),stopping=value.command('pause');
+  assert(!value.owned);assert(!value.holding.current);assert.equal(value.target.current,null);
+  calls[0].resolve({owner:null,paused:true,input_epoch:'stopped',snapshot_monotonic_ns:30});await stopping;
+  assert.equal(value.state.owner,null);
+});

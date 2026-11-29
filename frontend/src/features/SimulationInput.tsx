@@ -19,7 +19,6 @@ export function SimulationInput({sim,robot}:any) {
     <div className="robot-tabs">{buttons.map(([key,label])=><Button key={key} variant="outline" style={{minHeight:44,touchAction:'none'}}
       aria-label={`Simulation ${label}`} onPointerDown={event=>{event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);press(key);}}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</Button>)}</div>
-    <Button variant="destructive" onClick={()=>{keys.current.clear();sim.command('pause');}}>STOP simulation</Button>
     <p>Release holds an arm at its measured position or commands zero base velocity. Robot cameras keep their fixed calibration.</p>
   </div>;
 }
