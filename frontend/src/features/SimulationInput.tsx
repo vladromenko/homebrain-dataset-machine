@@ -19,7 +19,7 @@ export function SimulationInput({sim,robot}:any) {
     <div className="robot-tabs">{buttons.map(([key,label])=><Button key={key} variant="outline" style={{minHeight:44,touchAction:'none'}}
       aria-label={`Simulation ${label}`} onPointerDown={event=>{event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);press(key);}}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</Button>)}</div>
-    <Button variant="destructive" onClick={()=>{release();sim.command('pause');}}>STOP simulation</Button>
+    <Button variant="destructive" onClick={()=>{keys.current.clear();sim.command('pause');}}>STOP simulation</Button>
     <p>Release holds an arm at its measured position or commands zero base velocity. Robot cameras keep their fixed calibration.</p>
   </div>;
 }
@@ -29,7 +29,7 @@ function installInput(live:any,keys:any,setJoint:any) {
   const blocked=()=>document.activeElement?.closest('input,select,textarea,[contenteditable=true],.assistant-slot')||document.querySelector('[role=dialog]');
   const down=(event:KeyboardEvent)=>{
     const value=live.current;if(!value.sim.owned||blocked()||event.metaKey||event.ctrlKey||event.altKey)return;
-    if(event.code==='Escape'){event.preventDefault();release();value.sim.command('pause');}
+    if(event.code==='Escape'){event.preventDefault();keys.current.clear();value.sim.command('pause');}
     else if(/^Digit[1-6]$/.test(event.code)){event.preventDefault();release();setJoint(Number(event.code.slice(-1))-1);}
     else if(['Minus','Equal','BracketLeft','BracketRight','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE'].includes(event.code)) {
       event.preventDefault();keys.current.add(event.code);

@@ -11,7 +11,7 @@ export function useSimulation(robot: string, kind: string) {
 
 class SimulationControl {
   owner = `homebrain-sim-${crypto.randomUUID()}`; owned = false; active = false; closed = false;
-  target: {current:number[]|null} = {current:null}; holding = {current:false}; state:any = null; sequence = 0;
+  target: {current:number[]|null} = {current:null}; holding = {current:false}; state:any = null; sequence = 0; inputGeneration = 0;
   show = (_value:any) => {}; fail = (_value:string) => {}; busy = (_value:boolean) => {};
   constructor(public robot:string, public kind:string) {}
   call(command:string, values:any = {}) {
@@ -24,7 +24,7 @@ class SimulationControl {
     this.state=value; this.show(value);
     if (this.owned && value.owner !== this.owner) {this.owned=false; this.clear();}
   }
-  clear() {this.holding.current=false; this.target.current=null;}
+  clear() {this.inputGeneration++; this.holding.current=false; this.target.current=null;}
   setTarget(index:number, value:number, initial:number[]) {
     const values=[...(this.target.current || initial)]; values[index]=value; this.target.current=values;
   }
@@ -47,8 +47,9 @@ class SimulationControl {
   async neutral() {
     this.clear();
     if (!this.owned) return;
+    const generation=this.inputGeneration;
     try {this.accept(await this.call(this.kind==='individual'?'neutral':'pause'));}
-    catch (failure) {this.stop(); if(this.active) this.fail(String(failure));}
+    catch (failure) {if(this.owned&&generation===this.inputGeneration){this.stop();if(this.active)this.fail(String(failure));}}
   }
   stop() {
     this.clear();
@@ -60,7 +61,11 @@ class SimulationControl {
     const input=this.holding.current && this.target.current;
     const values=input?{target:this.target.current,input_epoch:this.state?.input_epoch,
       sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns}:{};
-    this.accept(await this.call(input?(this.kind==='individual'?'input':'target'):'heartbeat',values));
+    const generation=this.inputGeneration;
+    try {
+      const value=await this.call(input?(this.kind==='individual'?'input':'target'):'heartbeat',values);
+      if(!input||generation===this.inputGeneration)this.accept(value);
+    } catch(failure) {if(!input||generation===this.inputGeneration)throw failure;}
   }
   install(show:any, fail:any, busy:any) {
     this.show=show; this.fail=fail; this.busy=busy; this.active=true;
