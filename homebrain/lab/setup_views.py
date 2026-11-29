@@ -19,7 +19,7 @@ def station(lab):
 
 def entry(root, path, expected, metadata):
     path=path.resolve()
-    if not path.is_relative_to(root/'so101-pilot/framing-previews') or not path.is_file():
+    if not path.is_relative_to((root/'so101-pilot/framing-previews').resolve()) or not path.is_file():
         raise ValueError('Setup image is outside its native framing export')
     if path.suffix!='.jpg' or path.stat().st_size>2_000_000:
         raise ValueError('Setup image does not match its bounded native JPEG export')

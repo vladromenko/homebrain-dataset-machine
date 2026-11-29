@@ -43,3 +43,15 @@ def test_setup_reference_rejects_changed_bytes_and_escaped_export(tmp_path):
     record['studio']['receipt']=str(tmp_path/'foreign/receipt.json')
     path.write_text(json.dumps(record))
     with pytest.raises(ValueError,match='outside'):listing(lab)
+
+
+def test_existing_native_framing_directory_link_keeps_exact_export_boundary(tmp_path):
+    lab,record,path,folder=fixture(tmp_path)
+    original=folder.parent
+    retained=tmp_path/'existing-native-framing'
+    original.rename(retained)
+    original.symlink_to(retained,target_is_directory=True)
+    assert listing(lab)['views'][0]['role']=='top'
+    outside=tmp_path/'unrelated.jpg';outside.write_bytes((folder/'top.jpg').read_bytes())
+    (folder/'top.jpg').unlink();(folder/'top.jpg').symlink_to(outside)
+    with pytest.raises(ValueError,match='outside'):listing(lab)
