@@ -11,6 +11,7 @@ export async function prepareControl(robot: string, retain: (session: Session) =
   if (!tasks[robot]) throw new Error('Unknown native robot');
   const session = await api<Session>(`${lab}/select`, {project_id: 'demonstrations', task_id: tasks[robot]});
   retain(session);
+  if(robot==='so101')return;
   const result = await api(`${lab}/actions`, {action: 'prepare_session', project_id: session.project_id,
     session_id: session.session_id, target_id: session.task_id, expected_revision: session.revision,
     idempotency_key: crypto.randomUUID(), arguments: {}});
