@@ -86,7 +86,10 @@ class ReplaySwarm:
         if metadata.get('source')!='synthetic_test':
             raise ValueError('Browser replay episodes must remain explicitly synthetic')
         metadata.update(dataset_id=self.dataset,session_id='fixture-native',episode_id=identifier,
-                        test_only=True,fixture_rebound_identity=True)
+                        test_only=True,fixture_rebound_identity=True,fixture_rebound_input_mode=True,
+                        input_mode=self.lab.native.input_mode)
+        metadata['settings']={**metadata.get('settings',{}),'input_mode':self.lab.native.input_mode}
+        metadata['provenance']={**metadata.get('provenance',{}),'input_mode':self.lab.native.input_mode}
         atomic(target/'episode.json',metadata)
         self.records.append({'id':identifier,'storage':'episodes','metadata':metadata})
         self.lab.native.project_receipt={'dataset_id':self.dataset,'session_id':'fixture-native','episode_id':identifier,
