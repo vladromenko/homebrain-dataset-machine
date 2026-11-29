@@ -14,8 +14,9 @@ export function Simulation({robot}: {robot: string}) {
         <option value="individual">Individual robot</option><option value="shared">Shared world</option>
       </select></div>
     <h2>Native MuJoCo · {robot.toUpperCase()}</h2>
-    <p>Existing models and worker. Dynamics are not hardware calibrated. Shared-world recording is unsupported.</p>
-    {state?.rgb && <img className="simulation-frame" src={`data:image/jpeg;base64,${state.rgb}`} alt="Native simulated view"/>}
+    <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
+    {state && <iframe key={kind} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
+      style={{width:'100%',height:'min(65vh,640px)',minHeight:360,border:0}} allow="cross-origin-isolated"/>}
     <SimulationActions sim={sim} kind={kind}/>
     <Targets sim={sim} kind={kind} robot={robot}/>
     {sim.error && <p role="alert">{sim.error}</p>}

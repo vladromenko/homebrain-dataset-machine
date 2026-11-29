@@ -120,6 +120,8 @@ def install_station_route(api, lab):
 
 
 def install_action_routes(api, lab, token, browser_auth=None):
+    from .simulation_viewer import install as install_viewer
+    install_viewer(api,token,browser_auth)
     @api.post('/api/lab/v1/control-sessions')
     async def manual_session(body: ManualSelection):
         from .manual import select
