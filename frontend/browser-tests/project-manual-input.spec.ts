@@ -50,3 +50,25 @@ test('fixed observer phase denies manual keyboard input and releases the native 
  const extra=(await manualPackets(request)).slice(before);expect(extra.some((row:any)=>Object.values(row.body.velocities).some(value=>value!==0))).toBe(false);
  await expect.poll(async()=>(await(await request.get('/fixture/native-state')).json()).controlled).toBe(false);
 });
+
+
+test('control retains operation identity through compact pending readbacks',async({page})=>{
+ let polls=0;let operationId='';
+ await page.route('**/api/lab/v1/actions',async route=>{
+  const response=await route.fetch();const result=await response.json();
+  if(route.request().postDataJSON().action!=='enable_control')return route.fulfill({response});
+  operationId=result.operation_id;
+  await route.fulfill({json:{status:'pending',operation_id:operationId}});
+ });
+ await page.route('**/api/lab/v1/operations/*',async route=>{
+  expect(route.request().url().split('/').at(-1)).toBe(operationId);polls+=1;
+  if(polls<=2)return route.fulfill({json:{status:'pending'}});
+  await route.continue();
+ });
+ await page.goto('/lab');
+ await page.locator('.robot-entry').first().getByRole('button',{name:'Control',exact:true}).click();
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
+ await expect(page.getByText('Control running',{exact:true})).toBeVisible();
+ expect(polls).toBeGreaterThanOrEqual(3);
+ await page.getByRole('button',{name:'STOP SO101',exact:true}).click();
+});

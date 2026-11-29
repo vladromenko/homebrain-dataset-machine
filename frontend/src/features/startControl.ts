@@ -41,10 +41,11 @@ export async function recordFromControl(session: Session, callbacks: any, signal
 export async function operation(session: Session, action: string, arguments_: any, signal?: AbortSignal) {
   let result = await api(`${lab}/actions`, {action, project_id: session.project_id, session_id: session.session_id,
     target_id: session.task_id, expected_revision: session.revision, idempotency_key: crypto.randomUUID(), arguments: arguments_}, signal);
+  const operationId = result.operation_id;
   const deadline = Date.now() + 20000;
   while (result.status === 'pending' && Date.now() < deadline) {
     await delay(signal);
-    result = await api(`${lab}/operations/${result.operation_id}`, undefined, signal);
+    result = await api(`${lab}/operations/${operationId}`, undefined, signal);
   }
   if (result.status !== 'accepted') throw new Error(result.message || 'Control request needs native reconciliation. No request was repeated.');
 }
