@@ -1,5 +1,6 @@
 """Nonphysical native boundary for isolated browser route/state tests."""
 import json
+import asyncio
 from types import SimpleNamespace
 import cv2
 import numpy as np
@@ -82,6 +83,19 @@ def fixture_lidar(robot,state):
 
 
 class FixtureControls(Controls):
+    def __init__(self,lab):
+        super().__init__(lab)
+        self.sockets=set();self.tasks=set()
+
+    async def open(self,socket,session):
+        task=asyncio.current_task();self.sockets.add(socket);self.tasks.add(task)
+        try:await super().open(socket,session)
+        finally:self.sockets.discard(socket);self.tasks.discard(task)
+
+    async def shutdown(self):
+        await asyncio.gather(*(socket.close() for socket in list(self.sockets)),return_exceptions=True)
+        if self.tasks:await asyncio.wait_for(asyncio.gather(*list(self.tasks),return_exceptions=True),2)
+
     async def mobile(self,socket,session,entry):
         entry['owner']='fixture-owner-'+session['session_id']
         self.lab.native.owner=entry['owner']
