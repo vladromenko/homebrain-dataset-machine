@@ -49,7 +49,7 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
         bound={session.project_state.recording_dataset}/>}
     {session.project_id === 'smart-swarm' ? <>
       {controlPermitted(session)&&<ProjectControlStart {...{session,control,busy,onAction,inputMode}}/>}
-      <ProjectAction session={session} busy={busy} onAction={onAction} inputMode={inputMode}/>
+      <ProjectAction session={session} busy={busy} onAction={onAction} inputMode={inputMode} onSelectTask={onSelectTask}/>
     </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected} inputMode={inputMode} datasetChoice={datasetChoice}/>}
   </div>;
 }

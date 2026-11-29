@@ -26,9 +26,12 @@ export function actionName(session:any,action:string) {
  return action==='finish_recording'&&interruptedTechnical(session)?'Retain interrupted attempt':names[action];
 }
 
-export function blocked(session:any,action:string,values:any,busy:boolean) {
+export function blocked(session:any,action:string,values:any,busy:boolean,inputMode?:string) {
  const authority=session.project_state.operator?.phase_authority;
  if(busy||!action||session.pending_work.length>0&&action!=='reconcile')return 'Waiting for authoritative operation readback.';
+ const qualification=session.project_state.input_mode_qualification?.[inputMode||session.project_state.input_mode||'leader'];
+ if(action==='start'&&session.project_state.operator?.task_kind==='component_pilot'&&qualification?.current===false)
+  return qualification.reason||'Complete the current attended check for this input mode before preparing the attempt.';
  if(action==='confirm_attended_check'&&session.readiness.native_control_active===true)return 'Use STOP SO101 and wait for native closure before confirming this check.';
  if(action==='mark'&&(authority?.requires_writer_recording??true)&&session.recording.state!=='recording')return 'Placement observation requires its native recording.';
  if(action==='start_recording'&&session.readiness.native_control_active===false)return 'Enable native control explicitly before recording.';

@@ -4,7 +4,7 @@ import {Card} from '@/components/ui/card';
 import {available,blocked,actionName,argumentsFor} from './projectActions';
 import {ProtocolFields} from './ProjectProtocol';
 
-export function ProjectAction({session,busy,onAction,inputMode}:any) {
+export function ProjectAction({session,busy,onAction,inputMode,onSelectTask}:any) {
  const operator=session.project_state.operator;
  const actions=available(session);
  const [chosen,setChosen]=useState('');
@@ -14,7 +14,8 @@ export function ProjectAction({session,busy,onAction,inputMode}:any) {
  const captures=session.project_state.homebrain_operations||[];
  const sha=captures.find((row:any)=>row.native_acknowledgement?.views)?.native_acknowledgement.sha256;
  const phase=operator?.required_phase||session.project_state.required_phase||(session.state==='relocation'?'relocation_closed':'placement_closed');
- const reason=blocked(session,action,values,busy);
+ const reason=blocked(session,action,values,busy,inputMode);
+ const qualification=session.project_state.input_mode_qualification?.[inputMode||session.project_state.input_mode||'leader'];
  useEffect(()=>{setChosen('');setValues({});},[session.session_id,session.state,preferred]);
  useAutomaticReadback(session,busy,onAction);
  const set=(name:string,value:any)=>setValues(old=>({...old,[name]:value}));
@@ -24,6 +25,8 @@ export function ProjectAction({session,busy,onAction,inputMode}:any) {
   <ProtocolFields {...{action,values,set,phase,session,sha,inputMode}}/>
   {action===preferred&&operator?.recommended_action?.prerequisites?.length>0&&<p>{operator.recommended_action.prerequisites.join(' · ')}</p>}
   {reason&&<p role="status">{reason}</p>}
+  {action==='start'&&session.project_state.operator?.task_kind==='component_pilot'&&qualification?.current===false&&onSelectTask&&
+   <Button variant="outline" disabled={busy} onClick={()=>onSelectTask('station-setup')}>Open station check</Button>}
   <Button disabled={!!reason} onClick={()=>onAction(action,argumentsFor(action,values,phase,sha,session,inputMode))}>
    {actionName(session,action)||'Awaiting project readback'}</Button>
  </Card>;
