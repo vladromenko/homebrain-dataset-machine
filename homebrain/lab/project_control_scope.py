@@ -11,7 +11,7 @@ def require_target(session, action):
 
 
 async def readback(lab, session, native):
-    active = bool(native.get('teleoperation',{}).get('active'))
+    active = bool(native.get('teleoperation',{}).get('active') or native.get('recording',{}).get('active'))
     owned = False
     if active and lab.controls:
         lease = await lab.native.request('studio','/api/lab/lease')

@@ -64,10 +64,14 @@ function Journey({ session }: any) {
 }
 
 function ControlCard({session, control,inputMode,setInputMode,busy}: any) {
-  const enabled=['enabled','starting','recording'].includes(session.state)||session.readiness.native_control_active===true;
+  const enabled=session.project_state.operator?
+    session.readiness.native_control_active===true&&session.readiness.native_control_owned===true:
+    ['enabled','starting','recording'].includes(session.state)||session.readiness.native_control_active===true;
   return <Card className="control-card"><span className="eyebrow">HUMAN CONTROL TARGET</span>
     <h3>{session.robot_id.toUpperCase()}</h3>
-    {session.robot_id==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={enabled} busy={busy}/>}
+    {session.robot_id==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={enabled||session.readiness.native_control_active===true} busy={busy}/>}
+    {session.readiness.native_control_active===true&&session.readiness.native_control_owned===false&&
+      <p role="status">Another native owner controls this arm. Release that owner before starting this task.</p>}
     <p>Enable explicitly, then hold a direction or use the keyboard/gamepad. Keep this view focused.</p>
     <DirectionControls robot={session.robot_id} control={control} enabled={enabled}/>
     <NativeControl robot={session.robot_id} control={control} enabled={enabled} session={session} mode={enabled?session.project_state.input_mode:inputMode}/>

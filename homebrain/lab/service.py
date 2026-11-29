@@ -81,7 +81,6 @@ class Lab:
             from .project_control_scope import readback
             await readback(self,current,native)
             dataset=current['native_ids'].get('studio_dataset_id') or current['readiness'].get('component',{}).get('native_dataset_id')
-            current['readiness']['native_control_active']=bool(native.get('teleoperation',{}).get('active'))
             current['recording']=native['recording'] if dataset and native['recording'].get('dataset_id')==dataset else {'state':'No native recording bound','active':False}
             current['project_state'].update(self.journal.profile('input-mode:'+identifier) or {})
             current["project_state"]["homebrain_operations"] = self.journal.operations(identifier)
