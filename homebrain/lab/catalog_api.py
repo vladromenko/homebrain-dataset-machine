@@ -46,7 +46,8 @@ def install(api, lab):
         records = await lab.native.request('studio',f'/api/episodes/{body.dataset_id}?include_frames=false&episode_id={body.episode_id}')
         if len(records) != 1:
             raise HTTPException(404,'Native episode receipt unavailable')
-        snapshot = SessionSnapshot(session_id=uuid.uuid4().hex,project_id='demonstrations',task_id='so101-placement',
+        task='so101-technical-hardware-check' if records[0].get('metadata',{}).get('recording_protocol')=='technical_hardware_check' else 'so101-placement'
+        snapshot = SessionSnapshot(session_id=uuid.uuid4().hex,project_id='demonstrations',task_id=task,
             robot_id='so101',domain='physical',state='needs_review',instruction='Inspect the selected native recording receipt. No control was enabled.',
             native_ids={'dataset_id':body.dataset_id,'episode_id':body.episode_id},
             receipts=[{'source':'Studio native receipt','native_episode':records[0]}],
