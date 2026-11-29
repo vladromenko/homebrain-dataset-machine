@@ -41,10 +41,8 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
     </div>}
     <ViewpointReview session={session} onAction={onAction} busy={busy}/>
     <RecordingStatus session={session}/><CameraGrid session={session} task={task}/>
-    {session.robot_id==='so101'&&session.project_state.operator?.task_kind==='station'&&!controlPermitted(session)&&
-      <Card className="control-card"><h3>Attended control check</h3><InputMode mode={inputMode} setMode={setInputMode}
-        enabled={session.readiness.native_control_active===true} busy={busy}/>
-        <p>Capture the current views, then begin a new check for the selected input mode.</p></Card>}
+    {session.robot_id==='so101'&&['station','component_pilot'].includes(session.project_state.operator?.task_kind)&&!controlPermitted(session)&&
+      <PreparationInputMode {...{session,inputMode,setInputMode,busy}}/>}
     <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard {...{session,control,inputMode,setInputMode,busy}}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
     {session.robot_id==='so101'&&session.project_id==='demonstrations'&&task?.dataset_intent==='human_motor_demonstration'&&
       <RecordingDataset value={datasetChoice} onChange={setDatasetChoice} disabled={busy||!session.permitted_actions.includes('prepare_session')}
@@ -62,6 +60,15 @@ function ProjectControlStart({session,control,busy,onAction,inputMode}:any) {
  return <div><Button variant="outline" disabled={busy||!!reason||active||!!session.recording.active||!!session.pending_work.length}
   onClick={()=>onAction('enable_control',{input_mode:inputMode})}>{active?'Native control enabled':'Start control'}</Button>
   {!active&&reason&&<p role="status">{reason}</p>}</div>;
+}
+
+function PreparationInputMode({session,inputMode,setInputMode,busy}:any) {
+ const station=session.project_state.operator?.task_kind==='station';
+ if(!station&&!session.permitted_actions.includes('start'))return null;
+ return <Card className="control-card"><h3>{station?'Attended control check':'Recording input mode'}</h3>
+  <InputMode mode={inputMode} setMode={setInputMode} enabled={session.readiness.native_control_active===true||inputModeLocked(session)} busy={busy}/>
+  <p>{station?'Capture the current views, then begin a new check for the selected input mode.':
+   'Choose the input mode before Prepare attempt. Each mode keeps its own attended check.'}</p></Card>;
 }
 
 function projectControlReason(session:any,control:any) {

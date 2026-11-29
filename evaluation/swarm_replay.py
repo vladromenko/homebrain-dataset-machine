@@ -70,6 +70,12 @@ class ReplaySwarm:
         return result
 
     def start(self):
+        owner=self.lab.controls.leases.entries.get(self.lab.native.active_operation,{})
+        project=any(row['session_id']==owner.get('session_id') and row['project_id']=='smart-swarm' for row in self.lab.journal.sessions())
+        if not project:
+            if hasattr(self.lab.native,'project_receipt'):
+                del self.lab.native.project_receipt
+            return
         from smart_swarm.episode import load, atomic
         self.count+=1
         source=sorted((self.source/'episodes').iterdir())[(self.count-1)%len(list((self.source/'episodes').iterdir()))]
