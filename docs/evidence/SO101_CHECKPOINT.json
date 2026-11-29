@@ -330,8 +330,8 @@
     "raw_data_in_git": false
   },
   "continued_acceptance": {
-    "installed_common": "6db939fcdcf9142e84d019217a4057caa168605f",
-    "installed_native_adapter": "1320bf0cc2f75fbaf7583f67e2fb3b8a6ab89a14",
+    "installed_common": "681d93e04660feb72d6f823463ef35bdde995822",
+    "installed_native_adapter": "28eb7947da4ff72a8a8b6a9e43c86a6df9b59ca6",
     "smart_real_recording": "NOT_VERIFIED",
     "retained_attempt": {
       "dataset_id": "ds_7eab44bba4a74b55",
@@ -350,6 +350,29 @@
     "calibration_changed": false,
     "leader_ui_passive_only": true,
     "requirements": "../acceptance/FINAL_REQUIREMENTS.txt",
-    "matrix": "../acceptance/matrix.json"
+    "matrix": "../acceptance/matrix.json",
+    "smart_facade": "bea48fc6b73652cf688567c109f9a4fc6b99855e",
+    "authority_loss_initial_cause": "UNKNOWN",
+    "pending_common_cleanup_fix": "2f7a9174b3eedc9ec0e796e127007683e09943bb",
+    "software_regressions": {
+      "native_device_network_fenced_cases": 123,
+      "common_cases": 201,
+      "scope": "Separate reproduced ownership/expiry races; not proof of the historical heartbeat-loss cause or current physical readiness",
+      "changes": [
+        "Manual targets and inputs require neutral rearm after input expiry",
+        "Controller/writer sequence counters remain monotonic",
+        "Expired native decisions cannot stop a new owner",
+        "Browser cleanup is scoped to its issued operations; admission reserves before acceptance"
+      ],
+      "numerical_limits_changed": false
+    },
+    "deployed_recovery": {
+      "evidence": "smart-interrupted-recovery-2026-11-29T19-12-59.673Z/report.json",
+      "status": "PASS",
+      "scope": "Retain exact interrupted attempt, register replacement, prepare separate dataset, reopen after reload; no hardware Start",
+      "original_files_unchanged": 102,
+      "replacement_task": "so101-technical-hardware-check-attempt-2",
+      "replacement_dataset": "ds_c7f2ad4347a844a6"
+    }
   }
 }

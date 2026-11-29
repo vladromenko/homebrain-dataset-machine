@@ -75,3 +75,12 @@ The installed ordinary SO101 workspace was passively opened with Physical leader
 
 
 Smart Swarm recovery revision7882696 retains the exact interrupted technical attempt and offers an explicit registered replacement, without replaying Start/Finish or changing scientific progress. This is a recovery fix, not a claim that the real hardware recording route passed. Published peers are now always consumed from detached revision checkouts, including when the owner's source happens to be clean, so later source edits cannot change the active facade through lazy imports. The running build remains identified by /api/health and the deployment evidence; documentation-only commits do not imply an application restart.
+
+
+## Ownership and recovery checkpoint
+
+Common681d93e, native28eb794 and Smartbea48fc were installed and passively inspected. The ordinary Physical leader option and independent native recovery remain available. Real Smart hardware recording remains NOT VERIFIED. The quarantined 50-frame attempt and its unknown initiating heartbeat-loss cause are preserved. The generic native `operator_abort` field does not establish that a human initiated STOP.
+
+Separate inert reproductions exposed and fixed native expiry/owner races, held-input resumption after expiry, browser sequence reset on writer rebind, and delayed browser cleanup affecting a newer same-session operation. Native28eb794 passed123 cases with serial, camera and network access fenced; common2f7a917 passed201 cases. These results establish their stated software scope only. No movement limit, PID, calibration or watchdog timeout was increased.
+
+The actual681d93e UI retained the interrupted technical attempt, prepared its registered replacement on a separate empty native dataset, and reopened that replacement after reload. All102 original episode files remained unchanged. No Start control or recording was performed during recovery. Current physical checks require a fresh attended station; independent passive/software work continues under the active final-acceptance goal.

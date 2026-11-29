@@ -23,6 +23,11 @@
           "source": "6db939f",
           "evidence": "leader-passive-2026-11-29T18-22-34.684Z/report.json",
           "scope": "Physical leader option visible, Start control enabled, independent STOP visible, native recovery console reachable; no physical leader qualification."
+        },
+        {
+          "source": "681d93e",
+          "evidence": "leader-passive-2026-11-29T19-15-04.662Z/report.json",
+          "scope": "Real ordinary workspace leader selector, enabled Start, independent STOP, native recovery; passive only"
         }
       ],
       "physical": [],
@@ -161,7 +166,16 @@
       "id": "so101_manual",
       "capability": "SO101 direct joints, gripper, input release and ownership",
       "status": "FAIL",
-      "software": [],
+      "software": [
+        {
+          "common_source": "2f7a917",
+          "native_adapter": "28eb794",
+          "smart_facade": "bea48fc",
+          "scope": "Input expiry rearm, controller/writer monotonic sequence, scoped cleanup and admission races; physical route remains unqualified",
+          "common_cases_passed": 201,
+          "native_device_network_fenced_cases_passed": 123
+        }
+      ],
       "deployed": [],
       "physical": [],
       "remaining": [
@@ -299,12 +313,29 @@
       "id": "record_handover",
       "capability": "Common and Smart Swarm native controller/writer handover",
       "status": "FAIL",
-      "software": [],
+      "software": [
+        {
+          "common_source": "2f7a917",
+          "native_adapter": "28eb794",
+          "smart_facade": "bea48fc",
+          "scope": "Input expiry rearm, controller/writer monotonic sequence, scoped cleanup and admission races; physical route remains unqualified",
+          "common_cases_passed": 201,
+          "native_device_network_fenced_cases_passed": 123
+        }
+      ],
       "deployed": [
         {
           "source": "38aa55c",
           "evidence": "smart-interrupted-recovery-2026-11-29T18-37-37.083Z/report.json",
           "scope": "Exact actual quarantined attempt retained; registered replacement/task dataset created; all102 original files unchanged; no hardware Start. Reload exposed stale URL, now fixed and browser-fixture tested, actual recheck pending."
+        },
+        {
+          "evidence": "smart-interrupted-recovery-2026-11-29T19-12-59.673Z/report.json",
+          "status": "PASS",
+          "scope": "Retain exact interrupted attempt, register replacement, prepare separate dataset, reopen after reload; no hardware Start",
+          "original_files_unchanged": 102,
+          "replacement_task": "so101-technical-hardware-check-attempt-2",
+          "replacement_dataset": "ds_c7f2ad4347a844a6"
         }
       ],
       "physical": [],
@@ -394,18 +425,27 @@
         },
         {
           "requirement": "Next attempt.",
-          "status": "NOT_CHECKED",
-          "evidence": []
+          "status": "PASS",
+          "evidence": [
+            "smart-interrupted-recovery-2026-11-29T19-12-59.673Z/report.json"
+          ],
+          "scope": "Technical interrupted attempt and prepared registered replacement only; no completed demonstration or recorded motion"
         },
         {
           "requirement": "Interrupted recording recovery.",
-          "status": "NOT_CHECKED",
-          "evidence": []
+          "status": "PASS",
+          "evidence": [
+            "smart-interrupted-recovery-2026-11-29T19-12-59.673Z/report.json"
+          ],
+          "scope": "Technical interrupted attempt and prepared registered replacement only; no completed demonstration or recorded motion"
         },
         {
           "requirement": "Reopening after application reload.",
-          "status": "NOT_CHECKED",
-          "evidence": []
+          "status": "PASS",
+          "evidence": [
+            "smart-interrupted-recovery-2026-11-29T19-12-59.673Z/report.json"
+          ],
+          "scope": "Technical interrupted attempt and prepared registered replacement only; no completed demonstration or recorded motion"
         }
       ]
     },
