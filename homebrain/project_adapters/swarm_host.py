@@ -35,6 +35,8 @@ def dispatch(facade, message):
     if message['method'] == 'find_operation':
         return find_operation(facade,message['params'])
     if message['method'] == 'task_card':
+        if hasattr(facade,'task_card'):
+            return facade.task_card(message['params']['target'])
         from smart_swarm.lab_api import wire_card
         return wire_card(facade.domain.present_card(message['params']['target']))
     result = facade.call(message)

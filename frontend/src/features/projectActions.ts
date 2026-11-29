@@ -1,0 +1,49 @@
+export const names:Record<string,string>={
+ capture_station:'Capture current station views',begin_attended_check:'Begin attended check',
+ confirm_attended_check:'Confirm framing, tracking and STOP',readiness:'Check readiness',
+ confirm_station:'Confirm witness sightlines',start:'Prepare attempt',start_recording:'Start recording',
+ finish_recording:'Finish and save',stop_recording:'Stop native recording',mark:'Confirm observed event',
+ start_mobile:'Start mobile evidence',grant_relocation:'Begin relocation',predict:'Seal decision inputs',
+ reveal:'Confirm evaluator outcome',close_incomplete:'Retain interrupted attempt',observe_pilot:'Confirm outcome',
+ review_pilot:'Validate saved attempt',review:'Review saved evidence',refresh:'Check saved recording',
+ replace_attempt:'Prepare replacement attempt',freeze_study:'Freeze qualified study plan',reconcile:'Reconcile native state',
+};
+
+export function available(session:any) {
+ return session.permitted_actions.filter((name:string)=>names[name]
+  && !(name==='start_recording'&&session.recording.active)
+  && !(['finish_recording','stop_recording'].includes(name)&&!session.recording.active));
+}
+
+export function blocked(session:any,action:string,values:any,busy:boolean) {
+ const authority=session.project_state.operator?.phase_authority;
+ if(busy||!action||session.pending_work.length>0&&action!=='reconcile')return 'Waiting for authoritative operation readback.';
+ if(action==='mark'&&(authority?.requires_writer_recording??true)&&session.recording.state!=='recording')return 'Placement observation requires its native recording.';
+ if(action==='start_recording'&&session.readiness.native_control_active===false)return 'Enable native control explicitly before recording.';
+ if(action==='grant_relocation'&&session.project_state.phase_timing&&!session.project_state.phase_timing.ready)return session.project_state.phase_timing.reason;
+ if(action==='confirm_attended_check'&&!values.attended)return 'Complete the attended check and confirm the observed following and STOP.';
+ if(action==='close_incomplete'&&!values.reason?.trim())return 'Describe what interrupted this attempt.';
+ if(action==='freeze_study'&&!values.freeze_reviewed)return 'Review the qualified study release first.';
+ return null;
+}
+
+export function argumentsFor(action:string,values:any,phase:string,sha:string,session:any) {
+ const fields=session.project_state.operator?.observation_fields;
+ if(action==='start_recording')return {explicit_user_start:true};
+ if(action==='stop_recording')return {explicit_user_stop:true};
+ if(action==='replace_attempt')return {reason_code:'technical_invalidity'};
+ if(action==='confirm_attended_check')return {framing_tracking_stop_confirmed:values.attended===true};
+ if(action==='reveal')return {outcome:values.terminal||'unknown',relations_preserved:values.preserved===true};
+ if(action==='close_incomplete')return {reason:values.reason.trim()};
+ if(action==='confirm_station')return {...Object.fromEntries(sightlines.map(key=>[key,values[key]===true])),framing_receipt_sha256:sha};
+ if(['mark','observe_pilot'].includes(action)&&fields)return {...(action==='mark'?{phase}:{}),...Object.fromEntries(fields.map((field:any)=>{
+  const value=values[field.name]??'unknown';
+  return [field.argument||field.name,Object.hasOwn(field.argument_values||{},value)?field.argument_values[value]:value];
+ }))};
+ if(action==='observe_pilot')return {outcome:values.outcome,assistance:values.assistance};
+ if(action==='mark')return {phase,assistance:values.assistance,placement_outcome:values.outcome,
+  ...(phase==='relocation_closed'||session.project_state.phase_family==='F3'&&phase==='placement_closed'?{observed_change:values.observed_change}:{})};
+ return {};
+}
+
+export const sightlines=['tank_sees_initial_and_final','rosmaster_sees_destinations','top_sees_final_relation','scene_remains_on_table'];

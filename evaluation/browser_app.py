@@ -109,7 +109,11 @@ async def reset():
     await assistant.close();assistant.background=None;assistant.fixture_release=asyncio.Event()
     with lab.journal.db() as db:
         for table in ('sessions','operations','events','profiles'):db.execute('DELETE FROM '+table)
+    if hasattr(lab.swarm,'project'):lab.swarm.close()
     lab.native=FixtureNative();lab.studio.native=lab.native;lab.controls=FixtureControls(lab)
+    if os.environ.get('SMART_SWARM_REPLAY_SOURCE'):
+        from .swarm_replay import ReplaySwarm
+        lab.swarm=ReplaySwarm(lab,folder/('swarm-'+str(__import__('time').monotonic_ns())),os.environ['SMART_SWARM_REPLAY_SOURCE'])
     lab.locks.clear();lab.fixture_recovery=asyncio.create_task(lab.recover())
     with memory.db() as db:
         db.execute('DELETE FROM memory');db.execute('DELETE FROM memory_evidence');db.execute('DELETE FROM history')
@@ -150,3 +154,43 @@ def retained(state:str,manual:bool=False):
 app.include_router(router(lab,'fixture-token'))
 install_assistant(app,assistant,{})
 app.mount('/lab-assets',StaticFiles(directory=ROOT/'homebrain/static/lab'),name='assets')
+
+
+@app.get('/fixture/swarm-state')
+def swarm_state():
+    from smart_swarm.episode import sha
+    from smart_swarm.lab_progress import progress
+    from smart_swarm.lab_attempts import registry
+    peer=lab.swarm
+    return {'physical':False,'progress':progress(peer.config),'replacements':registry(peer.config),
+            'raw_hashes':{str(path.relative_to(peer.destination)):sha(path)
+                          for path in peer.destination.glob('episodes/*/frames.jsonl')}}
+
+
+@app.post('/fixture/swarm-unknown')
+def swarm_unknown():
+    from smart_swarm.episode import atomic
+    from smart_swarm.lab_pilot import pilot_path
+    from smart_swarm.lab_cards import revision
+    peer=lab.swarm;task='component-pilot-1'
+    atomic(pilot_path(peer.config,task),{'task_id':task,'task_kind':'component_pilot','status':'placement_recording',
+        'studio_dataset_id':peer.dataset,'preexisting_native_episode_ids':[]})
+    peer.project.snapshot(task)
+    request={'project_id':'smart-swarm','session_id':task,'target_id':task,'action':'start_recording',
+        'arguments':{'explicit_user_start':True},'expected_revision':revision(peer.config,task),'idempotency_key':'fixture-lost-start'}
+    peer.project.domain.store.reserve(request,request['expected_revision'])
+    peer.project.domain.reconcile()
+    return {'task_id':task,'physical':False}
+
+
+@app.post('/fixture/swarm-relocation')
+def swarm_relocation():
+    from smart_swarm.episode import atomic
+    from smart_swarm.lab_cards import all_cards
+    peer=lab.swarm;card=all_cards(peer.config)[0]
+    target=peer.config['data_root']/'physical-stories'/card['story_id']/'trial.json'
+    target.parent.mkdir(parents=True,exist_ok=True)
+    atomic(target,{'card':card,'status':'recording','studio_dataset_id':peer.dataset,
+        'markers':{'placement_closed':{'monotonic_ns':10,'assistance':'unknown','observed_placement_outcome':'unknown'}},
+        'relocation_prompt_opened':{'monotonic_ns':20}})
+    return {'task_id':card['story_id'],'physical':False}

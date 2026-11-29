@@ -39,32 +39,48 @@ export function useTasks(project: string, group: string) {
 }
 
 export function useSession(storageKey = 'homebrain-session', eventName = 'homebrain-selected-session') {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, updateSession] = useState<Session | null>(null);
   const [error, setError] = useState('');
+  const identity = useRef<string | null>(null);
+  function setSession(value: Session | null, expected?: string) {
+    if (expected !== undefined && identity.current !== expected) return;
+    identity.current = value?.session_id || null;
+    updateSession(value);
+  }
   useEffect(() => {
     const saved = localStorage.getItem(storageKey);
-    if (saved) api<Session>(`${lab}/sessions/${saved}`).then(setSession)
-      .catch(() => localStorage.removeItem(storageKey));
+    if (saved) {
+      identity.current = saved;
+      api<Session>(`${lab}/sessions/${saved}`).then(value => setSession(value, saved))
+        .catch(() => {if (identity.current === saved) localStorage.removeItem(storageKey);});
+    }
   }, []);
-  useEffect(() => {
-    if (!session) return;
-    const timer = setInterval(() => api<Session>(`${lab}/sessions/${session.session_id}`)
-      .then(setSession).catch(failure => setError(String(failure))), 1500);
-    return () => clearInterval(timer);
-  }, [session?.session_id]);
+  useSessionPoll(session, identity, updateSession, setError);
   const retain = (value: Session) => {
     localStorage.setItem(storageKey, value.session_id);
-    setSession(value);
+    setError(''); setSession(value);
   };
   useEffect(() => {
     const select = (event: Event) => retain((event as CustomEvent).detail);
     window.addEventListener(eventName, select);
     return () => window.removeEventListener(eventName, select);
   }, []);
-  return { session, setSession, retain, error };
+  return {session, setSession, retain, error};
 }
 
-export function useAction(session: Session | null, setSession: (value: Session | null) => void, setError: (value: string) => void, storageKey = 'homebrain-session', inputProof?:()=>string|null) {
+function useSessionPoll(session: Session | null, identity: {current: string | null}, update: (value: Session) => void, error: (value: string) => void) {
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    const id = session.session_id;
+    const timer = setInterval(() => api<Session>(`${lab}/sessions/${id}`).then(value => {
+      if (active && identity.current === id) update(value);
+    }).catch(failure => {if (active && identity.current === id) error(String(failure));}), 1500);
+    return () => {active = false; clearInterval(timer);};
+  }, [session?.session_id]);
+}
+
+export function useAction(session: Session | null, setSession: (value: Session | null, expected?: string) => void, setError: (value: string) => void, storageKey = 'homebrain-session', inputProof?:()=>string|null) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   async function act(action: string, args: any) {
@@ -82,9 +98,9 @@ export function useAction(session: Session | null, setSession: (value: Session |
         },
       });
       if (['rejected', 'unknown'].includes(result.status)) setError(result.message);
-      setSession(await api(`${lab}/sessions/${session.session_id}`));
-      if (action === 'next_task') {
-        setSession(null); localStorage.removeItem(storageKey);
+      setSession(await api(`${lab}/sessions/${session.session_id}`), session.session_id);
+      if (action === 'next_task' && localStorage.getItem(storageKey) === session.session_id) {
+        setSession(null, session.session_id); localStorage.removeItem(storageKey);
       }
     } catch (failure) { setError(String(failure)); }
     finally { pending.current = false; setBusy(false); }
