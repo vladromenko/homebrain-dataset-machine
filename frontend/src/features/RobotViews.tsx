@@ -9,17 +9,21 @@ import { Simulation } from './Simulation';
 import { RobotControl } from './RobotControl';
 import { api, lab } from '@/lib/api';
 import { blocksNewControl, prepareControl } from './controlSession';
+import {ObservationCapture} from './ObservationCapture';
+import {ReplayCatalog} from './ReplayViewer';
 
 export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,clearControl,controlActions,view}: any) {
   const robot = view?.robot_id || 'so101';
   const [tab,setTab] = useState('control');
   const [error,setError] = useState('');
   const [focusWorkspace,setFocusWorkspace]=useState(false);
-  useEffect(()=>{if(focusWorkspace){document.querySelector('.operator-workspace')?.scrollIntoView({block:'start'});setFocusWorkspace(false);}},[focusWorkspace]);
+  useEffect(()=>{if(focusWorkspace){(document.querySelector('.observation-capture')||document.querySelector('.operator-workspace'))?.scrollIntoView({block:'start'});setFocusWorkspace(false);}},[focusWorkspace]);
   async function choose(id: string, mode: string) {
-    setTab(mode==='record' ? 'control' : mode);setError('');
+    const stationary=mode==='record'&&overview?.motion_policy?.robots?.[id]?.motion_allowed===false;
+    setTab(stationary?'sensors':mode==='record' ? 'control' : mode);setError('');
     setFocusWorkspace(mode==='control'||mode==='record');
-    onView?.({robot_id:id,camera_role:id==='so101'?'top':'front',route:mode==='simulation'?'Simulation':'Robots',section:mode==='record'?'control':mode});
+    onView?.({robot_id:id,camera_role:id==='so101'?'top':'front',route:mode==='simulation'?'Simulation':'Robots',section:stationary?'sensors':mode==='record'?'control':mode});
+    if(stationary)return;
     if(mode==='record' && controlSession?.robot_id===id && controlSession.state==='enabled') return;
     if (mode==='record' && !(session?.robot_id===id && session.project_id==='demonstrations' && session.state!=='complete')) {
       if (blocksNewControl(session)) {setError('Resume or reconcile the retained attempt before opening a new recording.');return;}
@@ -37,9 +41,10 @@ export function RobotViews({overview, session, retain, task, actions, openTask, 
       <TabsTrigger value="simulation">Simulation</TabsTrigger></TabsList>
       <TabsContent value="control"><RobotControl key={robot} robot={robot} session={session} retain={retain}
         task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}
-        controlSession={controlSession} retainControl={retainControl} onView={onView} controlActions={controlActions} view={view}/>
+        controlSession={controlSession} retainControl={retainControl} onView={onView} controlActions={controlActions} view={view}
+        motionReason={overview?.motion_policy?.robots?.[robot]?.reason} onStationaryRecord={()=>choose(robot,'record')}/>
         <details><summary>Robot capabilities & native recovery</summary><Capability robot={robot} capability={capability}/></details></TabsContent>
-      <TabsContent value="sensors"><Sensors robot={robot} capability={capability}/></TabsContent>
+      <TabsContent value="sensors"><Sensors robot={robot} capability={capability} charging={overview?.motion_policy?.robots?.[robot]?.motion_allowed===false}/></TabsContent>
       <TabsContent value="simulation"><Simulation key={robot} robot={robot}/></TabsContent>
     </Tabs>
   </div>;
@@ -72,7 +77,7 @@ function Capability({robot, capability}: any) {
   </Card>;
 }
 
-function Sensors({robot, capability}: any) {
+function Sensors({robot, capability,charging}: any) {
   const [hub, setHub] = useState<any>(null);
   useEffect(() => {
     const refresh = () => api(`${lab}/sensors`).then(setHub).catch(error => setHub({error: String(error)}));
@@ -80,7 +85,7 @@ function Sensors({robot, capability}: any) {
     return () => clearInterval(timer);
   }, []);
   const observed = hub?.data?.robots?.[robot];
-  return <div className="sensor-grid"><LidarReadings robot={robot}/><Card className="settings-card"><h2>Sensor & model provenance</h2>
+  return <div className="sensor-grid">{robot!=='so101'&&<><ObservationCapture charging={charging}/><ReplayCatalog/></>}<LidarReadings robot={robot}/><Card className="settings-card"><h2>Sensor & model provenance</h2>
     {capability?.cameras.map((camera: any) => <p key={camera.role}><strong>{camera.role}</strong> · {camera.source} ·
       {camera.age_ms == null ? ' Freshness readback required' : ` ${Math.round(camera.age_ms)} ms`}</p>)}
     <p>World transform: unknown until measured calibration is supplied.</p>

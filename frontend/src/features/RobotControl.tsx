@@ -12,24 +12,26 @@ import { LidarReadings } from './LidarReadings';
 import {InputMode,useInputMode} from './So101Control';
 import {RecordingDataset} from './RecordingDataset';
 
-export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions,view}: any) {
+export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions,view,motionReason,onStationaryRecord}: any) {
   const current = session?.robot_id === robot && ['demonstrations','manual-control'].includes(session.project_id) ? session : null;
   const active = controlSession?.robot_id===robot ? controlSession : current;
   useEffect(() => {onControlView(active?.session_id || null); return () => onControlView(null);}, [active?.session_id]);
   const [inputMode,setInputMode]=useInputMode(active);
   const [datasetChoice,setDatasetChoice]=useState<any>();
   const start = useStartControl(robot, active, retainControl||retain, control,inputMode,datasetChoice);
-  const running = active && ['enabled', 'starting', 'recording'].includes(active.state);
+  const running = !motionReason&&active && ['enabled', 'starting', 'recording'].includes(active.state);
   const blocked = (!active && blocksNewControl(session)) || ['incomplete','unknown'].includes(active?.state);
   return <section className="operator-workspace" aria-label={`${robot.toUpperCase()} physical control`}>
     <div className="operator-bar"><div><h2>{robot.toUpperCase()} control</h2>
       <Badge variant={running ? 'default' : 'outline'}>{running ? 'Control running' : 'Not started here'}</Badge></div>
       <div className="operator-primary">{running ? <Button size="lg" variant="destructive" onClick={start.stop}>Stop control</Button> :
-        <Button size="lg" disabled={start.busy || blocked || !!active?.pending_work.length}
+        <Button size="lg" disabled={!!motionReason||start.busy || blocked || !!active?.pending_work.length}
           onClick={start.begin}>{start.busy ? start.phase : 'Start control'}</Button>}
-        <RecordButtons session={active||current} running={!!running} start={start} actions={actions} control={control}/></div>
+        {motionReason?<Button size="lg" onClick={onStationaryRecord}>Record stationary sensors</Button>:
+          <RecordButtons session={active||current} running={!!running} start={start} actions={actions} control={control}/>}</div>
     </div>
     {start.error && <div role="alert" className="notice error">{start.error}</div>}
+    {motionReason&&<p role="status">{motionReason}</p>}
     {blocked && <p>An existing attempt is active. <Button onClick={openTask}>Resume active session</Button></p>}
     {!!current?.blockers.length && <div role="alert" className="notice warning">{current.blockers.join(' · ')}</div>}
     <div className="operator-grid"><ControlCamera robot={robot} session={active||current} onView={onView} role={view?.camera_role||'top'}/><aside className="operator-panel">
@@ -45,8 +47,8 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
         bound={active?.project_state.recording_dataset}/>}
       <p className="muted">Switching robot or leaving the window releases control. STOP stays available above.</p>
     </aside></div>
-    {(active||current) && <RecordingOptions session={active||current} task={task} control={control} actions={active?.project_state.control_only?(controlActions||actions):actions} openTask={openTask} start={start} {...{inputMode,datasetChoice}}/>}
-    {current && active?.session_id!==current.session_id && <RecordingOptions session={current} task={task} control={control} actions={actions} openTask={openTask} start={start} {...{inputMode,datasetChoice}}/>}
+    {!motionReason&&(active||current) && <RecordingOptions session={active||current} task={task} control={control} actions={active?.project_state.control_only?(controlActions||actions):actions} openTask={openTask} start={start} {...{inputMode,datasetChoice}}/>}
+    {!motionReason&&current && active?.session_id!==current.session_id && <RecordingOptions session={current} task={task} control={control} actions={actions} openTask={openTask} start={start} {...{inputMode,datasetChoice}}/>}
   </section>;
 }
 

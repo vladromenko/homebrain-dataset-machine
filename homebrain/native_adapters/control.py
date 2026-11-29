@@ -62,6 +62,9 @@ class Controls:
 
     async def mobile(self, socket, session, entry):
         robot = session["robot_id"]
+        from ..lab.motion_policy import reason
+        if reason(getattr(self.lab,'config',{}),robot):
+            return await self.stationary(socket,session,entry)
         path = "/api/lab/control" if robot == "tank" else "/api/rosmaster/console/ws"
         async with connect("ws://127.0.0.1:8030"+path, origin="http://127.0.0.1:8030", max_size=4_000_000) as downstream:
             entry["native"] = downstream
@@ -75,6 +78,14 @@ class Controls:
                 for task in tasks:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def stationary(self, socket, session, entry):
+        path='/api/fleet/live' if session['robot_id']=='tank' else '/api/lab/rosmaster/status'
+        status=await self.lab.native.request('explorer',path)
+        if session['robot_id']=='tank':
+            status={'observation':status.get('robots',{}).get('tank'),'robot_id':'tank','read_only':True}
+        await socket.send_json({'kind':'native_status','data':status,'owner':None})
+        await self.browser(socket,session,entry)
 
     async def telemetry(self, socket, downstream, entry):
         async for raw in downstream:
@@ -128,6 +139,9 @@ class Controls:
         await socket.send_json({'kind':'native_status','data':status})
 
     async def input(self, session, entry, packet):
+        from ..lab.motion_policy import reason
+        if reason(getattr(self.lab,'config',{}),session['robot_id']):
+            return
         downstream = entry["native"]
         if downstream is None:
             if packet['kind']=='clear_inputs':
@@ -154,6 +168,9 @@ class Controls:
             await downstream.send(json.dumps(allowed))
 
     async def command(self, session, packet):
+        from ..lab.motion_policy import require_motion
+        if packet['action'] not in ('stop','release_control','record_finish'):
+            require_motion(getattr(self.lab,'config',{}),session['robot_id'])
         entry = self.require(session)
         if entry["native"] is None:
             raise ValueError("Native mobile connection is unavailable")

@@ -18,6 +18,8 @@ async def select(lab, robot):
 
 
 async def enable(lab, session, arguments):
+    from .motion_policy import require_motion
+    require_motion(lab.config,session['robot_id'])
     from .transitions import state
     entry = lab.controls.require(session)
     input_epoch(arguments,entry)

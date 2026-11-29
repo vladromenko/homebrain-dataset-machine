@@ -7,6 +7,7 @@ import httpx
 from .contracts import SessionSnapshot, ActionResult
 from .journal import Journal, Conflict
 from . import catalog
+from .motion_policy import snapshot as motion_policy
 from .fencing import decorate, expected, project_request
 from ..native_adapters.http import Native
 from ..native_adapters.studio import Studio
@@ -35,6 +36,7 @@ class Lab:
             except (OSError, ValueError, TimeoutError) as error:
                 registration = {**registration, 'unavailable': str(error)}
         return {"contract_version": "homebrain.lab.v1", "projects": projects,
+            'motion_policy':motion_policy(self.config),
             "robots": catalog.capabilities(studio["data"], explorer["data"]),
             "sessions": self.journal.sessions(), "native": {"studio": studio, "explorer": explorer},
             "project_handover": {"smart_swarm": bool(registration), 'error': (registration or {}).get('unavailable')},
