@@ -31,19 +31,27 @@ def test_unprepared_pilot_requires_explicit_prepare_before_control():
     lab.controls.permit.assert_not_called();lab.studio.enable.assert_not_awaited()
 
 
-def test_bound_snapshot_cannot_inherit_stale_common_manual_profile(tmp_path):
+@pytest.mark.parametrize('bound,source',[(True,'prepared_attempt'),(False,'native_recording_provenance'),(False,'replacement_lineage'),(False,'original_leader_default')])
+def test_bound_snapshot_cannot_inherit_stale_common_manual_profile(tmp_path,bound,source):
     lab=Lab({'runtime':str(tmp_path)})
     value=SessionSnapshot(session_id='pilot',project_id='smart-swarm',task_id='component-pilot-1',robot_id='so101',
-        domain='physical',instruction='Inert mode binding regression.',project_state={'input_mode':'leader','input_mode_bound':True}).model_dump()
+        domain='physical',instruction='Inert mode binding regression.',project_state={'input_mode':'leader','input_mode_bound':bound,'operator':{'input_mode':{'source':source}}}).model_dump()
     lab.journal.save_session(value);lab.journal.profile('input-mode:pilot',{'input_mode':'manual'})
     lab.swarm.call=AsyncMock(return_value=deepcopy(value))
     native={'hardware_stop_generation':7,'teleoperation':{'active':False},'recording':{'active':False}}
     lab.native.request=AsyncMock(return_value=native)
     current=asyncio.run(lab.snapshot('pilot'))
-    assert current['project_state']['input_mode']=='leader' and current['project_state']['input_mode_bound'] is True
+    assert current['project_state']['input_mode']=='leader' and current['project_state']['input_mode_bound'] is bound
 
 
 def test_original_ordinary_mode_selection_remains_explicit_and_independent():
     session={'project_state':{}}
     assert mode({'input_mode':'leader'},session)=='leader'
     assert mode({'input_mode':'manual'},session)=='manual'
+
+
+@pytest.mark.parametrize('source',['prepared_attempt','native_recording_provenance','replacement_lineage'])
+def test_native_and_replacement_mode_provenance_cannot_be_overwritten(source):
+    session={'project_state':{'input_mode':'leader','input_mode_bound':False,'operator':{'input_mode':{'source':source}}}}
+    with pytest.raises(PermissionError):mode({'input_mode':'manual'},session)
+    assert session['project_state']['input_mode']=='leader'

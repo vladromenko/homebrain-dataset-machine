@@ -1,6 +1,12 @@
 """Project phase metadata narrows native authority; viewing a witness never grants it."""
 
 
+def mode_bound(session):
+    state=session.get('project_state',{})
+    source=state.get('operator',{}).get('input_mode',{}).get('source')
+    return bool(state.get('input_mode_bound') or source in ('prepared_attempt','native_recording_provenance','replacement_lineage'))
+
+
 def require_target(session, action):
     if action not in ('enable_control', 'start_recording'):
         return

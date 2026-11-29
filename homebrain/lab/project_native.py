@@ -22,6 +22,7 @@ async def control(lab, request):
     if request.action == 'start_recording':
         if not native['teleoperation'].get('active'):
             raise PermissionError('Explicitly enable native control before recording this project task.')
+        mode(request.arguments,session)
         await lab.controls.record_permit(session,native,dataset,request.arguments)
         return
     finish(lab,session,native,dataset)

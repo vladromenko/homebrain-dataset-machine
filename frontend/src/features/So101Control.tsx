@@ -4,6 +4,11 @@ import {Button} from '@/components/ui/button';
 import {HoldButton} from './HoldButton';
 import {jointKeys} from './so101Input';
 
+export function inputModeLocked(session:any) {
+ return session.project_state.input_mode_bound===true||
+  ['prepared_attempt','native_recording_provenance','replacement_lineage'].includes(session.project_state.operator?.input_mode?.source);
+}
+
 export function useInputMode(session:any) {
  const [mode,setMode]=useState(session?.project_state.input_mode||'manual');
  useEffect(()=>{if(session?.project_state.input_mode)setMode(session.project_state.input_mode);},[session?.session_id,session?.project_state.input_mode]);

@@ -11,7 +11,7 @@ import { ProjectAction } from './ProjectAction';
 import { RecordingStatus } from './RecordingStatus';
 import { CameraGrid } from './CameraGrid';
 import {DirectionControls} from './DirectionControls';
-import {InputMode,useInputMode} from './So101Control';
+import {InputMode,useInputMode,inputModeLocked} from './So101Control';
 import {RecordingDataset} from './RecordingDataset';
 import { type Session, type Task } from '@/lib/api';
 const labels: Record<string, string> = {
@@ -91,7 +91,7 @@ function ControlCard({session, control,inputMode,setInputMode,busy}: any) {
     ['enabled','starting','recording'].includes(session.state)||session.readiness.native_control_active===true;
   return <Card className="control-card"><span className="eyebrow">HUMAN CONTROL TARGET</span>
     <h3>{session.robot_id.toUpperCase()}</h3>
-    {session.robot_id==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={enabled||session.readiness.native_control_active===true||session.project_state.input_mode_bound===true} busy={busy}/>}
+    {session.robot_id==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={enabled||session.readiness.native_control_active===true||inputModeLocked(session)} busy={busy}/>}
     {session.readiness.native_control_active===true&&session.readiness.native_control_owned===false&&
       <p role="status">Another native owner controls this arm. Release that owner before starting this task.</p>}
     <p>Enable explicitly, then hold a direction or use the keyboard/gamepad. Keep this view focused.</p>
