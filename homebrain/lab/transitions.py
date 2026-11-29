@@ -32,6 +32,8 @@ async def prepare(lab, session, arguments):
     session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     task = card(session)
     if session["robot_id"] == "so101":
+        from ..native_adapters.so101_input import mode
+        mode(arguments,session)
         receipt = await lab.studio.prepare(session, task, arguments)
     else:
         from ..native_adapters.collection import prepare as prepare_collection

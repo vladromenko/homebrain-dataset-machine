@@ -6,13 +6,15 @@ def ordinary(dataset):
     settings = dataset.get('settings', {})
     return (dataset.get('source') == 'hardware' and not dataset.get('test_only')
             and dataset.get('camera_mode') in ('two_camera', 'wrist_only')
-            and not dataset.get('data_kind') and not settings.get('recording_protocol')
+            and dataset.get('data_kind') not in ('technical_hardware_check','synthetic_test')
+            and settings.get('recording_protocol') != 'technical_hardware_check'
             and not dataset.get('name', '').startswith('Smart Swarm /'))
 
 
 async def catalog(native):
     status = await native.request('studio', '/api/status?catalog=recording')
-    return [{key: row.get(key) for key in ('dataset_id', 'name', 'task', 'camera_mode', 'cameras', 'episodes')}
+    return [{**{key: row.get(key) for key in ('dataset_id', 'name', 'task', 'camera_mode', 'cameras', 'episodes')},
+             'recording_protocol':row.get('settings',{}).get('recording_protocol')}
             for row in status['datasets'] if ordinary(row)]
 
 
@@ -29,6 +31,8 @@ async def choose(studio, session, task, arguments):
         dataset = next((row for row in rows if row['dataset_id'] == choice['dataset_id']), None)
         if dataset is None:
             raise ValueError('The selected ordinary hardware dataset is unavailable; refresh the native catalog')
+        if dataset.get('recording_protocol') and session['project_state'].get('input_mode','leader') != 'leader':
+            raise ValueError('Preserve this existing native protocol with Physical leader; use a separate dataset for manual collection')
     elif set(choice) == {'name', 'camera_mode'}:
         name = choice['name']
         if not isinstance(name, str) or not 1 <= len(name.strip()) <= 200 or name.strip().startswith('Smart Swarm /'):

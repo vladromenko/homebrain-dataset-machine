@@ -29,6 +29,7 @@ export function RecordingDataset({value,onChange,disabled=false,bound}:any) {
     onChange={event=>onChange({...value,camera_mode:event.target.value})}><option value="two_camera">Workspace and wrist</option><option value="wrist_only">Wrist only</option></select></label>
    <p>The dataset is created when you prepare this recording. It uses the selected native cameras.</p></>}
   {dataset&&<p>{[dataset.name,dataset.task,dataset.dataset_id].filter(Boolean).join(' · ')}</p>}
+  {dataset?.recording_protocol&&<p>Physical leader · {dataset.recording_protocol}</p>}
   {error&&<p role="status">{error} <Button variant="ghost" onClick={()=>setRefresh(n=>n+1)}>Refresh datasets</Button></p>}
  </section>;
 }

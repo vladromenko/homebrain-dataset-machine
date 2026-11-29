@@ -68,3 +68,27 @@ def test_technical_task_cannot_change_to_human_dataset(tmp_path):
     with pytest.raises(ValueError):
         asyncio.run(studio.bind_dataset(session,tasks.technical_check(),{'dataset_choice':{'dataset_id':DID}}))
     native.request.assert_not_awaited()
+
+
+def test_original_wrist_protocol_is_available_with_its_original_leader_mode(tmp_path):
+    native=SimpleNamespace(request=AsyncMock(return_value={'datasets':[native_dataset(
+        settings={'recording_protocol':'wrist_active_observation_v3_direct_follow'})]}))
+    studio=Studio(native,Journal(tmp_path/'journal.sqlite'))
+    task=next(row for row in tasks.tasks() if row['task_id']=='so101-placement')
+    session={'project_id':'demonstrations','project_state':{'input_mode':'leader'},'native_ids':{}}
+    asyncio.run(studio.bind_dataset(session,task,{'dataset_choice':{'dataset_id':DID}}))
+    assert session['native_ids']['dataset_id']==DID
+    assert session['project_state']['recording_dataset']['recording_protocol']=='wrist_active_observation_v3_direct_follow'
+    native.request.assert_awaited_once_with('studio','/api/status?catalog=recording')
+
+
+def test_manual_input_does_not_silently_change_original_recording_protocol(tmp_path):
+    native=SimpleNamespace(request=AsyncMock(return_value={'datasets':[native_dataset(
+        settings={'recording_protocol':'wrist_active_observation_v3_direct_follow'})]}))
+    studio=Studio(native,Journal(tmp_path/'journal.sqlite'))
+    task=next(row for row in tasks.tasks() if row['task_id']=='so101-placement')
+    session={'project_id':'manual-control','project_state':{'input_mode':'manual'},'native_ids':{}}
+    with pytest.raises(ValueError,match='Preserve this existing native protocol'):
+        asyncio.run(studio.bind_dataset(session,task,{'dataset_choice':{'dataset_id':DID}}))
+    assert not session['native_ids']
+    assert all(call.args[1]=='/api/status?catalog=recording' for call in native.request.await_args_list)

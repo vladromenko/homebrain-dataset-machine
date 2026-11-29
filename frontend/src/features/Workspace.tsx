@@ -104,7 +104,7 @@ export function SessionActions({session, busy, onAction, enableReady = true, pre
   const [outcome, setOutcome] = useState('unknown');
   const [assisted, setAssisted] = useState(false);
   const primary = session.permitted_actions.find((action: string) => action !== 'retry_validation') || session.permitted_actions[0];
-  const arguments_ = primary==='enable_control'&&session.robot_id==='so101'?{input_mode:inputMode||'manual'}:
+  const arguments_ = ['prepare_session','enable_control'].includes(primary)&&session.robot_id==='so101'?{input_mode:inputMode||'manual'}:
     primary === 'confirm_outcome' ? {outcome, assisted} : {outcome: outcome === 'unknown' ? 'aborted' : outcome, assisted};
   return <div className="action-bar"><div>
     <strong>{session.receipts.length ? 'Native evidence retained' : 'Local native recording'}</strong>
