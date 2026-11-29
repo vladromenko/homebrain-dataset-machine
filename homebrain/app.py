@@ -422,7 +422,7 @@ def memories():
 
 
 class Memory(BaseModel):
-    scope: str = Field(pattern=r"^(lab|project|session|preference|task|decision)$")
+    scope: str = Field(pattern=r"^(lab|project|session|preference|task|decision|device)$")
     text: str = Field(max_length=2000)
     confirmed: bool
     project_id: str | None = None
@@ -434,12 +434,13 @@ class Memory(BaseModel):
 def remember(body:Memory):
     if not body.confirmed:
         raise HTTPException(403,"Confirm the memory write")
-    from .memory_context import attach, supersede
+    from .memory_context import attach, correct
+    if body.supersedes is not None:
+        correct(store,body.supersedes,body.text)
+        return store.memories()
     identifier = store.remember(body.scope,body.text,"operator-confirmed")
     attach(store, identifier, project=body.project_id, device=body.device_id,
            verification='operator_confirmed', confidence=1)
-    if body.supersedes is not None:
-        supersede(store, body.supersedes, identifier)
     return store.memories()
 
 

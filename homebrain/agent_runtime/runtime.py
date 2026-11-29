@@ -76,7 +76,9 @@ class Runtime:
         from .commands import execute
         from fastapi import HTTPException
         try:
-            command = await execute(self,text,selection)
+            from .notes import execute as note
+            command = await note(self,text,selection)
+            if not command:command = await execute(self,text,selection)
             if not command:
                 from .quick_answers import execute as readback
                 command = await readback(self,text,selection)
@@ -90,7 +92,8 @@ class Runtime:
     async def context(self, text, selection, identifier=None):
         selected = await self.lab.snapshot(selection) if selection else {'selection': 'No task selected'}
         from ..memory_context import retrieve
-        memories = retrieve(self.store, selected.get('project_id'), task=selected.get('task_id'))[:3]
+        memories = retrieve(self.store, selected.get('project_id'), device=selected.get('robot_id'),
+                            task=selected.get('task_id'), query=text, limit=3)
         scope = self.requests.get(identifier)
         if scope is not None and memories:
             scope['sources'].append({'tool':'memory','result':compact(memories)})

@@ -22,12 +22,17 @@ from homebrain.lab.api import router
 from homebrain.lab.service import Lab
 from homebrain.lab.catalog import descriptor
 from homebrain.lab.contracts import SessionSnapshot
+from homebrain.store import Store
+from homebrain.agent_runtime.runtime import Runtime
+from homebrain.agent_runtime.api import install as install_assistant
 from .browser_native import FixtureNative,FixtureControls
 
 folder=Path(tempfile.mkdtemp(prefix='homebrain-browser-fixture-'))
 os.environ['HOMEBRAIN_LAB_HANDOVER_DIR']=str(folder/'handover')
 lab=Lab({'runtime':str(folder),'min_available_gb':8})
 lab.native=FixtureNative();lab.studio.native=lab.native;lab.controls=FixtureControls(lab)
+memory=Store(str(folder/'memory.sqlite'))
+assistant=Runtime(lab.config,memory,lab,'fixture-token')
 
 
 async def peer(method,params=None):
@@ -95,7 +100,14 @@ async def reset():
         from .swarm_replay import ReplaySwarm
         lab.swarm=ReplaySwarm(lab,folder/('swarm-'+str(__import__('time').monotonic_ns())),os.environ['SMART_SWARM_REPLAY_SOURCE'])
     lab.locks.clear();lab.fixture_recovery=asyncio.create_task(lab.recover())
+    with memory.db() as db:
+        db.execute('DELETE FROM memory');db.execute('DELETE FROM history')
     return {'physical':False}
+
+
+@app.get('/fixture/memories')
+def fixture_memories():
+    return memory.memories()
 
 
 @app.get('/api/lab/v1/frame/{robot}/{role}')
@@ -114,6 +126,7 @@ def retained(state:str,manual:bool=False):
 
 
 app.include_router(router(lab,'fixture-token'))
+install_assistant(app,assistant,{})
 app.mount('/lab-assets',StaticFiles(directory=ROOT/'homebrain/static/lab'),name='assets')
 
 

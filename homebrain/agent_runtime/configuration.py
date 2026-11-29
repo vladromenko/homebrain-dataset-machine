@@ -5,7 +5,7 @@ from pathlib import Path
 from ..config import ROOT
 
 ROLES = {'coordinator': 'Read status once for next-step advice, then explain the displayed instruction and stop. Advice is not an action request. Delegate rejection to dataset, camera questions to hardware and code questions to code. Return a successful specialist finding in at most 90 words without adding hypotheses or further tools. Tool or resource errors never establish a rejection cause. Never ask the operator for internal request IDs.',
-         'dataset': 'Read the selected receipt, locate and read relevant native validation/exclusion code and configuration. An explicit operator reason establishes an operator disposition, not a technical validation failure. Current source predicates are procedures, not evidence they failed historically. State the receipt reason, cite the read source/revision, state unknown operator motivation and one next action in at most 90 words.',
+         'dataset': 'Explain actual scene setup, collection requirements, project progress and saved receipts using typed project facts and approved source/configuration. For rejection questions read the exact selected receipt first. An explicit operator disposition is not a technical failure; current source predicates do not prove historical execution. Cite source/revision, distinguish unknowns and give one useful next step in at most 90 words.',
          'hardware': 'Check actual device/view identity and freshness; never substitute another camera or actuate.',
          'code': 'Investigate approved code, revisions and fixed isolated checks. Do not modify production.',
          'learning': 'Explain existing jobs and admitted data. Do not start unreviewed training.',
