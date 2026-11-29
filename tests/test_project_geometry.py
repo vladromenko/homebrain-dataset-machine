@@ -42,3 +42,35 @@ def test_framing_review_cannot_acknowledge_a_new_view(tmp_path):
     with pytest.raises(ValueError,match='overview changed'):
         asyncio.run(review_viewpoint(lab,{'receipts':[]},{'framing_checked':True,'geometry':{'revision':3,'change_id':'old'}}))
     assert lab.journal.profile('camera_geometry')['requires_recheck']
+
+
+@pytest.mark.parametrize('kind,local',[('component_pilot',True),('technical_hardware_check',True),('distributed_story',False),('station',False)])
+def test_so101_diagnostic_framing_scope_does_not_change_story_gates(kind,local):
+    from homebrain.lab.project_effects import component
+    session={'task_id':'fixture','project_state':{'operator':{'task_kind':kind}}}
+    assert component(session) is local
+
+
+def test_technical_framing_review_records_actual_agent_without_station_qualification(tmp_path):
+    from homebrain.lab.transitions import review_viewpoint
+    lab=Lab({'runtime':str(tmp_path)})
+    geometry={'revision':3,'change_id':'current','requires_recheck':True}
+    lab.journal.profile('camera_geometry',geometry)
+    lab.vision=SimpleNamespace(status=lambda:{'state':'Ready','scene':{'quality':{'dark':False}}})
+    session={'task_id':'so101-technical-hardware-check','receipts':[]}
+    receipt=asyncio.run(review_viewpoint(lab,session,{'framing_checked':True,'geometry':{'revision':3,'change_id':'current'}}))
+    assert receipt['source']=='agent_framing_review' and receipt['actor']=='codex_agent'
+    assert not receipt['metric_geometry_valid'] and not receipt['scientific_station_qualification']
+    assert lab.journal.profile('camera_geometry')['requires_recheck'] is True
+
+
+def test_agent_technical_start_cannot_enable_leader_or_issue_a_permit():
+    from unittest.mock import Mock
+    from homebrain.lab.project_native import enable
+    lab=SimpleNamespace(controls=SimpleNamespace(permit=Mock()),studio=SimpleNamespace(enable=AsyncMock()))
+    session={'project_state':{'operator':{'task_kind':'technical_hardware_check'}}}
+    native={'teleoperation':{'active':False},'recording':{'active':False},'hardware_stop_generation':7}
+    with pytest.raises(PermissionError,match='manual input only'):
+        asyncio.run(enable(lab,session,{},native,{'input_mode':'leader','expected_native_generation':7}))
+    lab.controls.permit.assert_not_called()
+    lab.studio.enable.assert_not_called()

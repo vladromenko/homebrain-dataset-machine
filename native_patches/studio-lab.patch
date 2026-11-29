@@ -1,3 +1,44 @@
+diff --git a/STATUS.md b/STATUS.md
+index ba8c46c..bad0303 100644
+--- a/STATUS.md
++++ b/STATUS.md
+@@ -221,3 +221,9 @@ MLflow run `f780843b0d5e4e10bc329fcfdbe24eef` завершён FINISHED и со
+ - Просмотрены старт, подход, захват, перенос, укладка и возврат всех записей wrist-only.
+ - Эпизод `ep_20261112T013304_2fc8ae05d7` (№29, 11 кадров / 0.35 s, без движения) исключён из train и помещён в quarantine.
+ - В датасете осталось 39 полных эпизодов. Основной недостаток выборки — избыток стартов у нижнего/бокового края и более быстрые движения в поздних сессиях; захват, появление коробки, отпускание и возврат в остальных эпизодах визуально согласованы.
++
++## 2026-11-29: follower-only native manual adapter
++
++- Added explicit native manual/leader modes, calibrated joint capability readbacks and 250 ms leased/sequence-fenced joint input through the original HardwareSource.
++- Preserved Studio camera ownership and original native writer; manual episodes retain applied commands, state, timestamps, follower calibration and per-frame input/interventions.
++- Targeted fixtures block outbound sockets/physical serial. Physical motion/STOP and first saved/reviewed manual demonstration remain attended checks; no native service deployment/restart was performed here.
+diff --git a/docs/MANUAL_INPUT.md b/docs/MANUAL_INPUT.md
+new file mode 100644
+index 0000000..276a1a9
+--- /dev/null
++++ b/docs/MANUAL_INPUT.md
+@@ -0,0 +1,21 @@
++# Native SO101 manual input
++
++`SOFTWARE_READY_FOR_ATTENDED_CHECK`: fixture verification is software evidence only. No service was restarted and no motor or camera device was opened by this component task.
++
++The existing native controller owns either the calibrated leader/follower source or a follower-only manual source. Select `input_mode=manual` or `input_mode=leader` on `POST /api/teleoperation/start`, along with the existing captured STOP generation and `X-Homebrain-Operation` lease. An active mode cannot be changed implicitly; press STOP and explicitly enable the other mode. Preview/capability reads do not enable torque.
++
++`GET /api/lab/manual/capabilities` reads the saved native calibration and returns joint names, labels, ranges, units, conditional device requirements and the current mode. It does not acquire a serial/camera lease. Five joints use degrees; the calibrated gripper range uses percent.
++
++`POST /api/lab/manual/input` accepts JSON fields `operation_id`, `expected_generation`, `issued_monotonic`, `sequence`, `velocities` and `precision`. Velocities are a map from the reported joint names to finite normalized values in [-1,1]. Precision is a boolean. The common owner must pass the original host-monotonic issuance time of its short-lived browser input window. Packets older than 250 ms, future packets, stale sequences, mismatched owners, STOP generations and non-manual owners are rejected.
++
++The native loop observes fresh calibrated follower state before computing each bounded step, then calls the existing `HardwareSource.send()` once. Expired input becomes a measured-position hold. The existing native lease watchdog remains responsible for STOP/torque cleanup after browser loss; no server heartbeat extends human input. The loop checks STOP before observation and again before sending. Manual construction uses `teleoperate=False` and `capture_cameras=False`; the physical leader is not required.
++
++Native recording uses `POST /api/record/start` with `input_mode=manual` (or inherits the active mode). The existing controller lock stops and joins the old source before the original native recorder opens the new source. The recorder borrows Studio's original ordered camera readers, writes its normal raw episodes and retains actual applied action/state/timestamps and calibration provenance. Metadata and each manual frame identify `input_mode=manual`; frames include normalized input, sequence, precision, expiry and intervention state. The raw validator requires follower live calibration for manual episodes, and both leader/follower live calibration for leader episodes; it rejects mismatched mode provenance. It never invents a leader readback.
++
++Attended acceptance still requires current-boot manual motion and physical STOP observations, a saved/reviewed manual episode, interruption/recovery and actual recording/assistant concurrency measurements. A previous leader qualification does not qualify manual input.
++
++## Targeted verification
++
++The component tests block physical serial acquisition and outbound sockets. They cover passive capabilities, conditional follower requirements, native bounded stepping/precision, TTL neutralization, stale/nonfinite/unknown input rejection, owner/generation/mode fences, STOP during read, native writer save/validation and manual provenance. The unchanged stock-LeRobot direct-follow mapping test additionally requires the established LeRobot environment; the small local harness does not install models or LeRobot.
++
++`teleoperation.manual_command_evidence` retains cumulative nonzero-input and transmitted-command counts separately for arm/gripper, original native action timestamps and maximum target-minus-measured deltas after input becomes neutral and after STOP. It resets on a new explicit session. These counters prove traversal of the native command path; they do not measure physical achievement or independently qualify motion.
 diff --git a/src/so101_lab/app.py b/src/so101_lab/app.py
 index 804b5ff..b6b2743 100644
 --- a/src/so101_lab/app.py
@@ -507,10 +548,10 @@ index 0000000..6d2257e
 +            await self.app(scope,receive,send)
 diff --git a/src/so101_lab/lab_manual.py b/src/so101_lab/lab_manual.py
 new file mode 100644
-index 0000000..e9edac0
+index 0000000..011d6b1
 --- /dev/null
 +++ b/src/so101_lab/lab_manual.py
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,72 @@
 +"""Loopback manual transport shares the existing controller lock and lease."""
 +from fastapi import HTTPException, Request
 +from . import lab_lease
@@ -532,6 +573,27 @@ index 0000000..e9edac0
 +    if not isinstance(source,ManualSource):
 +        raise ValueError('Explicitly enable native manual mode before joint input')
 +    return source
++
++
++def queue_readback(packet, manager, teleoperation, generation):
++    expected = packet.get('expected_generation')
++    if isinstance(expected,bool) or not isinstance(expected,int) or expected != generation():
++        raise ValueError('Manual readback was fenced by STOP')
++    operation = lab_lease.operation_guard(packet.get('operation_id'),expected)
++    if not operation or not lab_lease.active or lab_lease.active['operation_id'] != operation:
++        raise ValueError('Manual readback belongs to another native controller')
++    return active_source(manager,teleoperation).request_readback(packet['joint'])
++
++
++def install_readback(app, manager, teleoperation, generation, start_guard):
++    @app.post('/api/lab/manual/readback')
++    async def manual_readback(request: Request):
++        try:
++            packet = await request.json()
++            with start_guard:
++                return queue_readback(packet,manager,teleoperation,generation)
++        except (OSError,ValueError,KeyError,TypeError) as error:
++            raise HTTPException(409,str(error)) from error
 +
 +
 +def install(app, manager, teleoperation, generation, controller_lock, start_guard):
@@ -561,6 +623,7 @@ index 0000000..e9edac0
 +                return active_source(manager,teleoperation).accept(packet)
 +        except (OSError,ValueError,KeyError,TypeError) as error:
 +            raise HTTPException(409,str(error)) from error
++    install_readback(app,manager,teleoperation,generation,start_guard)
 diff --git a/src/so101_lab/lab_status.py b/src/so101_lab/lab_status.py
 new file mode 100644
 index 0000000..7abaaf8
@@ -610,15 +673,16 @@ index 0000000..7abaaf8
 +    return active
 diff --git a/src/so101_lab/manual.py b/src/so101_lab/manual.py
 new file mode 100644
-index 0000000..eaee941
+index 0000000..252967e
 --- /dev/null
 +++ b/src/so101_lab/manual.py
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,214 @@
 +"""Follower-only human input through the calibrated native hardware owner."""
 +import math
 +import threading
 +import time
 +from .hardware import HardwareSource, JOINTS, calibration_snapshot, hardware_settings
++from .manual_readback import ManualReadback
 +
 +INPUT_TTL = .25
 +
@@ -663,6 +727,10 @@ index 0000000..eaee941
 +        self.targets = {}
 +        self.directions = {}
 +        self.references = {}
++        self.holds = {}
++        self.hold_references = {}
++        self.input_live = False
++        self.readback = ManualReadback()
 +
 +    @property
 +    def cameras(self):
@@ -680,10 +748,33 @@ index 0000000..eaee941
 +        with self.lock:
 +            self.velocities = {}
 +            self.received = None
-+            self.targets = {}
-+            self.directions = {}
-+            self.references = {}
++            self.reset_motion()
++            self.input_live = False
 +            self.hardware.last_manual_target = None
++            self.readback.cancel()
++
++    def reset_motion(self):
++        self.targets.clear()
++        self.directions.clear()
++        self.references.clear()
++        self.holds.clear()
++        self.hold_references.clear()
++
++    def reset_input_edges(self, values):
++        for name in JOINTS:
++            previous,current = self.velocities.get(name,0.),values.get(name,0.)
++            if not current or previous*current < 0:
++                self.targets.pop(name,None)
++                self.references.pop(name,None)
++            if current or previous:
++                self.holds.pop(name,None)
++                self.hold_references.pop(name,None)
++
++    def request_readback(self, joint):
++        return self.readback.request(joint)
++
++    def manual_readback_status(self):
++        return self.readback.status()
 +
 +    def accept(self, packet, now=None):
 +        now = time.monotonic() if now is None else now
@@ -704,14 +795,8 @@ index 0000000..eaee941
 +            if sequence <= self.sequence:
 +                raise ValueError('Stale manual input sequence')
 +            if self.received is None or not 0 <= now-self.received <= INPUT_TTL or self.precision != packet['precision']:
-+                self.targets.clear()
-+                self.directions.clear()
-+                self.references.clear()
-+            for name in JOINTS:
-+                previous,current = self.velocities.get(name,0.),values.get(name,0.)
-+                if not current or previous*current < 0:
-+                    self.targets.pop(name,None)
-+                    self.references.pop(name,None)
++                self.reset_motion()
++            self.reset_input_edges(values)
 +            self.sequence, self.received = sequence, issued
 +            self.velocities, self.precision = dict(values), packet['precision']
 +        return {'accepted':True, 'sequence':sequence, 'input_mode':'manual', 'input_ttl_s':INPUT_TTL}
@@ -724,7 +809,9 @@ index 0000000..eaee941
 +        if not direction:
 +            self.targets.pop(name,None)
 +            self.references.pop(name,None)
-+            return max(low,min(high,measured))
++            return self.holds.setdefault(name,max(low,min(high,measured)))
++        self.holds.pop(name,None)
++        self.hold_references.pop(name,None)
 +        lead = self.cfg['max_gripper_step'] if name=='gripper' else self.cfg['max_step_degrees']
 +        speed = min(30.,self.cfg['max_gripper_step']*self.cfg['fps']) if name=='gripper' else min(30.,self.cfg['max_speed_degrees_s'])
 +        reversing = previous_direction != 0 and previous_direction != direction
@@ -740,17 +827,17 @@ index 0000000..eaee941
 +    def desired(self, observation, now):
 +        with self.lock:
 +            live = self.received is not None and 0 <= now-self.received <= INPUT_TTL
++            if self.input_live and not live:
++                self.reset_motion()
++            self.input_live = live
 +            values = dict(self.velocities) if live else {}
 +            precision, sequence = self.precision, self.sequence
 +            dt = min(.05,max(0.,now-(self.hardware.last_command_ns or int(now*1e9))/1e9))
 +            targets = [self.joint_target(name,measured,values.get(name,0.),dt,precision)
 +                       for name,measured in zip(JOINTS,observation['observation.state'])]
-+            if not live:
-+                self.targets.clear()
-+                self.directions.clear()
-+                self.references.clear()
 +        return targets, {'velocities':values,'precision':precision,'input_sequence':sequence,
 +                         'input_expired':not live,'intervention':any(values.values()),
++                         'neutral_hold_targets':dict(self.holds),
 +                         'target_integration':'fractional; bounded lead from each fresh measured state'}
 +
 +    def apply(self, targets, observation, input_state, stopped):
@@ -762,9 +849,10 @@ index 0000000..eaee941
 +                self.clear()
 +                raise InterruptedError('Manual control stopped before send')
 +            values = input_state['velocities']
-+            reference = [self.references.get(name) if values.get(name,0.) else None for name in JOINTS]
++            reference = [self.references.get(name) if values.get(name,0.) else self.hold_references.get(name) for name in JOINTS]
 +            action = self.hardware.send(targets,observation,manual_reference=reference)
 +            self.references = {name:value for name,value in zip(JOINTS,action['action']) if values.get(name,0.)}
++            self.hold_references = {name:value for name,value in zip(JOINTS,action['action']) if not values.get(name,0.)}
 +            return action,input_state,targets
 +
 +    def sample(self, frame_id, *, stop=None, require_images=True):
@@ -778,8 +866,11 @@ index 0000000..eaee941
 +            self.clear()
 +            raise InterruptedError('Manual control stopped before send')
 +        action,input_state,targets = self.apply(targets,observation,input_state,stopped)
++        readback = self.readback.capture(self.hardware.buses['follower'],stopped=stopped,
++            action_timestamp_ns=action.get('action_timestamp_ns')) if self.readback.status() else None
 +        return {**observation,**action,'frame_id':frame_id,'input_mode':'manual',
 +                'manual_input':input_state,'teleoperation_phase':'manual',
++                'manual_readback':readback,
 +                'tracking_error':[a-b for a,b in zip(targets,observation['observation.state'])]}
 +
 +    def control_sample(self):
@@ -800,6 +891,83 @@ index 0000000..eaee941
 +    if mode == 'manual':
 +        return ManualSource(settings,capture_cameras=True,camera_provider=camera_provider)
 +    return HardwareSource(settings,camera_provider=camera_provider)
+diff --git a/src/so101_lab/manual_readback.py b/src/so101_lab/manual_readback.py
+new file mode 100644
+index 0000000..503b3d1
+--- /dev/null
++++ b/src/so101_lab/manual_readback.py
+@@ -0,0 +1,71 @@
++"""One requested passive register snapshot, executed only by the existing owner."""
++import copy
++import threading
++import time
++import uuid
++from .hardware import JOINTS
++
++REGISTERS = ('Goal_Position','Present_Position','Present_Current','Present_Load',
++             'Moving','Status','Goal_Position_2')
++
++
++class ManualReadback:
++    def __init__(self):
++        self.lock = threading.RLock()
++        self.current = None
++
++    def request(self, joint):
++        if joint not in JOINTS:
++            raise ValueError('Readback requires a known native joint')
++        with self.lock:
++            if self.current and self.current['pending']:
++                raise ValueError('A manual readback request is already pending')
++            self.current = {'request_id':uuid.uuid4().hex,'joint':joint,'pending':True,
++                'requested_ns':time.monotonic_ns(),'clock':'CLOCK_MONOTONIC','units':'raw_sdk',
++                'read_start_ns':None,'read_end_ns':None,'registers':{},'errors':{},
++                'register_timestamps_ns':{},'cancelled':False}
++            return self.status()
++
++    def status(self):
++        with self.lock:
++            return copy.deepcopy(self.current)
++
++    def cancel(self):
++        with self.lock:
++            if self.current and self.current['pending']:
++                self.current.update(pending=False,cancelled=True)
++                self.current['errors']['request'] = 'unavailable: native manual owner stopped or cleared'
++
++    def read_register(self, bus, result, name, stopped):
++        start = time.monotonic_ns()
++        try:
++            current = self.status()
++            if (stopped and stopped()) or current['cancelled'] or current['request_id'] != result['request_id']:
++                raise InterruptedError('Native STOP or owner clear')
++            if name == 'Goal_Position_2':
++                model = bus.motors[result['joint']].model
++                if name not in bus.model_ctrl_table.get(model,{}):
++                    raise ValueError('Register absent from the existing motor model table')
++            result['registers'][name] = bus.read(name,result['joint'],normalize=False,num_retry=0)
++        except Exception as error:
++            result['registers'][name] = None
++            result['errors'][name] = f'unavailable: {type(error).__name__}: {error}'
++            if isinstance(error,InterruptedError):result['cancelled'] = True
++        result['register_timestamps_ns'][name] = {'read_start_ns':start,'read_end_ns':time.monotonic_ns()}
++
++    def capture(self, bus, *, stopped=None, action_timestamp_ns=None):
++        with self.lock:
++            if not self.current or not self.current['pending'] or self.current.get('reading'):
++                return self.status()
++            self.current['reading'] = True
++            result = self.status()
++        result.update(read_start_ns=time.monotonic_ns(),action_timestamp_ns=action_timestamp_ns)
++        for name in REGISTERS:
++            self.read_register(bus,result,name,stopped)
++        result.update(read_end_ns=time.monotonic_ns(),pending=False,reading=False)
++        with self.lock:
++            if self.current['request_id'] == result['request_id']:
++                if self.current['cancelled']:
++                    result.update(cancelled=True,errors={**result['errors'],**self.current['errors']})
++                self.current = result
++            return self.status()
 diff --git a/src/so101_lab/raw_validation.py b/src/so101_lab/raw_validation.py
 new file mode 100644
 index 0000000..5ef6395
@@ -1153,7 +1321,7 @@ index 8dac7c6..e56f518 100644
          self.writer = writer
          self._update(state='recording',episode_id=episode_id,frames_written=0,frames_enqueued=0,episode_start_monotonic_ns=time.monotonic_ns())
 diff --git a/src/so101_lab/teleoperation.py b/src/so101_lab/teleoperation.py
-index d193c70..8956eae 100644
+index d193c70..b470ce0 100644
 --- a/src/so101_lab/teleoperation.py
 +++ b/src/so101_lab/teleoperation.py
 @@ -11,7 +11,7 @@ import time
@@ -1165,7 +1333,15 @@ index d193c70..8956eae 100644
  from .jobs import atomic
  from .resources import ROOT, assert_hardware_available
  
-@@ -44,7 +44,7 @@ class TeleoperationManager:
+@@ -38,13 +38,15 @@ class TeleoperationManager:
+     def status(self):
+         with self.lock:
+             result = dict(self.current)
++            if self.source and hasattr(self.source,'manual_readback_status'):
++                result['manual_readback'] = self.source.manual_readback_status()
+             if result.get("hardware_open") and self.source:
+                 result["cameras"] = {name: {"connected": not camera.error,
+                     "error": camera.error, "observed_fps": camera.info.get("fps_observed_recent")}
                      for name, camera in self.source.cameras.items()}
              return result
  
@@ -1174,7 +1350,7 @@ index d193c70..8956eae 100644
          if not explicit_user_start:
              raise PermissionError("Телеоперация включается только кнопкой оператора в UI")
          with self.lock:
-@@ -52,14 +52,17 @@ class TeleoperationManager:
+@@ -52,14 +54,17 @@ class TeleoperationManager:
                  raise ValueError("Телеоперация уже включена; сначала нажмите STOP")
              if self.current.get("hardware_stop_state") == "torque_disable_unconfirmed_operator_check_required":
                  raise RuntimeError("Снятие torque не подтверждено. Проверьте аппаратный STOP перед новым запуском")
@@ -1195,7 +1371,7 @@ index d193c70..8956eae 100644
                              "message": "Подключаем руки. Запись датасета выключена"}
              self._update()
              self.thread = threading.Thread(target=self._run, args=(source, cfg),
-@@ -101,32 +104,83 @@ class TeleoperationManager:
+@@ -101,32 +106,83 @@ class TeleoperationManager:
          Image.fromarray(image["image"]).save(output, format="JPEG", quality=78)
          return output.getvalue()
  
@@ -1207,7 +1383,7 @@ index d193c70..8956eae 100644
 +                sent_action=sample["action"], last_sample_ns=sample["timestamp_ns"],
 +                leader_requested=sample.get('leader_action_requested'),tracking_error=sample.get('tracking_error'),
 +                limits_applied=sample.get('limits_applied'),phase=sample.get('teleoperation_phase'),
-+                manual_input=sample.get('manual_input'))
++                manual_input=sample.get('manual_input'),manual_readback=sample.get('manual_readback'))
 +
 +    def _manual_command_evidence(self, sample):
 +        input_state = sample.get('manual_input')
@@ -1292,7 +1468,7 @@ index d193c70..8956eae 100644
                  elapsed = time.monotonic() - before
                  self.stop_event.wait(max(0.,1 / cfg['teleoperation_control_hz'] - elapsed))
          except Exception as exc:
-@@ -134,23 +188,4 @@ class TeleoperationManager:
+@@ -134,23 +190,4 @@ class TeleoperationManager:
                  state, error = "failed", f"{type(exc).__name__}: {exc}"
                  trace = traceback.format_exc()
          finally:
@@ -1317,3 +1493,1139 @@ index d193c70..8956eae 100644
 -                hardware_stop_state="torque_disable_unconfirmed_operator_check_required" if stop_errors else "devices_closed",
 -                message="Телеоперация остановлена. Датасет не создавался" if not error else error)
 +            self._finish_control(source,samples,state,error,trace)
+diff --git a/tests/test_camera_recovery.py b/tests/test_camera_recovery.py
+new file mode 100644
+index 0000000..ffc3241
+--- /dev/null
++++ b/tests/test_camera_recovery.py
+@@ -0,0 +1,26 @@
++import threading
++from types import SimpleNamespace
++from so101_lab.camera_recovery import recover
++
++
++def test_preview_reconnect_retains_identity_and_settings(monkeypatch):
++    old = SimpleNamespace(error='USB disconnected', device='/dev/persistent-camera', cfg={'fps':30}, info={}, close=lambda:None)
++    preview = SimpleNamespace(lock=threading.RLock(), borrowers=set(), cameras={'top':old})
++    class Replacement:
++        def __init__(self, name, device, cfg):
++            self.name,self.device,self.cfg,self.info=name,device,cfg,{}
++        def start(self):
++            self.error=None
++    monkeypatch.setattr('so101_lab.camera_recovery.CameraCapture', Replacement)
++    assert recover(preview, {'active':False}, {'active':False}) == ['top']
++    assert preview.cameras['top'].device == old.device
++    assert preview.cameras['top'].cfg == old.cfg
++    assert preview.cameras['top'].info['recovery_generation'] == 1
++
++
++def test_active_recording_or_borrower_is_never_reopened(monkeypatch):
++    preview = SimpleNamespace(lock=threading.RLock(), borrowers=set(), cameras={'top':SimpleNamespace(error='USB disconnected')})
++    monkeypatch.setattr('so101_lab.camera_recovery.CameraCapture', lambda *args:(_ for _ in ()).throw(AssertionError('No camera opens')))
++    assert recover(preview, {'active':True}, {}) == []
++    preview.borrowers.add('native-recorder')
++    assert recover(preview, {}, {}) == []
+diff --git a/tests/test_lab_finish.py b/tests/test_lab_finish.py
+new file mode 100644
+index 0000000..76c0cf5
+--- /dev/null
++++ b/tests/test_lab_finish.py
+@@ -0,0 +1,28 @@
++"""A delayed Homebrain Finish cannot end a new native owner's recording."""
++import threading
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++from so101_lab.lab_finish import install
++
++
++def test_finish_binding_is_checked_inside_native_lock():
++    lock = threading.RLock()
++    effects = []
++    current = {'active':True,'state':'recording','dataset_id':'new-dataset','session_id':'new-session'}
++    def status():
++        assert lock._is_owned()
++        return current
++    def command(action):
++        assert lock._is_owned()
++        effects.append(action)
++        return {'state':'saving'}
++    app = FastAPI()
++    install(app,status,command,lock)
++    with TestClient(app) as client:
++        stale = client.post('/api/lab/record/finish',json={'dataset_id':'old-dataset','session_id':'old-session'})
++        assert stale.status_code==409 and effects==[]
++        own = client.post('/api/lab/record/finish',json={'dataset_id':'new-dataset','session_id':'new-session'})
++        assert own.status_code==200 and effects==['end']
++        current['state']='saving'
++        repeated = client.post('/api/lab/record/finish',json={'dataset_id':'new-dataset','session_id':'new-session'})
++        assert repeated.status_code==200 and effects==['end']
+diff --git a/tests/test_lab_lease.py b/tests/test_lab_lease.py
+new file mode 100644
+index 0000000..a3357ae
+--- /dev/null
++++ b/tests/test_lab_lease.py
+@@ -0,0 +1,69 @@
++import json
++import time
++import pytest
++from so101_lab import lab_lease
++
++
++def receipt(tmp_path, monkeypatch):
++    monkeypatch.setattr(lab_lease, 'folder', lambda:tmp_path)
++    value = {'contract_version':'homebrain.lab.v1','operation_id':'a'*32,'expected_generation':5,
++             'boot_id':lab_lease.BOOT_ID,'expires':time.monotonic()+.7,'revoked':False,'state':'intent'}
++    path = tmp_path/('dataset-ds_'+'b'*16+'.json')
++    path.write_text(json.dumps(value))
++    return path,value
++
++
++def test_delayed_project_worker_cannot_refresh_away_stop_fence(tmp_path, monkeypatch):
++    path,value = receipt(tmp_path, monkeypatch)
++    assert lab_lease.dataset_guard('ds_'+'b'*16,5) == 'a'*32
++    with pytest.raises(ValueError):
++        lab_lease.dataset_guard('ds_'+'b'*16,6)
++    value['revoked']=True
++    path.write_text(json.dumps(value))
++    with pytest.raises(ValueError):
++        lab_lease.dataset_guard('ds_'+'b'*16,5)
++
++
++def test_native_finalization_survives_browser_loss(tmp_path, monkeypatch):
++    path,value = receipt(tmp_path, monkeypatch)
++    (tmp_path/('operation-'+'a'*32+'.json')).write_text(json.dumps({**value,'expires':0}))
++    lab_lease.activate('a'*32)
++    lab_lease.finish()
++    assert not lab_lease.must_stop({'active':True,'state':'saving'}, {'active':False})
++    assert lab_lease.must_stop({'active':True,'state':'ready'}, {'active':False})
++    lab_lease.activate(None)
++
++
++def test_unmanaged_native_dataset_has_no_new_requirement(tmp_path, monkeypatch):
++    monkeypatch.setattr(lab_lease, 'folder', lambda:tmp_path)
++    assert lab_lease.dataset_guard('ds_'+'c'*16,9) is None
++    assert lab_lease.operation_guard(None,9) is None
++
++
++def test_native_service_restart_rejects_old_live_browser_generation(tmp_path, monkeypatch):
++    _, value = receipt(tmp_path,monkeypatch)
++    monkeypatch.setattr(lab_lease.time,'monotonic_ns',lambda:10_000_000_000)
++    restarted = lab_lease.initial_generation()
++    assert restarted > value['expected_generation']
++    with pytest.raises(ValueError,match='fenced by STOP'):
++        lab_lease.validate(value,restarted)
++
++
++def test_previous_boot_and_implausible_future_lease_are_rejected(tmp_path, monkeypatch):
++    path, value = receipt(tmp_path, monkeypatch)
++    value['boot_id'] = 'previous-boot'
++    path.write_text(json.dumps(value))
++    with pytest.raises(ValueError):
++        lab_lease.dataset_guard('ds_'+'b'*16, 5)
++    value.update(boot_id=lab_lease.BOOT_ID, expires=time.monotonic()+1000)
++    path.write_text(json.dumps(value))
++    with pytest.raises(ValueError):
++        lab_lease.dataset_guard('ds_'+'b'*16, 5)
++
++
++def test_completed_homebrain_proof_requires_a_fresh_browser_intent(tmp_path, monkeypatch):
++    path, value = receipt(tmp_path, monkeypatch)
++    value['state'] = 'done'
++    path.write_text(json.dumps(value))
++    with pytest.raises(ValueError):
++        lab_lease.dataset_guard('ds_'+'b'*16, 5)
+diff --git a/tests/test_manual_hold.py b/tests/test_manual_hold.py
+new file mode 100644
+index 0000000..8ad57c5
+--- /dev/null
++++ b/tests/test_manual_hold.py
+@@ -0,0 +1,175 @@
++"""A neutral target latches measured release pose; native clamps remain unchanged."""
++import pytest
++from so101_lab import manual
++from so101_lab.hardware import JOINTS
++from test_manual_integration import setup,step,command
++
++
++def stalled_jog(source,clock,bus,joint='elbow_flex'):
++    bus.stalled = True
++    for index in range(30):
++        step(source,clock,index+1,{joint:-1.})
++
++
++def test_release_latches_fresh_pose_and_never_inherits_moving_lead(setup):
++    source,clock,bus = setup
++    stalled_jog(source,clock,bus)
++    old = source.targets['elbow_flex']
++    bus.positions['elbow_flex'] += 4
++    fresh = bus.measured()[2]
++    released = step(source,clock,31,{})
++    assert abs(old-fresh) > 1.
++    assert released['action'][2] == pytest.approx(fresh,abs=360/4095)
++    assert source.holds['elbow_flex'] == fresh
++    assert not source.targets and not source.references
++    for index in range(8):
++        bus.positions['elbow_flex'] -= 1
++        held = step(source,clock,index+32,{})
++        assert held['manual_input']['neutral_hold_targets']['elbow_flex'] == fresh
++        assert held['action'][2] == pytest.approx(fresh,abs=360/4095)
++    assert source.holds['elbow_flex'] == fresh
++
++
++def test_expiry_latches_once_and_new_input_starts_from_new_measured_pose(setup):
++    source,clock,bus = setup
++    stalled_jog(source,clock,bus)
++    bus.positions['elbow_flex'] += 3
++    fresh = bus.measured()[2]
++    clock.advance(manual.INPUT_TTL+.01)
++    expired = source.sample(31,require_images=False)
++    assert expired['manual_input']['input_expired'] and source.holds['elbow_flex'] == fresh
++    assert not source.targets and not source.references
++    for index in range(5):
++        bus.positions['elbow_flex'] -= 1
++        clock.advance()
++        held = source.sample(index+32,require_images=False)
++        assert held['manual_input']['neutral_hold_targets']['elbow_flex'] == fresh
++        assert held['action'][2] == pytest.approx(fresh,abs=360/4095)
++    measured = bus.measured()[2]
++    command(source,clock,40,{'elbow_flex':-1.})
++    assert not source.holds and not source.hold_references
++    targets,_ = source.desired(source.hardware.observe(),clock.now)
++    assert measured-.375 <= targets[2] <= measured
++
++
++def test_neutral_to_expired_transition_reseeds_once_at_fresh_measured_state(setup):
++    source,clock,bus = setup
++    step(source,clock,1,{})
++    old = source.holds['elbow_flex']
++    bus.positions['elbow_flex'] += 3
++    clock.advance(manual.INPUT_TTL+.01)
++    expired = source.sample(2,require_images=False)
++    fresh = expired['observation.state'][2]
++    assert fresh != old and source.holds['elbow_flex'] == fresh
++    bus.positions['elbow_flex'] -= 2
++    clock.advance()
++    source.sample(3,require_images=False)
++    assert source.holds['elbow_flex'] == fresh
++
++
++def test_latched_goal_corrects_simulated_rollback_that_measured_reanchor_preserves(setup):
++    source,clock,bus = setup
++    bus.deadband_ticks = 12
++    initial_raw = bus.positions['elbow_flex']
++    released = step(source,clock,1,{})
++    hold = released['action'][2]
++    bus.positions['elbow_flex'] -= 14
++    clock.advance()
++    observation = source.hardware.observe()
++    source.hardware.send(observation['observation.state'],observation)
++    assert bus.positions['elbow_flex'] == initial_raw-14
++    source.hold_references.clear()
++    corrected = step(source,clock,2,{})
++    assert source.holds['elbow_flex'] == hold
++    assert corrected['action'][2] <= hold
++    for index in range(5):
++        held = step(source,clock,index+3,{})
++        assert held['action'][2] == pytest.approx(hold,abs=360/4095)
++    assert bus.positions['elbow_flex'] > initial_raw-14
++    assert source.holds['elbow_flex'] == hold
++
++
++def test_new_joint_input_preserves_other_neutral_latches_and_clears_its_own(setup):
++    source,clock,bus = setup
++    step(source,clock,1,{})
++    old = dict(source.holds)
++    bus.positions['elbow_flex'] += 2
++    step(source,clock,2,{'shoulder_pan':1.})
++    assert 'shoulder_pan' not in source.holds
++    assert source.holds['elbow_flex'] == old['elbow_flex']
++    step(source,clock,3,{'elbow_flex':1.})
++    assert 'elbow_flex' not in source.holds
++    assert source.targets['elbow_flex'] >= bus.measured()[2]-.001
++
++
++def test_stop_clear_restart_and_precision_change_discard_old_holds(setup):
++    source,clock,bus = setup
++    step(source,clock,1,{})
++    assert source.holds and source.hold_references
++    before = len(bus.commands)
++    with pytest.raises(InterruptedError):
++        source.sample(2,stop=lambda:True,require_images=False)
++    assert len(bus.commands) == before
++    assert not source.holds and not source.hold_references
++    assert not source.references and not source.targets
++    source.close()
++    source.start(explicit_user_start=True,stop=lambda:False)
++    bus.positions['elbow_flex'] += 2
++    held = step(source,clock,3,{})
++    assert source.holds['elbow_flex'] == held['observation.state'][2]
++    command(source,clock,4,{},precision=False)
++    assert not source.holds and not source.hold_references
++    source.clear()
++    assert not source.input_live and not source.holds and source.received is None
++
++
++def test_held_request_stays_fixed_even_when_unchanged_tracking_clamp_limits_send(setup):
++    source,clock,bus = setup
++    bus.stalled = True
++    step(source,clock,1,{})
++    target = source.holds['elbow_flex']
++    bus.positions['elbow_flex'] -= 30
++    rows = [step(source,clock,index+2,{}) for index in range(4)]
++    assert source.cfg['max_step_degrees'] == 2.
++    assert source.cfg['max_gripper_step'] == 3.
++    assert source.cfg['max_speed_degrees_s'] == 45.
++    for row in rows:
++        assert row['manual_input']['neutral_hold_targets']['elbow_flex'] == target
++        assert abs(row['action'][2]-row['observation.state'][2]) <= 2.
++        assert 'elbow_flex' in row['limits_applied']
++    assert not source.targets and not source.references
++
++
++@pytest.mark.parametrize('joint',JOINTS)
++def test_every_joint_latches_its_native_units_on_release(setup,joint):
++    source,clock,bus = setup
++    stalled_jog(source,clock,bus,joint)
++    index = JOINTS.index(joint)
++    released = step(source,clock,31,{})
++    target = released['observation.state'][index]
++    bus.positions[joint] += 3
++    held = step(source,clock,32,{})
++    quantum = bus.scale(joint)[1]
++    assert source.holds[joint] == target
++    assert held['action'][index] == pytest.approx(target,abs=quantum)
++    assert not source.targets and not source.references
++
++
++def test_stop_between_measurement_and_send_clears_latch_without_transmission(setup,monkeypatch):
++    source,clock,bus = setup
++    step(source,clock,1,{})
++    observed = False
++    original = source.hardware.observe
++    def observe(**options):
++        nonlocal observed
++        result = original(**options)
++        observed = True
++        return result
++    monkeypatch.setattr(source.hardware,'observe',observe)
++    before = len(bus.commands)
++    with pytest.raises(InterruptedError):
++        source.sample(2,stop=lambda:observed,require_images=False)
++    assert len(bus.commands) == before
++    assert not source.holds and not source.hold_references
++    replacement = manual.ManualSource()
++    assert not replacement.holds and not replacement.hold_references
+diff --git a/tests/test_manual_input.py b/tests/test_manual_input.py
+new file mode 100644
+index 0000000..7303de4
+--- /dev/null
++++ b/tests/test_manual_input.py
+@@ -0,0 +1,268 @@
++"""Mocked native manual path. No serial port, camera device, or actuator is opened."""
++import math
++import threading
++import time
++from types import SimpleNamespace
++import pytest
++from fastapi import FastAPI
++from fastapi.testclient import TestClient
++from so101_lab import manual, lab_manual, lab_lease
++from so101_lab.hardware import JOINTS, hardware_paths, hardware_settings, calibration_snapshot
++
++
++@pytest.fixture(autouse=True)
++def block_hardware_and_network(monkeypatch):
++    import socket
++    import serial
++    monkeypatch.setattr(socket.socket,'connect',lambda *args:pytest.fail('Outbound sockets are blocked in manual fixtures'))
++    monkeypatch.setattr(serial,'Serial',lambda *args,**kwargs:pytest.fail('Physical serial is blocked in manual fixtures'))
++
++
++class NativeFixture:
++    def __init__(self, settings, **options):
++        assert options['teleoperate'] is False
++        self.options, self.cfg = options, hardware_settings(settings)
++        self.calibration = calibration_snapshot(self.cfg['calibration_dir'])
++        self.last_command_ns = time.monotonic_ns()-20_000_000
++        self.cameras, self.sent = {}, []
++        self.measured = [0.]*5+[50.]
++
++    def start(self, **options):
++        return {'source':'isolated_native_fixture','live_calibration':{'follower':{'verified_live':True}}}
++
++    def observe(self, **options):
++        return {'observation.state':list(self.measured),'images':{},'timestamp_ns':time.monotonic_ns()}
++
++    def send(self, requested, observation, **options):
++        self.sent.append(list(requested))
++        self.last_command_ns = time.monotonic_ns()
++        return {'action':list(requested),'action_valid':True}
++
++    def begin_episode(self):
++        pass
++
++    def close(self):
++        return []
++
++
++@pytest.fixture
++def source(monkeypatch):
++    monkeypatch.setattr(manual,'HardwareSource',NativeFixture)
++    return manual.ManualSource()
++
++
++def packet(sequence=1, now=None, **extra):
++    return {'sequence':sequence,'issued_monotonic':time.monotonic() if now is None else now,
++            'velocities':{'shoulder_pan':1.,'gripper':-1.},'precision':False,**extra}
++
++
++def test_capabilities_and_device_requirements_are_follower_only(source):
++    assert source.hardware.options['capture_cameras'] is False
++    assert hardware_paths({'input_mode':'manual'},include_cameras=False) == ['/dev/so101-follower']
++    result = manual.capabilities()
++    assert [joint['name'] for joint in result['joints']] == list(JOINTS)
++    assert result['joints'][-1]['unit'] == 'percent_calibrated_range'
++    assert result['input_modes'] == ['manual','leader']
++    assert result['physical_qualification'] == 'pending_mode_specific_attended_check'
++    assert source.hardware.sent == []
++
++
++def test_fresh_manual_jog_uses_measured_state_and_expires_to_hold(source):
++    now = time.monotonic()
++    source.accept(packet(now=now),now=now)
++    observation = source.hardware.observe()
++    desired,state = source.desired(observation,now)
++    assert 0 < desired[0] <= 1.5
++    assert 48.5 <= desired[-1] < 50.
++    assert state['intervention'] and not state['input_expired']
++    expired,release = source.desired(observation,now+manual.INPUT_TTL+.001)
++    assert expired == observation['observation.state']
++    assert release['input_expired'] and not release['intervention']
++    source.clear()
++    assert source.desired(observation,now)[0] == observation['observation.state']
++
++
++def test_precision_and_calibrated_joint_ranges_bound_the_request(source):
++    now = time.monotonic()
++    observation = source.hardware.observe()
++    source.accept(packet(now=now),now=now)
++    normal,_ = source.desired(observation,now)
++    source.accept(packet(sequence=2,now=now,precision=True),now=now)
++    precise,_ = source.desired(observation,now)
++    assert precise[0] == pytest.approx(normal[0]*.25)
++    source.hardware.measured[0] = manual.joint_limits(source.hardware.calibration,'shoulder_pan')[1]
++    bounded,_ = source.desired(source.hardware.observe(),now)
++    assert bounded[0] == source.hardware.measured[0]
++
++
++@pytest.mark.parametrize('extra',[
++    {'sequence':True}, {'sequence':-1}, {'issued_monotonic':float('nan')},
++    {'issued_monotonic':0.}, {'velocities':{'unknown':1.}},
++    {'velocities':{'gripper':float('inf')}}, {'velocities':{'gripper':True}},
++    {'velocities':{'gripper':1.1}}, {'precision':1},
++])
++def test_invalid_or_expired_input_is_rejected_without_motion(source, extra):
++    with pytest.raises((ValueError,TypeError)):
++        source.accept({**packet(),**extra})
++    assert source.hardware.sent == []
++
++
++def test_sequences_and_stop_between_observation_and_send(source):
++    source.accept(packet())
++    with pytest.raises(ValueError,match='Stale'):
++        source.accept(packet())
++    stopped = threading.Event()
++    def observe(**options):
++        stopped.set()
++        return {'observation.state':[0.]*6,'images':{}}
++    source.hardware.observe = observe
++    with pytest.raises(InterruptedError):
++        source.sample(1,stop=stopped.is_set)
++    assert source.hardware.sent == []
++
++
++def test_sample_preserves_applied_action_and_input_provenance(source):
++    source.accept(packet())
++    result = source.sample(1)
++    assert result['input_mode'] == 'manual'
++    assert result['manual_input']['input_sequence'] == 1
++    assert result['action'] == source.hardware.sent[-1]
++    assert 'leader_action_requested' not in result
++    source.close()
++    assert source.received is None
++
++
++def client_for(source, monkeypatch):
++    owner = SimpleNamespace(source=source,status=lambda:{'active':True,'input_mode':'manual'})
++    app = FastAPI()
++    lab_manual.install(app,lambda:None,lambda:owner,lambda:3,threading.RLock(),threading.Lock())
++    monkeypatch.setattr(lab_lease,'operation_guard',lambda operation,generation:operation)
++    monkeypatch.setattr(lab_lease,'active',{'operation_id':'owned'})
++    return TestClient(app)
++
++
++def test_native_http_rejects_conflicting_owner_stop_and_mode(source,monkeypatch):
++    client = client_for(source,monkeypatch)
++    body = {**packet(),'operation_id':'owned','expected_generation':3}
++    assert client.post('/api/lab/manual/input',json=body).status_code == 200
++    assert client.post('/api/lab/manual/input',json=body).status_code == 409
++    assert client.post('/api/lab/manual/input',json={**body,'sequence':2,'operation_id':'other'}).status_code == 409
++    assert client.post('/api/lab/manual/input',json={**body,'sequence':2,'expected_generation':2}).status_code == 409
++    source_owner = SimpleNamespace(source=object(),status=lambda:{'active':True})
++    with pytest.raises(ValueError,match='manual mode'):
++        lab_manual.active_source(None,source_owner)
++    assert source.hardware.sent == []
++
++
++def test_manual_calibration_validation_does_not_require_absent_leader():
++    from so101_lab.raw_validation import validate_calibration
++    files = {'follower':{'sha256':'follower-hash'},'leader':{'sha256':'leader-hash'}}
++    dataset = {'source':'hardware','calibration':{'files':files}}
++    provenance = {'input_mode':'manual','live_calibration':{'follower':{'verified_live':True,'snapshot_sha256':'follower-hash'}}}
++    metadata = {'input_mode':'manual','calibration':{'files':files},'provenance':provenance}
++    validate_calibration(metadata,dataset)
++    with pytest.raises(ValueError):
++        validate_calibration({**metadata,'input_mode':'leader'},dataset)
++    with pytest.raises(ValueError):
++        validate_calibration({**metadata,'provenance':{'live_calibration':provenance['live_calibration']}},dataset)
++    assert dataset['calibration']['files'] == files
++
++
++class RecordingFixture(NativeFixture):
++    def __init__(self, settings, **options):
++        super().__init__(settings,**options)
++        self.frame = 0
++
++    def start(self, **options):
++        digest = self.calibration['files']['follower']['sha256']
++        return {'source':'hardware','calibration_snapshot':self.calibration,
++                'live_calibration':{'follower':{'verified_live':True,'snapshot_sha256':digest}}}
++
++    def observe(self, **options):
++        import numpy as np
++        self.frame += 1
++        cameras = {}
++        for name in ('top','wrist') if options.get('require_images',True) else ():
++            before = time.monotonic_ns()
++            image = np.zeros((480,640,3),dtype=np.uint8)
++            after = time.monotonic_ns()
++            cameras[name] = {'image':image,'timestamp_ns':after,'read_start_ns':before,
++                'read_end_ns':after,'sequence':self.frame,'reused':False,'dropped_since_previous':0}
++        measured = time.monotonic_ns()
++        return {'source':'hardware','state_valid':True,'timestamp_ns':measured,
++            'observation_timestamp_ns':measured,'state_timestamp_ns':measured,
++            'state_read_start_ns':measured,'state_read_end_ns':measured,
++            'observation.state':list(self.measured),'images':cameras}
++
++    def send(self, requested, observation, **options):
++        start = time.monotonic_ns()
++        result = super().send(requested,observation,**options)
++        end = time.monotonic_ns()
++        return {**result,'action_raw_ticks':[0]*6,'action_timestamp_ns':end,
++                'action_send_start_ns':start,'action_send_end_ns':end,
++                'action_acknowledged':False,'action_provenance':'mocked native quantized send'}
++
++
++def wait_state(recorder, predicate):
++    deadline = time.monotonic()+3
++    while time.monotonic() < deadline and not predicate(recorder.status()):
++        time.sleep(.005)
++    assert predicate(recorder.status()),recorder.status()
++
++
++def test_manual_demonstration_uses_existing_writer_and_follower_validation(tmp_path,monkeypatch):
++    import json
++    from so101_lab import recording
++    monkeypatch.setattr(manual,'HardwareSource',RecordingFixture)
++    monkeypatch.setattr(recording,'assert_hardware_available',lambda paths:None)
++    recorder = recording.RecordingManager(tmp_path)
++    dataset = recorder.create_dataset('manual mocked technical check','fixture only',source='hardware')
++    recorder.start(dataset['dataset_id'],input_mode='manual',explicit_user_start=True,episode_count=1,fps=20,episode_seconds=1)
++    wait_state(recorder,lambda s:s.get('state')=='recording')
++    recorder.source.accept(packet())
++    wait_state(recorder,lambda s:s.get('frames_written',0)>=3)
++    recorder.command('end')
++    recorder.wait(3)
++    result = recorder.finalize_dataset(dataset['dataset_id'])
++    assert result['finalized'],result
++    info = recorder.dataset_info(dataset['dataset_id'])
++    episode = info['episode_list'][0]
++    assert episode['input_mode'] == 'manual'
++    assert episode['provenance']['input_mode'] == 'manual'
++    assert set(episode['provenance']['live_calibration']) == {'follower'}
++    frames = [json.loads(line) for line in (tmp_path/'data'/dataset['dataset_id']/'episodes'/episode['episode_id']/'frames.jsonl').read_text().splitlines()]
++    assert len(frames)>=3 and all(row['input_mode']=='manual' for row in frames)
++    assert any(row['manual_input']['intervention'] for row in frames)
++    assert all('leader_action_requested' not in row for row in frames)
++
++
++def test_manual_command_evidence_survives_neutral_expiry_and_stopped_status(tmp_path):
++    from so101_lab.teleoperation import TeleoperationManager
++    manager = TeleoperationManager(tmp_path)
++    sample = {'images':{},'timestamp_ns':10,'action_timestamp_ns':20,
++        'observation.state':[0.]*5+[50.],'action':[.5,0.,0.,0.,0.,49.],
++        'manual_input':{'velocities':{'shoulder_pan':1.,'gripper':-1.}}}
++    manager._record_sample(sample,1)
++    evidence = manager.status()['manual_command_evidence']
++    assert evidence['applied_arm_samples'] == evidence['applied_gripper_samples'] == 1
++    assert evidence['last_applied_arm_ns'] == evidence['last_applied_gripper_ns'] == 20
++    assert evidence['max_applied_arm_delta'] == .5 and evidence['max_applied_gripper_delta'] == 1.
++    neutral = {**sample,'action':[.01,0.,0.,0.,0.,50.01],
++               'manual_input':{'velocities':{},'input_expired':True}}
++    manager._record_sample(neutral,2)
++    source = SimpleNamespace(close=lambda:[])
++    manager._finish_control(source,2,'stopped',None,None)
++    assert manager.status()['state'] == 'stopped'
++    assert manager.status()['manual_command_evidence'] == evidence
++
++
++def test_zero_applied_delta_never_claims_a_manual_motion_command(tmp_path):
++    from so101_lab.teleoperation import TeleoperationManager
++    manager = TeleoperationManager(tmp_path)
++    manager._record_sample({'images':{},'timestamp_ns':10,'observation.state':[0.]*6,
++        'action':[0.]*6,'manual_input':{'velocities':{'shoulder_pan':1.,'gripper':1.}}},1)
++    evidence = manager.status()['manual_command_evidence']
++    assert evidence['nonzero_input_samples'] == 1
++    assert evidence['arm_input_samples'] == evidence['gripper_input_samples'] == 1
++    assert evidence['applied_arm_samples'] == evidence['applied_gripper_samples'] == 0
++    assert evidence['last_applied_arm_ns'] is None
+diff --git a/tests/test_manual_integration.py b/tests/test_manual_integration.py
+new file mode 100644
+index 0000000..c423d0e
+--- /dev/null
++++ b/tests/test_manual_integration.py
+@@ -0,0 +1,242 @@
++"""Native clamps plus a quantized deadband actuator; no actual hardware acquisition."""
++from types import SimpleNamespace
++import math
++import pytest
++from so101_lab import manual,hardware
++from so101_lab.hardware import HardwareSource,JOINTS,hardware_settings,calibration_snapshot
++
++
++class Clock:
++    def __init__(self):
++        self.now=10.
++    def monotonic(self):
++        return self.now
++    def monotonic_ns(self):
++        return int(self.now*1e9)
++    def advance(self,seconds=1/60):
++        self.now+=seconds
++
++
++class QuantizedBus:
++    def __init__(self,calibration):
++        self.calibration=calibration['values']['follower']
++        self.motors={name:SimpleNamespace(id=index) for index,name in enumerate(JOINTS,1)}
++        self.positions={name:round((row['range_min']+row['range_max'])/2) for name,row in self.calibration.items()}
++        self.commands=[]
++        self.stalled=False
++        self.deadband_ticks=4
++    def scale(self,name):
++        cal=self.calibration[name]
++        return (cal['range_min'],100/(cal['range_max']-cal['range_min'])) if name=='gripper' else ((cal['range_min']+cal['range_max'])/2,360/4095)
++    def _normalize(self,values):
++        return {self.motors[name].id:(values[self.motors[name].id]-self.scale(name)[0])*self.scale(name)[1] for name in JOINTS}
++    def _unnormalize(self,values):
++        return {self.motors[name].id:round(values[self.motors[name].id]/self.scale(name)[1]+self.scale(name)[0]) for name in JOINTS}
++    def sync_write(self,register,values,**options):
++        assert register=='Goal_Position' and options=={'normalize':False,'num_retry':0}
++        self.commands.append(dict(values))
++        for name,target in values.items():
++            distance=target-self.positions[name]
++            if not self.stalled and abs(distance)>self.deadband_ticks:
++                self.positions[name]+=int(math.copysign(min(2,abs(distance)),distance))
++    def measured(self):
++        by_id={self.motors[name].id:value for name,value in self.positions.items()}
++        values=self._normalize(by_id)
++        return [values[self.motors[name].id] for name in JOINTS]
++
++
++class NativeClampedFixture(HardwareSource):
++    def __init__(self,settings,*,teleoperate,capture_cameras,camera_provider):
++        assert not teleoperate
++        self.cfg=hardware_settings(settings)
++        self.calibration=calibration_snapshot(self.cfg['calibration_dir'])
++        self.buses={'follower':QuantizedBus(self.calibration)}
++        self.started=True
++        self.teleoperate=False
++        self.cameras={}
++        self.last_command_ns=hardware.time.monotonic_ns()
++    def observe(self,**options):
++        stamp=hardware.time.monotonic_ns()
++        return {'timestamp_ns':stamp,'state_timestamp_ns':stamp,'state_valid':True,
++                'observation.state':self.buses['follower'].measured(),'images':{}}
++    def start(self,**options):
++        self.started=True
++        return {'source':'quantized_deadband_fixture'}
++    def close(self):
++        self.started=False
++        return []
++
++
++@pytest.fixture
++def setup(monkeypatch):
++    import socket,serial
++    def denied(*args,**kwargs):
++        pytest.fail('No physical device or outbound network may be opened')
++    monkeypatch.setattr(socket.socket,'connect',denied)
++    monkeypatch.setattr(serial,'Serial',denied)
++    clock=Clock()
++    monkeypatch.setattr(manual,'time',clock)
++    monkeypatch.setattr(hardware,'time',clock)
++    monkeypatch.setattr(manual,'HardwareSource',NativeClampedFixture)
++    source=manual.ManualSource()
++    return source,clock,source.hardware.buses['follower']
++
++
++def command(source,clock,sequence=1,velocities=None,precision=True):
++    source.accept({'issued_monotonic':clock.now,'sequence':sequence,
++        'velocities':{'shoulder_pan':1.} if velocities is None else velocities,'precision':precision},now=clock.now)
++
++
++def step(source,clock,sequence,velocities=None):
++    clock.advance()
++    command(source,clock,sequence,velocities)
++    return source.sample(sequence,require_images=False)
++
++
++def test_old_measured_reset_can_send_commands_without_moving_quantized_actuator(setup):
++    source,clock,bus=setup
++    initial=bus.measured()[0]
++    for index in range(60):
++        clock.advance()
++        observation=source.hardware.observe()
++        target=list(observation['observation.state']);target[0]+=7.5/60
++        source.hardware.send(target,observation)
++    assert len(bus.commands)==60
++    assert bus.measured()[0]==initial
++
++
++def test_integrated_precision_jog_moves_measured_state_through_real_native_clamps(setup):
++    source,clock,bus=setup
++    initial=bus.measured()[0]
++    samples=[step(source,clock,index+1) for index in range(60)]
++    assert bus.measured()[0]-initial>2.
++    assert samples[-1]['observation.state'][0]-initial>2.
++    assert all(abs(row['action'][0]-row['observation.state'][0])<=.75+360/4095 for row in samples)
++    assert source.hardware.teleoperate is False
++    assert 'leader' not in source.hardware.buses
++
++
++def test_gripper_integrates_native_percent_range_without_leader(setup):
++    source,clock,bus=setup
++    initial=bus.measured()[-1]
++    for index in range(60):
++        step(source,clock,index+1,{'gripper':-1.})
++    assert bus.measured()[-1]<initial-1.
++    assert 0<=bus.measured()[-1]<=100
++
++
++def test_stall_does_not_wind_up_and_release_ttl_reversal_reset_targets(setup):
++    source,clock,bus=setup
++    bus.stalled=True
++    initial=bus.measured()[0]
++    for index in range(180):
++        step(source,clock,index+1)
++        assert source.targets['shoulder_pan']-initial<=source.cfg['max_step_degrees']
++    assert bus.measured()[0]==initial
++    reversed=step(source,clock,181,{'shoulder_pan':-1.})
++    assert reversed['action'][0]==pytest.approx(initial,abs=360/4095)
++    assert source.targets['shoulder_pan']==initial
++    released=step(source,clock,182,{})
++    assert released['manual_input']['velocities']=={} and not source.targets
++    step(source,clock,183)
++    clock.advance(manual.INPUT_TTL+.01)
++    expired=source.sample(184,require_images=False)
++    assert expired['manual_input']['input_expired'] and not source.targets
++    assert expired['action'][0]==pytest.approx(initial,abs=360/4095)
++    command(source,clock,185)
++    assert source.desired(source.hardware.observe(),clock.now)[0][0]-initial<=.375
++
++
++def test_stop_cancellation_and_restart_leave_no_integrated_target(setup):
++    source,clock,bus=setup
++    step(source,clock,1)
++    sent=len(bus.commands)
++    with pytest.raises(InterruptedError):
++        source.sample(2,stop=lambda:True,require_images=False)
++    assert len(bus.commands)==sent
++    assert not source.references and not source.targets
++    source.close()
++    assert not source.targets and not source.directions
++    source.start(explicit_user_start=True,stop=lambda:False)
++    assert not source.targets and source.received is None
++    clock.advance()
++    held=source.sample(3,require_images=False)
++    assert held['manual_input']['input_expired']
++
++
++def test_loaded_axis_requires_bounded_previous_command_reference(setup):
++    source,clock,bus=setup
++    bus.deadband_ticks=12
++    initial=bus.measured()[0]
++    for index in range(60):
++        clock.advance()
++        command(source,clock,index+1)
++        observation=source.hardware.observe()
++        targets,_=source.desired(observation,clock.now)
++        source.hardware.send(targets,observation)
++    assert bus.measured()[0]==initial
++    assert max(abs(row['shoulder_pan']-bus.positions['shoulder_pan']) for row in bus.commands)<=9
++    source.clear()
++    samples=[step(source,clock,61+index) for index in range(60)]
++    assert bus.measured()[0]-initial>2.
++    assert all(abs(row['action'][0]-row['observation.state'][0])<=2. for row in samples)
++    sent=[row['action'][0] for row in samples]
++    assert all(abs(right-left)<=.75+360/4095 for left,right in zip(sent,sent[1:]))
++
++
++def test_manual_reference_never_combines_with_replay_or_forged_sent_targets(setup):
++    source,clock,bus=setup
++    step(source,clock,1)
++    observation=source.hardware.observe()
++    targets=list(observation['observation.state'])
++    reference=list(source.hardware.last_manual_target)
++    forged=list(reference);forged[0]+=1.
++    before=len(bus.commands)
++    with pytest.raises(ValueError,match='previous actual'):
++        source.hardware.send(targets,observation,manual_reference=forged)
++    with pytest.raises(ValueError,match='exclusive'):
++        source.hardware.send(targets,observation,manual_reference=reference,allowed_measured_lead=[2.]*6)
++    source.hardware.teleoperate=True
++    with pytest.raises(ValueError,match='exclusive'):
++        source.hardware.send(targets,observation,manual_reference=reference)
++    assert len(bus.commands)==before
++
++
++def test_reference_reset_on_precision_neutral_expiry_and_reversal(setup):
++    source,clock,bus=setup
++    bus.stalled=True
++    for index in range(60):
++        step(source,clock,index+1)
++    assert abs(source.references['shoulder_pan']-bus.measured()[0])>.75
++    command(source,clock,61,precision=False)
++    assert not source.references
++    source.sample(61,require_images=False)
++    command(source,clock,62,{'shoulder_pan':-1.},precision=False)
++    assert 'shoulder_pan' not in source.references
++    source.sample(62,require_images=False)
++    assert source.references['shoulder_pan']==bus.measured()[0]
++    command(source,clock,63,{},precision=False)
++    assert not source.references
++    source.sample(63,require_images=False)
++    command(source,clock,64)
++    observation=source.hardware.observe()
++    targets,state=source.desired(observation,clock.now)
++    clock.advance(manual.INPUT_TTL+.01)
++    action,state,_=source.apply(targets,source.hardware.observe(),state,None)
++    assert state['input_expired'] and not source.references
++    assert action['action'][0]==bus.measured()[0]
++
++
++def test_stalled_all_joint_leads_keep_the_original_numeric_limits(setup):
++    source,clock,bus=setup
++    assert source.cfg['max_step_degrees']==2.
++    assert source.cfg['max_gripper_step']==3.
++    assert source.cfg['max_speed_degrees_s']==45.
++    assert manual.INPUT_TTL==.25
++    bus.stalled=True
++    initial=bus.measured()
++    for index in range(90):
++        sample=step(source,clock,index+1,dict.fromkeys(JOINTS,1.))
++        leads=[abs(action-state) for action,state in zip(sample['action'],sample['observation.state'])]
++        assert max(leads[:5])<=2. and leads[-1]<=3.
++    assert bus.measured()==initial
+diff --git a/tests/test_manual_prepare.py b/tests/test_manual_prepare.py
+new file mode 100644
+index 0000000..321f403
+--- /dev/null
++++ b/tests/test_manual_prepare.py
+@@ -0,0 +1,70 @@
++"""Passive SDK readiness must precede routes without weakening native leases."""
++import builtins
++import socket
++import threading
++from types import SimpleNamespace
++import pytest
++from so101_lab import lab_manual,lab_lease,resources,hardware
++
++
++@pytest.fixture(autouse=True)
++def no_hardware(monkeypatch):
++    import serial
++    def denied(*args,**kwargs):
++        pytest.fail('Passive preparation cannot construct hardware, reserve resources, or open devices/network')
++    monkeypatch.setattr(socket.socket,'connect',denied)
++    monkeypatch.setattr(serial,'Serial',denied)
++    monkeypatch.setattr(resources.ResourceLease,'__enter__',denied)
++    monkeypatch.setattr(hardware.HardwareSource,'__init__',denied)
++
++
++def test_preparation_imports_native_api_without_constructing_owners(monkeypatch):
++    actual=builtins.__import__
++    imports=[]
++    def forbidden(*args,**kwargs):
++        pytest.fail('Import preparation must not construct a motor or bus')
++    def importing(name,*args,**kwargs):
++        if name=='lerobot.motors':
++            imports.append(name)
++            return SimpleNamespace(Motor=forbidden,MotorCalibration=forbidden,MotorNormMode=forbidden)
++        if name=='lerobot.motors.feetech':
++            imports.append(name)
++            return SimpleNamespace(FeetechMotorsBus=forbidden)
++        return actual(name,*args,**kwargs)
++    monkeypatch.setattr(builtins,'__import__',importing)
++    assert lab_manual.prepare_motor_api()=={'motor_api_prepared':True,'hardware_opened_by_preparation':False}
++    assert imports==['lerobot.motors','lerobot.motors.feetech']
++
++
++def test_sdk_preparation_completes_before_any_manual_route_is_registered(monkeypatch):
++    events=[]
++    monkeypatch.setattr(lab_manual,'prepare_motor_api',lambda:events.append('prepared') or {})
++    class App:
++        def route(self,path):
++            events.append(path)
++            return lambda callback:callback
++        get=route
++        post=route
++    lab_manual.install(App(),lambda:None,lambda:None,lambda:0,threading.RLock(),threading.Lock())
++    assert events==['prepared','/api/lab/manual/capabilities','/api/lab/manual/input','/api/lab/manual/readback']
++
++
++def test_failed_sdk_preparation_does_not_publish_apparently_ready_controls(monkeypatch):
++    def unavailable():
++        raise ImportError('Native motor environment unavailable')
++    monkeypatch.setattr(lab_manual,'prepare_motor_api',unavailable)
++    class App:
++        def get(self,*args):
++            pytest.fail('No ready route before successful native imports')
++    with pytest.raises(ImportError,match='Native motor environment unavailable'):
++        lab_manual.install(App(),lambda:None,lambda:None,lambda:0,threading.RLock(),threading.Lock())
++
++
++def test_import_preparation_never_refreshes_an_expired_browser_deadline(monkeypatch):
++    monkeypatch.setattr(lab_lease.time,'monotonic',lambda:10.)
++    receipt={'boot_id':lab_lease.BOOT_ID,'revoked':False,'state':'intent','expires':9.9,
++             'expected_generation':5,'operation_id':'a'*32}
++    lab_manual.prepare_motor_api()
++    with pytest.raises(ValueError,match='expired'):
++        lab_lease.validate(receipt,5)
++    assert receipt['expires']==9.9 and receipt['expected_generation']==5
+diff --git a/tests/test_manual_readback.py b/tests/test_manual_readback.py
+new file mode 100644
+index 0000000..badaccc
+--- /dev/null
++++ b/tests/test_manual_readback.py
+@@ -0,0 +1,117 @@
++"""Passive readback uses an inert fixture and the existing simulated native owner."""
++import pytest
++from so101_lab import manual_readback,teleoperation
++from test_manual_integration import setup,step
++from test_manual_input import client_for
++
++
++@pytest.fixture
++def diagnostics(setup,monkeypatch):
++    source,clock,bus = setup
++    monkeypatch.setattr(manual_readback,'time',clock)
++    reads = []
++    for motor in bus.motors.values():
++        motor.model = 'fixture'
++    bus.model_ctrl_table = {'fixture':dict.fromkeys(manual_readback.REGISTERS)}
++    def read(name,joint,**options):
++        assert options == {'normalize':False,'num_retry':0}
++        assert bus.commands, 'Readback must follow the ordinary control send'
++        reads.append((name,joint,len(bus.commands)))
++        clock.advance(.00001)
++        return {'Goal_Position':bus.commands[-1][joint],
++                'Present_Position':bus.positions[joint]}.get(name,7)
++    monkeypatch.setattr(bus,'read',read,raising=False)
++    return source,clock,bus,reads
++
++
++def test_request_is_passive_and_one_capture_is_cached_after_send(diagnostics):
++    source,clock,bus,reads = diagnostics
++    receipt = source.request_readback('elbow_flex')
++    assert receipt['pending'] and not bus.commands and not reads
++    with pytest.raises(ValueError,match='already pending'):
++        source.request_readback('shoulder_pan')
++    sample = step(source,clock,1,{'elbow_flex':-1.})
++    result = sample['manual_readback']
++    assert result['request_id'] == receipt['request_id'] and not result['pending']
++    assert result['clock'] == 'CLOCK_MONOTONIC' and result['units'] == 'raw_sdk'
++    assert result['action_timestamp_ns'] <= result['read_start_ns'] <= result['read_end_ns']
++    assert len(reads) == 7 and not result['errors']
++    assert result['registers']['Goal_Position'] == bus.commands[0]['elbow_flex']
++    assert set(result['register_timestamps_ns']) == set(manual_readback.REGISTERS)
++    cached = step(source,clock,2,{})['manual_readback']
++    assert cached == result and len(reads) == 7
++    cached['registers']['Goal_Position'] = -999
++    assert source.manual_readback_status() == result
++
++
++def test_read_errors_and_optional_register_are_explicit_and_not_retried(diagnostics,monkeypatch):
++    source,clock,bus,reads = diagnostics
++    original = bus.read
++    bus.model_ctrl_table['fixture'].pop('Goal_Position_2')
++    def read(name,joint,**options):
++        if name == 'Present_Current':
++            reads.append((name,joint,0))
++            raise TimeoutError('fixture unavailable')
++        return original(name,joint,**options)
++    monkeypatch.setattr(bus,'read',read)
++    source.request_readback('elbow_flex')
++    result = step(source,clock,1)['manual_readback']
++    assert set(result['errors']) == {'Present_Current','Goal_Position_2'}
++    assert result['registers']['Present_Current'] is None
++    assert result['registers']['Goal_Position_2'] is None and len(reads) == 6
++    assert all(value.startswith('unavailable:') for value in result['errors'].values())
++    step(source,clock,2)
++    assert len(reads) == 6
++
++
++def test_stop_before_capture_and_during_registers_prevents_further_reads(diagnostics):
++    source,clock,bus,reads = diagnostics
++    source.request_readback('elbow_flex')
++    source.clear()
++    assert source.manual_readback_status()['cancelled']
++    step(source,clock,1)
++    assert not reads
++    source.request_readback('elbow_flex')
++    clock.advance()
++    sample = source.sample(2,stop=lambda:bool(reads),require_images=False)
++    result = sample['manual_readback']
++    assert len(reads) == 1 and len(result['errors']) == 6
++    assert not result['pending'] and result['cancelled']
++    before = len(bus.commands)
++    with pytest.raises(InterruptedError):
++        source.sample(3,stop=lambda:True,require_images=False)
++    assert len(bus.commands) == before and len(reads) == 1
++
++
++def test_http_is_queued_only_and_keeps_stop_owner_and_manual_fences(diagnostics,monkeypatch):
++    source,clock,bus,reads = diagnostics
++    client = client_for(source,monkeypatch)
++    body = {'joint':'elbow_flex','expected_generation':3,'operation_id':'owned'}
++    for update in ({'expected_generation':True},{'expected_generation':2},
++                   {'operation_id':'other'},{'joint':'unknown'}):
++        assert client.post('/api/lab/manual/readback',json={**body,**update}).status_code == 409
++    receipt = client.post('/api/lab/manual/readback',json=body)
++    assert receipt.status_code == 200 and receipt.json()['pending']
++    assert not reads and not bus.commands
++    assert client.post('/api/lab/manual/readback',json=body).status_code == 409
++
++
++def test_cached_status_survives_stop_without_reading_bus(diagnostics,tmp_path):
++    source,clock,bus,reads = diagnostics
++    manager = teleoperation.TeleoperationManager(tmp_path)
++    manager.source = source
++    source.request_readback('elbow_flex')
++    assert manager.status()['manual_readback']['pending']
++    sample = step(source,clock,1)
++    manager._record_sample(sample,1)
++    source.close()
++    result = manager.status()['manual_readback']
++    assert result == sample['manual_readback'] and len(reads) == 7
++    assert not result['pending'] and not result['cancelled']
++
++
++def test_invalid_joint_cannot_queue_or_construct_another_owner(diagnostics):
++    source,clock,bus,reads = diagnostics
++    with pytest.raises(ValueError,match='known native joint'):
++        source.request_readback('not_a_joint')
++    assert source.manual_readback_status() is None and not reads and not bus.commands
+diff --git a/tests/test_technical_recording.py b/tests/test_technical_recording.py
+new file mode 100644
+index 0000000..96d607b
+--- /dev/null
++++ b/tests/test_technical_recording.py
+@@ -0,0 +1,87 @@
++"""Technical hardware metadata/gates are checked with inert temporary file fixtures only."""
++import hashlib
++import json
++import socket
++from pathlib import Path
++from types import SimpleNamespace
++import pytest
++from so101_lab import recording
++
++TECHNICAL={'recording_protocol':'technical_hardware_check','recording_actor':'codex_agent',
++           'user_attended_authorization':True,'training_demonstration':False}
++
++
++@pytest.fixture(autouse=True)
++def no_devices(monkeypatch):
++    import serial,cv2
++    def denied(*args,**kwargs):
++        pytest.fail('No physical device, network, or servo acquisition in technical metadata fixtures')
++    monkeypatch.setattr(socket.socket,'connect',denied)
++    monkeypatch.setattr(serial,'Serial',denied)
++    monkeypatch.setattr(cv2,'VideoCapture',denied)
++
++
++def finalized(tmp_path,monkeypatch,settings,source='hardware'):
++    manager=recording.RecordingManager(tmp_path)
++    dataset=manager.create_dataset('temporary gate fixture','not a physical result',source=source,**settings)
++    path=Path(dataset['path']);episode=path/'episodes'/'ep_fixture';episode.mkdir()
++    frames_hash='a'*64
++    (episode/'episode.json').write_text(json.dumps({'status':'complete'}))
++    catalogue=json.loads((path/'dataset.json').read_text())
++    catalogue['dataset_sha256']=hashlib.sha256(json.dumps([('ep_fixture',frames_hash)],separators=(',',':')).encode()).hexdigest()
++    (path/'dataset.json').write_text(json.dumps(catalogue))
++    def validation(*args,**kwargs):
++        return {'episode_id':'ep_fixture','session_id':'fixture-only','frames':2,'frames_sha256':frames_hash}
++    monkeypatch.setattr(recording,'_validate_episode_raw',validation)
++    report=recording.finalize_dataset_path(path,allow_test_data=source=='synthetic_test')
++    return report,json.loads((path/'dataset.json').read_text())
++
++
++def test_valid_technical_hardware_remains_real_source_but_is_ineligible(tmp_path,monkeypatch):
++    report,dataset=finalized(tmp_path,monkeypatch,TECHNICAL)
++    assert report['finalized'] and report['status']=='valid' and not report['errors']
++    assert report['source']=='hardware' and dataset['source']=='hardware' and dataset['test_only'] is False
++    assert report['training_eligible'] is False and dataset['finalization']['training_eligible'] is False
++    assert report['data_kind']=='technical_hardware_check' and report['recording_actor']=='codex_agent'
++    assert report['user_attended_authorization'] is True and report['training_demonstration'] is False
++    assert 'technical_hardware_check' in report['training_exclusion_reason']
++    assert dataset['finalization']['training_exclusion_reason']==report['training_exclusion_reason']
++
++
++@pytest.mark.parametrize('settings',[{}, {'recording_protocol':'standard'},{'recording_protocol':'scientific_story'}])
++def test_other_hardware_recording_defaults_are_unchanged(tmp_path,monkeypatch,settings):
++    report,dataset=finalized(tmp_path,monkeypatch,settings)
++    assert report['finalized'] and report['training_eligible'] is True
++    assert dataset['finalization']['training_eligible'] is True
++    assert 'data_kind' not in report and 'training_exclusion_reason' not in report
++    assert 'recording_actor' not in dataset
++
++
++def test_episode_actor_and_authorization_are_persisted_from_explicit_settings(tmp_path):
++    manager=recording.RecordingManager(tmp_path)
++    dataset=manager.create_dataset('temporary metadata fixture','not an operator demonstration',source='hardware',**TECHNICAL)
++    manager.source=SimpleNamespace(begin_episode=lambda:None)
++    writer=manager._new_writer(Path(dataset['path']),dataset,'fixture-session',{'fps':30,'input_mode':'manual'},{'source':'metadata_fixture'})
++    try:
++        saved=json.loads((writer.partial/'episode.json').read_text())
++        assert saved['source']=='hardware' and saved['test_only'] is False
++        assert saved['data_kind']=='technical_hardware_check' and saved['recording_actor']=='codex_agent'
++        assert saved['user_attended_authorization'] is True and saved['training_demonstration'] is False
++        assert saved['operator_labels']=={} and 'outcome' not in saved
++    finally:
++        writer.finish(status='incomplete',reason='temporary software metadata fixture cleanup')
++
++
++def test_missing_authorization_or_actor_is_never_invented():
++    classification=recording.technical_recording_metadata({'recording_protocol':'technical_hardware_check'})
++    assert classification['recording_actor'] is None
++    assert classification['user_attended_authorization'] is None
++    assert classification['training_demonstration'] is False
++    malformed=recording.technical_recording_metadata({'recording_protocol':'technical_hardware_check','user_attended_authorization':'true'})
++    assert malformed['user_attended_authorization'] is None
++
++
++def test_synthetic_fixture_source_is_not_relabelled_hardware(tmp_path,monkeypatch):
++    report,dataset=finalized(tmp_path,monkeypatch,TECHNICAL,source='synthetic_test')
++    assert report['source']=='synthetic_test' and dataset['source']=='synthetic_test'
++    assert dataset['test_only'] is True and report['training_eligible'] is False

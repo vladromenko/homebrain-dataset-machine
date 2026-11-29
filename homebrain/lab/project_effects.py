@@ -7,7 +7,7 @@ def key(geometry):
 
 def component(session):
     kind=session.get('project_state',{}).get('operator',{}).get('task_kind')
-    return kind=='component_pilot' if kind else session['task_id'].startswith('component-pilot-')
+    return kind in ('component_pilot','technical_hardware_check') if kind else session['task_id'].startswith('component-pilot-')
 
 
 def reviewed(geometry):

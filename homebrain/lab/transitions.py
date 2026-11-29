@@ -175,7 +175,9 @@ async def review_viewpoint(lab, session, arguments):
         raise ValueError('The overview changed after this review opened. Inspect the new frame before confirming.')
     lab.journal.profile('camera_geometry', {**geometry, 'generic_reviewed_revision': geometry.get('revision'),
         'generic_reviewed_change_id':geometry.get('change_id')})
-    receipt = {'source': 'operator_framing_review', 'revision': geometry.get('revision'),
+    technical=session.get('task_id')=='so101-technical-hardware-check'
+    receipt = {'source': 'agent_framing_review' if technical else 'operator_framing_review', 'revision': geometry.get('revision'),
                'metric_geometry_valid': False, 'scientific_station_qualification': False}
+    if technical:receipt['actor']='codex_agent'
     session['receipts'].append(receipt)
     return receipt

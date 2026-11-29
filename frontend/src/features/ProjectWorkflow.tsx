@@ -6,7 +6,7 @@ export function ProjectWorkflow({session,onSelectTask,busy}:any) {
  const operator=session.project_state.operator;
  if(!operator)return null;
  const phases=operator.ordered_phases.filter((phase:string)=>!['reset','retained'].includes(phase)||phase===operator.current_phase);
- return <Card className="project-workflow"><h3>{['component_pilot','station'].includes(operator.task_kind)?'Smart Swarm / SO101 pilot':'Smart Swarm / distributed story'}</h3>
+ return <Card className="project-workflow"><h3>{operator.task_kind==='technical_hardware_check'?'Smart Swarm / technical hardware check':['component_pilot','station'].includes(operator.task_kind)?'Smart Swarm / SO101 pilot':'Smart Swarm / distributed story'}</h3>
   <div className="journey" aria-label="Project protocol phases">{phases.map((phase:string)=><span key={phase}
    aria-current={phase===operator.current_phase?'step':undefined} className={phase===operator.current_phase?'done':''}>{phase.replaceAll('_',' ')}</span>)}</div>
   {operator.parent_attempt_id&&<p>Replacement attempt {operator.attempt_number||2}. Original evidence remains retained.</p>}

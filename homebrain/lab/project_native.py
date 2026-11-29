@@ -32,6 +32,8 @@ async def enable(lab, session, entry, native, arguments):
         raise PermissionError('Native control or recording is already active. Reconcile its owner first.')
     generation = expected(arguments,native['hardware_stop_generation'])
     selected = mode(arguments,session)
+    if session.get('project_state',{}).get('operator',{}).get('task_kind')=='technical_hardware_check' and selected!='manual':
+        raise PermissionError('The attended technical hardware check permits manual input only')
     operation = lab.controls.permit(session,generation)
     bind(entry,selected,operation,generation)
     entry['owned'] = True
