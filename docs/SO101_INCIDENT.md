@@ -30,7 +30,7 @@ Three calibration files and 208 pre-existing metadata/frame-manifest files were 
 - Queue one passive servo-register readback on the existing native owner, after its ordinary send; no additional serial owner or register writes.
 - Correct the Smart Swarm technical preflight: an absent `stop_errors` field on a running controller is not a reported STOP failure.
 
-The numerical movement limits, motor gains and calibrations were not increased or changed to pass a check. Native bounds remain 2 degrees per arm step/tracking lead, 3 percent calibrated gripper range and 45 degrees/second native speed; the tested manual precision mode uses 7.5 degrees/second.
+The numerical movement limits, motor gains and calibrations were not increased or changed to pass a check. The tested manual path retains 2 degrees per arm step/tracking lead, 3 percent calibrated gripper range and 45 degrees/second native speed; the tested manual precision mode uses 7.5 degrees/second.
 
 ## Hardware observations and failed checks
 
@@ -40,7 +40,7 @@ Elbow starts near its positive calibrated boundary: approximately 96.747 degrees
 
 Passive readback confirmed that the motor receives the goal: during a negative point check Goal_Position was 3059 and Present_Position 3081, with Status 0 and no read errors. This establishes goal delivery, not achievement of the requested position. Raw current/load values are uncalibrated SDK values, not measured force.
 
-A test of renderer suspension was invalid: CDP did not suppress outgoing held-key packets, and the displacement guard was evaluated too late. Wrist roll moved 12.484 degrees, exceeding the test bound. The robot was stopped and devices closed. The failed evidence is preserved and the scenario retired. A subsequent one-packet expiry/page-close/reload check passed without automatic restart.
+A test of renderer suspension was invalid: CDP did not suppress outgoing held-key packets, and the displacement guard was evaluated too late. Wrist roll was observed to move at least 12.484 degrees, exceeding the test bound. The robot was stopped and devices closed. The failed evidence is preserved and the scenario retired. A subsequent one-packet expiry/page-close/reload check passed without automatic restart.
 
 One complete ordinary technical episode was saved and reopened: `ep_20261129T193211_8a35c5e62d`, dataset `ds_35be50d778f44dbb`, 109 frames / 3.722582125 seconds. Both cameras, measured state and transmitted actions were inspected. Writer-owned wrist/gripper control, release, STOP, save and reload were verified in separate recorded checks. The actor is `codex_agent`; outcome remains unknown; the recording is excluded from training demonstrations and scientific history.
 

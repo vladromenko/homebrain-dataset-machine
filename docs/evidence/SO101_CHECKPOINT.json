@@ -1,0 +1,332 @@
+{
+  "schema": "homebrain.so101.checkpoint.v1",
+  "status": "OPEN",
+  "observed_unix_s": 1795974708.8523097,
+  "installed_health": {
+    "service_id": "homebrain-lab",
+    "contract_version": "homebrain.lab.v1",
+    "source_commit": "cbecd1680138402f3123d97bbba688ed6e382482",
+    "source_dirty": false,
+    "frontend": {
+      "app_id": "homebrain-lab-operator",
+      "source_commit": "cbecd1680138402f3123d97bbba688ed6e382482",
+      "frontend_hash": "b0816b7596cf102ab01ab3e90f98c2cba2292aff5d5e90628849f6928004fe27",
+      "built_at": "2026-11-29T17:39:52.054Z",
+      "assets_verified": true,
+      "matches_backend": true,
+      "state": "ready"
+    },
+    "status": "ready"
+  },
+  "pins": {
+    "studio": {
+      "repository": "vladromenko/so101-lerobot-imitation-learning",
+      "baseline": "5c5c8043668db08601b68f1c0fa11a0c77e3dbc2",
+      "branch": "codex/homebrain-lab-fence",
+      "adapter_commit": "3eaf106e35e917d48bcdef1f90f0e2e9030bda7d"
+    },
+    "explorer": {
+      "repository": "vladromenko/explorer-4.0",
+      "baseline": "89bba26780619ddec7355da60c7b57a006711daf",
+      "branch": "codex/homebrain-lab-api",
+      "adapter_commit": "862dd99609db62c7e277fb7650e65abedda0afbb"
+    },
+    "smart_swarm": {
+      "repository": "vladromenko/smart-swarm",
+      "branch": "codex/smart-swarm-lab-plugin",
+      "commit": "dd53442139e7d11f13068b7f87078ed1825fcd28"
+    },
+    "mac_launcher": {
+      "repository": "vladromenko/robot-lab-menu",
+      "commit": "6f243f51de276704c55d7c02e48932061ed95576",
+      "release": "v0.2.0-mac.2"
+    },
+    "lan_proxy": {
+      "package": "caddy",
+      "version": "2.6.2-6ubuntu0.24.04.3",
+      "source": "Ubuntu noble-updates arm64 package; apt verified archive",
+      "bind": "192.168.0.168:8443"
+    }
+  },
+  "native_runtime_adapter": "3eaf106e35e917d48bcdef1f90f0e2e9030bda7d",
+  "calibration_files_unchanged": 3,
+  "preexisting_metadata_and_frame_manifests_unchanged": 208,
+  "native_idle": true,
+  "native_teleoperation_stop_state": "devices_closed",
+  "real_smart_swarm_recording_verified": false,
+  "placement_or_training_demonstration_claimed": false,
+  "native_hardware_fault_established": false,
+  "latest_checks": [
+    {
+      "status": "MEASUREMENTS_CAPTURED",
+      "source": "518780e3bbb7a0c2ef4fa3eb1e66d15a25cbe479",
+      "native_adapter": "08bfd7857ccd935d5802cbedc1cfd99a2d322495",
+      "phase": null,
+      "error": null,
+      "before_record_point": null,
+      "id": "elbow-followup-2026-11-29T17-20-00.532Z",
+      "directions": [
+        {
+          "direction": -1,
+          "final_measured_displacement": -0.0879120879120876,
+          "before": {
+            "Goal_Position": 3085,
+            "Present_Position": 3085,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "during": {
+            "Goal_Position": 3059,
+            "Present_Position": 3081,
+            "Present_Current": 4,
+            "Present_Load": 100,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "after_release": {
+            "Goal_Position": 3081,
+            "Present_Position": 3081,
+            "Present_Current": 3,
+            "Present_Load": 88,
+            "Moving": 1,
+            "Status": 0,
+            "Goal_Position_2": 450
+          },
+          "settled": {
+            "Goal_Position": 3084,
+            "Present_Position": 3084,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "stop": {
+            "received_ms": 1795972804723,
+            "generation": 14116020782,
+            "state": "devices_closed",
+            "errors": []
+          }
+        },
+        {
+          "direction": 1,
+          "final_measured_displacement": 0.0879120879120876,
+          "before": {
+            "Goal_Position": 3084,
+            "Present_Position": 3084,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "during": {
+            "Goal_Position": 3091,
+            "Present_Position": 3085,
+            "Present_Current": 1,
+            "Present_Load": -36,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "after_release": {
+            "Goal_Position": 3085,
+            "Present_Position": 3085,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "settled": {
+            "Goal_Position": 3085,
+            "Present_Position": 3085,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "stop": {
+            "received_ms": 1795972809739,
+            "generation": 14116020785,
+            "state": "devices_closed",
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "status": "MEASUREMENTS_CAPTURED",
+      "source": "518780e3bbb7a0c2ef4fa3eb1e66d15a25cbe479",
+      "native_adapter": "3eaf106e35e917d48bcdef1f90f0e2e9030bda7d",
+      "phase": null,
+      "error": null,
+      "before_record_point": null,
+      "id": "elbow-followup-2026-11-29T17-23-09.489Z",
+      "directions": [
+        {
+          "direction": -1,
+          "final_measured_displacement": -0.0879120879120876,
+          "before": {
+            "Goal_Position": 3085,
+            "Present_Position": 3085,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "during": {
+            "Goal_Position": 3067,
+            "Present_Position": 3082,
+            "Present_Current": 2,
+            "Present_Load": 68,
+            "Moving": 1,
+            "Status": 0,
+            "Goal_Position_2": 32918
+          },
+          "after_release": {
+            "Goal_Position": 3081,
+            "Present_Position": 3083,
+            "Present_Current": 0,
+            "Present_Load": 20,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "settled": {
+            "Goal_Position": 3084,
+            "Present_Position": 3084,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "stop": {
+            "received_ms": 1795972994380,
+            "generation": 14335671258,
+            "state": "devices_closed",
+            "errors": []
+          }
+        },
+        {
+          "direction": 1,
+          "final_measured_displacement": 0.0879120879120876,
+          "before": {
+            "Goal_Position": 3084,
+            "Present_Position": 3084,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "during": {
+            "Goal_Position": 3091,
+            "Present_Position": 3085,
+            "Present_Current": 1,
+            "Present_Load": -32,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "after_release": {
+            "Goal_Position": 3085,
+            "Present_Position": 3085,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "settled": {
+            "Goal_Position": 3085,
+            "Present_Position": 3085,
+            "Present_Current": 0,
+            "Present_Load": 0,
+            "Moving": 0,
+            "Status": 0,
+            "Goal_Position_2": 0
+          },
+          "stop": {
+            "received_ms": 1795972999779,
+            "generation": 14335671261,
+            "state": "devices_closed",
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "status": "NOT_VERIFIED",
+      "source": "e9707bd8ae710268020bec6b628c54c83eaa41ac",
+      "native_adapter": null,
+      "phase": "writer handover",
+      "error": "Error: Bounded readback failed: writer handover",
+      "before_record_point": {
+        "joint": "wrist_roll",
+        "direction": -1,
+        "before": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          6.637362637362638,
+          8.868299139642621
+        ],
+        "after": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          5.846153846153846,
+          8.868299139642621
+        ],
+        "delta": -0.791208791208792,
+        "sample_ns": 15233604326318
+      },
+      "id": "smart-technical-recording-2026-11-29T17-37-27.864Z"
+    },
+    {
+      "status": "NOT_VERIFIED",
+      "source": "cbecd1680138402f3123d97bbba688ed6e382482",
+      "native_adapter": null,
+      "phase": "manual before recorder",
+      "error": "Error: No sufficient measured control response before recording",
+      "before_record_point": {
+        "joint": "wrist_roll",
+        "direction": 1,
+        "before": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          5.846153846153846,
+          8.868299139642621
+        ],
+        "after": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          5.934065934065934,
+          8.868299139642621
+        ],
+        "delta": 0.08791208791208849,
+        "sample_ns": 15439409124447
+      },
+      "id": "smart-technical-recording-2026-11-29T17-40-56.659Z"
+    }
+  ],
+  "plan": "../SO101_INCIDENT.md",
+  "archive": {
+    "moved_entries": 45,
+    "raw_data_in_git": false
+  }
+}
