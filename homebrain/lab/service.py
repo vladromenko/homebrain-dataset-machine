@@ -79,9 +79,12 @@ class Lab:
                 self.journal.save_session(current)
             native=await self.native.request('studio','/api/lab/status')
             dataset=current['native_ids'].get('studio_dataset_id') or current['readiness'].get('component',{}).get('native_dataset_id')
+            current['readiness']['native_control_active']=bool(native.get('teleoperation',{}).get('active'))
             current['recording']=native['recording'] if dataset and native['recording'].get('dataset_id')==dataset else {'state':'No native recording bound','active':False}
             current["project_state"]["homebrain_operations"] = self.journal.operations(identifier)
             self.pending(current)
+            if any(row.get('status')=='unknown' for row in current['pending_work']):
+                current['permitted_actions']=['reconcile']
             current['project_state']['overview_geometry'] = self.journal.profile('camera_geometry') or {}
             return await decorate(self, current)
         unresolved = [row for row in self.journal.unresolved() if row['session_id'] == identifier]

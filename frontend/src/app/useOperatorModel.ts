@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {api,lab,type Task} from '@/lib/api';
+import {controlConnected} from '@/features/Workspace';
 import {useControl} from '@/features/useControl';
 import {useOperatorPage} from './useOperatorPage';
 import {useAction,useOverview,useSession,useTasks,useTaskCard} from './useWorkspace';
@@ -12,7 +13,7 @@ export function useOperatorModel() {
  const data=useOverview();const selected=useSession();const target=useSession('homebrain-control-session','homebrain-control-session');
  const {session,setSession}=selected;const task=useTaskCard(session);const tasks=useTasks(project,group);
  const owner=target.session||session;
- const control=useControl((page==='Projects'&&!projectHome&&owner?.session_id===session?.session_id)||(page==='Robots'&&view.route!=='Simulation'&&view.section!=='sensors'&&view.robot_id===owner?.robot_id)?owner:null);
+ const control=useControl((!owner||controlConnected(owner))&&((page==='Projects'&&!projectHome&&owner?.session_id===session?.session_id)||(page==='Robots'&&view.route!=='Simulation'&&view.section!=='sensors'&&view.robot_id===owner?.robot_id))?owner:null);
  const actions=useAction(session,setSession,data.setError,'homebrain-session',control.ready);
  const controlActions=useAction(target.session,target.setSession,data.setError,'homebrain-control-session',control.ready);
  useEffect(()=>{if(session)setProject(session.project_id==='manual-control'?'demonstrations':session.project_id);},[session?.project_id]);

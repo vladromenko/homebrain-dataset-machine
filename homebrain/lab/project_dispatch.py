@@ -13,6 +13,9 @@ async def dispatch(lab,operation,request):
     session=await lab.snapshot(request.session_id)
     if session['revision']!=request.expected_revision:
         raise ValueError('Project revision changed; refresh before acting')
+    authority=session.get('project_state',{}).get('operator',{}).get('phase_authority')
+    if request.action=='enable_control' and authority and authority.get('control_target')!=session['robot_id']:
+        raise PermissionError('This is a fixed observation phase. Native control remains stopped.')
     geometry=lab.journal.profile('camera_geometry') or {}
     if request.action=='review_viewpoint':
         if not component(session):

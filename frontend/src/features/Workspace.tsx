@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { NativeControl } from './NativeControl';
+import {Progress} from './Progress';
+import {ProjectWorkflow} from './ProjectWorkflow';
 import { ProjectAction } from './ProjectAction';
 import { RecordingStatus } from './RecordingStatus';
 import { CameraGrid } from './CameraGrid';
@@ -15,13 +17,14 @@ const labels: Record<string, string> = {
   retry_validation: 'Retry validation', reconcile: 'Reconcile native state',
 };
 
-export function Workspace({ session, task, control, busy, onAction }: any) {
+export function Workspace({ session, task, control, busy, onAction,onSelectTask }: any) {
   return <div className="workspace">
     <div className="section-heading"><div>
       <div className="eyebrow">{session.project_id === 'smart-swarm' ? 'SMART SWARM' : 'DEVELOPMENT COLLECTION'}</div>
       <h1>{task?.title || session.task_id}</h1>
     </div><Diagnostics session={session}/></div>
-    <Journey session={session}/>
+    {session.project_state.operator?<ProjectWorkflow {...{session,onSelectTask,busy}}/>:<Journey session={session}/>}
+    {session.project_state.operator&&<Progress project={session.project_id} scope={session.project_state.operator.task_kind==='station'?'component_pilot':session.project_state.operator.task_kind} revision={session.revision}/>}
     <Card className="instruction"><div><span className="eyebrow">CURRENT INSTRUCTION</span>
       <h2>{session.instruction}</h2>
       <p>{session.robot_id.toUpperCase()} · {task?.control_profile || 'Project native profile'} ·
@@ -32,10 +35,10 @@ export function Workspace({ session, task, control, busy, onAction }: any) {
     </div>}
     <ViewpointReview session={session} onAction={onAction} busy={busy}/>
     <RecordingStatus session={session}/><CameraGrid session={session} task={task}/>
-    <div className="workspace-bottom"><Setup task={task}/><ControlCard session={session} control={control}/></div>
+    <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard session={session} control={control}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
     {session.project_id === 'smart-swarm' ? <>
-      <Button variant="outline" disabled={busy || !control.connected || !!session.recording.active || !!session.pending_work.length}
-        onClick={() => onAction('enable_control', {})}>Enable native control</Button>
+      {controlPermitted(session)&&<Button variant="outline" disabled={busy || !control.connected || !control.ready?.() || !!session.recording.active || !!session.pending_work.length || session.readiness.native_control_active===true}
+        onClick={() => onAction('enable_control', {})}>{session.readiness.native_control_active?'Native control enabled':'Enable native control'}</Button>}
       <ProjectAction session={session} busy={busy} onAction={onAction}/>
     </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected}/>}
   </div>;
@@ -124,4 +127,14 @@ export function ViewpointReview({session, onAction, busy}: any) {
         geometry:{revision:geometry.revision??null,change_id:geometry.change_id??null}})}>Confirm reframed view</Button>
     </>}
   </Card>;
+}
+
+export function controlPermitted(session:any) {
+ const authority=session.project_state.operator?.phase_authority;
+ return !authority||authority.control_target===session.robot_id;
+}
+
+export function controlConnected(session:any) {
+ return controlPermitted(session)||(session.project_id==='smart-swarm'&&session.state==='save'&&
+  (session.recording.active||session.recording.state==='saving'));
 }

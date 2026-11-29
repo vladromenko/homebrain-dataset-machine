@@ -192,6 +192,9 @@ async def reconcile_unknown(lab, session):
 async def reconcile_project(lab, operation, request):
     session = lab.journal.session(request.session_id)
     await project_operations(lab, session)
+    from .project_recovery import reconcile_peer
+    await reconcile_peer(lab,session)
+    await project_operations(lab,session)
     unresolved = [row for row in lab.journal.unresolved()
                   if row['session_id']==session['session_id'] and row['id']!=operation]
     native = await lab.native.request('studio','/api/lab/status')

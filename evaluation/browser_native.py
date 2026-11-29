@@ -14,13 +14,13 @@ class FixtureNative:
         self.jpeg=cv2.imencode('.jpg',image)[1].tobytes()
 
     def studio(self):
-        receipt={'dataset_id':'ds_'+'a'*16,'session_id':'fixture-native','episode_id':'fixture-episode',
+        receipt=getattr(self,'project_receipt',None) or {'dataset_id':'ds_'+'a'*16,'session_id':'fixture-native','episode_id':'fixture-episode',
                  'status':'complete','source':'synthetic_test','test_only':True}
-        return {'hardware_stop_generation':7,'jobs':[],
+        return {'hardware_stop_generation':self.generation,'jobs':[],
             'teleoperation':{'active':self.controlled,'hardware_open':self.controlled},
             'recording':{'active':self.recording,'state':'recording' if self.recording else 'ready' if self.finished else 'idle',
                 'dataset_id':receipt['dataset_id'] if self.recording or self.finished else None,
-                'session_id':'fixture-native' if self.recording or self.finished else None,'episode_id':'fixture-episode' if self.recording else None,
+                'session_id':'fixture-native' if self.recording or self.finished else None,'episode_id':receipt['episode_id'] if self.recording else None,
                 'last_episode':receipt if self.finished else None,'frames_written':42 if self.recording or self.finished else 0},
             'preview':{'active':True,'cameras':{role:{'connected':True,'last_frame_age_ms':15,'stream':{'capture_frames':10}} for role in ('top','wrist')}},
             'resources':{'device_inventory':{role:{'present':True} for role in ('leader','follower','top','wrist')}}}
@@ -48,7 +48,10 @@ class FixtureNative:
         if path=='/api/lab/lease':return {'active':{'operation_id':self.active_operation}}
         if path in ('/api/teleoperation/stop','/api/lab/lease/stop'):
             self.controlled=False;return {'stopped':True}
-        if path=='/api/record/start':self.recording=True;return {'session_id':'fixture-native'}
+        if path=='/api/record/start':
+            self.recording=True;self.finished=False
+            if hasattr(self,'project_start'):self.project_start()
+            return {'session_id':'fixture-native'}
         if path=='/api/lab/record/finish':self.recording=False;self.finished=True;return {'saving':True}
         if path.startswith('/api/episodes/'):
             return [{'storage':'episodes','metadata':self.studio()['recording']['last_episode']}] if self.finished else []
@@ -64,7 +67,7 @@ class FixtureNative:
 
     async def stop(self,robot):
         self.calls.append({'robot':robot,'path':'fixture-stop','body':{}})
-        self.controlled=False
+        self.controlled=False;self.generation+=1
         return {'stopped':True,'physical':False}
 
 
