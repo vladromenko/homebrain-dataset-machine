@@ -51,7 +51,7 @@ function ControlCamera({robot, session,onView,role = 'top'}: any) {
     <Button variant={role === 'top' ? 'secondary' : 'ghost'} onClick={() => switchView('top')}>Workspace camera</Button>
     <Button variant={role === 'wrist' ? 'secondary' : 'ghost'} onClick={() => switchView('wrist')}>Gripper camera</Button>
   </div>}<CameraTile key={`${robot}/${role}`} robot={robot} role={robot === 'so101' ? role : 'front'} refreshMs={200}
-    recordingState={session?.recording.state || 'not recording'}/></div>;
+    recordingState={session?.recording.state || session?.recording.phase || (session?.recording.recording ? 'recording' : 'not recording')}/></div>;
 }
 
 function RecordingOptions({session, task, control, actions, openTask, start}: any) {
