@@ -50,9 +50,15 @@ Versions are pinned in [frontend/package-lock.json](frontend/package-lock.json),
 
 `npm ci && npm run build` in `frontend` produces the operator assets and their build manifest. `/api/health` identifies the backend commit, frontend commit and verified asset hash. Missing assets produce an actionable service page; legacy recovery is explicitly available at `/legacy`. The browser shows build identity and mismatches. See [selective reuse](docs/SELECTIVE_REUSE.md) for the upstream patterns retained in this interface.
 
-## Camera and audio
+## Assistant memory
+
+Assistant memory uses **scoped lexical FTS5 retrieval**. Project, device, task, supersession and expiry are applied before the result limit; the actual question ranks the remaining notes. Global preferences are retained alongside relevant scoped knowledge. No separate semantic encoder is enabled by this path. Explicit requests such as “Remember that I prefer short English replies”, “Remember for this robot: …”, “Correct note 12: …” and “Forget note 12” use deterministic typed operations. Settings also provides correction/removal. Corrections preserve the original scope and source/camera invalidation dependencies. Operator notes never override current native observations or authorize movement.
+
+## Lidar readings
 
 Mobile robot **Control** and **Sensors** include **Lidar distances**: nearest valid return in metres, valid beam count, source age and a polar plot of returns within 5 m. Tank has `scan`; ROSMASTER has `scan` and `scan_rear`, preserving native names rather than inventing orientation. The nearest number uses the complete valid scan, including returns outside the plot window. Readback uses existing observers and the existing ROSMASTER agent when available; it never acquires a controller or starts recording. Invalid returns are gaps. Data older than the native 1 s requirement lose their distances/plot, and disconnection retries automatically. These sensor-local readings are observations, not qualified collision avoidance or a world-position estimate.
+
+## Camera and audio
 
 The connected Logitech C920's video and microphone interfaces were associated with the same physical USB parent and serial using Linux discovery. A real eight-second ALSA capture ran while both native camera previews continued. This establishes video acquisition, microphone availability and concurrent transport, **not English speech accuracy**: no attended reference utterance was present in that capture.
 

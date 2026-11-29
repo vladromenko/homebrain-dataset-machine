@@ -63,6 +63,8 @@ class Store:
     def forget(self, identifier):
         with self.db() as db:
             db.execute("DELETE FROM memory WHERE id=?", (identifier,))
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='memory_evidence'").fetchone():
+                db.execute('DELETE FROM memory_evidence WHERE memory_id=?', (identifier,))
 
     def index(self, path, revision="unknown"):
         content = Path(path).read_text(errors="replace")[:100000]
