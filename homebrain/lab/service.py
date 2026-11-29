@@ -145,6 +145,8 @@ class Lab:
         if request.action not in ('enable_control', 'start_recording', 'finish_recording'):
             return
         session = await self.snapshot(request.session_id)
+        from .project_control_scope import require_target
+        require_target(session, request.action)
         if session['revision'] != request.expected_revision:
             raise ValueError('Project revision changed; refresh before acting')
         entry = self.controls.require(session)

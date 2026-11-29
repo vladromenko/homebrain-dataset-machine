@@ -782,6 +782,19 @@ select {
   grid-template-columns:1fr;
   gap:8px
 }
+.lidar-panel { margin: 18px 0; }
+.lidar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.lidar-scan { padding: 16px; min-width: 0; }
+.lidar-title { display: flex; justify-content: space-between; align-items: center; }
+.lidar-nearest strong { font-size: 24px; margin-left: 8px; }
+.lidar-plot { width: 100%; max-height: 240px; color: var(--primary); }
+.lidar-missing { min-height: 120px; display: grid; place-items: center; color: var(--muted-foreground); }
+.lidar-compact .lidar-grid { grid-template-columns: 1fr; gap: 6px; }
+.lidar-compact .lidar-scan { padding: 8px; gap: 4px; }
+.lidar-compact .lidar-nearest strong { font-size: 20px; }
+.lidar-compact .lidar-scan p { margin: 4px 0; font-size: 12px; }
+.lidar-compact .lidar-missing { min-height: 0; font-size: 12px; }
+.lidar-compact small { font-size: 10px; }
 .simulation-frame {
   width:100%;
   max-height:380px;

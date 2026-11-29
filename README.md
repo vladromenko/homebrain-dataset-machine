@@ -38,6 +38,7 @@ A raw save, technical integrity, successful unassisted motor demonstration and a
 | SQLite WAL | Durable UI sessions, idempotent operation intents, uncertain outcomes, event cursors, one-use launch tickets and common memory. Native services still own actuator/writer state. |
 | Existing SO101 Studio and Explorer | Original controllers, leader mappings, watchdogs, STOP, LeRobot writers/exporters and validation. Additive adapters do not instantiate another recorder or hardware owner. |
 | Native ROS2 / MCAP and Rerun 0.44 | Namespaced sensor observations and a locally served replay/3D viewer. RRD is a derived diagnostic view; original MCAP stays in its native store. Unknown world transforms remain unknown. |
+| Existing lidar snapshots + bounded NumPy/HTTP readback + SVG | Live distances and sensor-local polar plots. Shared request-driven reads at most twice a second preserve source age, invalid returns and both ROSMASTER scanners. No additional sensor owner or recorder. |
 | Existing individual/shared MuJoCo workers | Original CAD/models, simulation ownership and supported controls. Simulation namespaces and datasets remain distinct from physical robots; dynamics are not hardware calibrated. |
 | OpenCode V2 2.4.2 + llama.cpp + Qwen3-4B CPU | Real local model/tool loops, bounded roles and server-issued specialist sessions sharing one model pool. Shell/edit/web permissions are denied. No cloud model is required. |
 | SQLite FTS5 + incremental approved-source indexing | Revision/hash-bearing repository evidence and scoped memory retrieval; changed/deleted files update the index. Credentials and raw datasets are excluded. |
@@ -50,6 +51,8 @@ Versions are pinned in [frontend/package-lock.json](frontend/package-lock.json),
 `npm ci && npm run build` in `frontend` produces the operator assets and their build manifest. `/api/health` identifies the backend commit, frontend commit and verified asset hash. Missing assets produce an actionable service page; legacy recovery is explicitly available at `/legacy`. The browser shows build identity and mismatches. See [selective reuse](docs/SELECTIVE_REUSE.md) for the upstream patterns retained in this interface.
 
 ## Camera and audio
+
+Mobile robot **Control** and **Sensors** include **Lidar distances**: nearest valid return in metres, valid beam count, source age and a polar plot of returns within 5 m. Tank has `scan`; ROSMASTER has `scan` and `scan_rear`, preserving native names rather than inventing orientation. The nearest number uses the complete valid scan, including returns outside the plot window. Readback uses existing observers and the existing ROSMASTER agent when available; it never acquires a controller or starts recording. Invalid returns are gaps. Data older than the native 1 s requirement lose their distances/plot, and disconnection retries automatically. These sensor-local readings are observations, not qualified collision avoidance or a world-position estimate.
 
 The connected Logitech C920's video and microphone interfaces were associated with the same physical USB parent and serial using Linux discovery. A real eight-second ALSA capture ran while both native camera previews continued. This establishes video acquisition, microphone availability and concurrent transport, **not English speech accuracy**: no attended reference utterance was present in that capture.
 

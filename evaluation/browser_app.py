@@ -43,9 +43,9 @@ lab.swarm=SimpleNamespace(registration=lambda:{'fixture':True},call=peer,close=l
 
 @asynccontextmanager
 async def lifespan(app):
-    worker=asyncio.create_task(lab.recover())
+    lab.fixture_recovery=asyncio.create_task(lab.recover())
     yield
-    worker.cancel();await asyncio.gather(worker,return_exceptions=True)
+    lab.fixture_recovery.cancel();await asyncio.gather(lab.fixture_recovery,return_exceptions=True)
 
 
 app=FastAPI(lifespan=lifespan)
@@ -73,15 +73,28 @@ def native_state():
     return {'controlled':lab.native.controlled,'recording':lab.native.recording,'physical':False}
 
 
+@app.post('/fixture/lidar/{state}')
+def lidar_state(state:str):
+    assert state in ('fresh','stale','offline')
+    lab.native.lidar_state=state
+    return {'physical':False}
+
+
 @app.post('/fixture/reset')
-def reset():
+async def reset():
+    lab.fixture_recovery.cancel()
+    workers=list(lab.workers)
+    for worker in workers:worker.cancel()
+    await asyncio.gather(lab.fixture_recovery,*workers,return_exceptions=True)
+    await lab.controls.shutdown()
     with lab.journal.db() as db:
         for table in ('sessions','operations','events','profiles'):db.execute('DELETE FROM '+table)
     if hasattr(lab.swarm,'project'):lab.swarm.close()
-    lab.native=FixtureNative();lab.studio.native=lab.native
+    lab.native=FixtureNative();lab.studio.native=lab.native;lab.controls=FixtureControls(lab)
     if os.environ.get('SMART_SWARM_REPLAY_SOURCE'):
         from .swarm_replay import ReplaySwarm
         lab.swarm=ReplaySwarm(lab,folder/('swarm-'+str(__import__('time').monotonic_ns())),os.environ['SMART_SWARM_REPLAY_SOURCE'])
+    lab.locks.clear();lab.fixture_recovery=asyncio.create_task(lab.recover())
     return {'physical':False}
 
 

@@ -8,6 +8,7 @@ import { blocksNewControl } from './controlSession';
 import { useStartControl } from './useStartControl';
 import { DirectionControls } from './DirectionControls';
 import { RecordingStatus } from './RecordingStatus';
+import { LidarReadings } from './LidarReadings';
 
 export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions,view}: any) {
   const current = session?.robot_id === robot && ['demonstrations','manual-control'].includes(session.project_id) ? session : null;
@@ -32,6 +33,7 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
       <p>{robot === 'so101' ? 'Press Start control, then move the physical leader arm. The follower follows your hand.' :
         'Press Start control, then hold a direction below. Release to stop. You can also use WASD or a gamepad.'}</p>
       <DirectionControls robot={robot} control={control} enabled={!!running}/>
+      <LidarReadings robot={robot} compact/>
       <NativeControl robot={robot} control={control} enabled={!!running}/>
       <p className="muted">Switching robot or leaving the window releases control. STOP stays available above.</p>
     </aside></div>

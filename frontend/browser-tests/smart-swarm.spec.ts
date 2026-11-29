@@ -1,8 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 
-test.beforeEach(async({page,context,request})=>{
+test.beforeEach(async({page,context,request,baseURL})=>{
  await request.post('/fixture/reset');
- await context.addCookies([{name:'homebrain',value:'fixture-token',url:'http://127.0.0.1:8097'}]);
+ await context.addCookies([{name:'homebrain',value:'fixture-token',url:baseURL!}]);
  await page.goto('/lab');
  await page.locator('.sidebar').getByRole('button',{name:'Projects',exact:true}).click();
  await page.getByRole('button').filter({has:page.getByRole('heading',{name:'Smart Swarm',exact:true})}).click();
