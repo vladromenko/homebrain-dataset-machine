@@ -34,12 +34,29 @@ class Controls:
             if session["robot_id"] != "so101":
                 await self.mobile(socket, session, entry)
             else:
-                await self.browser(socket, session, entry)
+                await self.so101(socket, session, entry)
         except (WebSocketDisconnect, TimeoutError, OSError, ValueError, PermissionError):
             pass
         finally:
             self.connections.pop(identifier, None)
             await self.release(session, entry)
+
+    async def so101(self, socket, session, entry):
+        tasks = [asyncio.create_task(self.browser(socket, session, entry)),
+                 asyncio.create_task(self.so101_telemetry(socket, session, entry))]
+        try:
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in done:
+                task.result()
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def so101_telemetry(self, socket, session, entry):
+        while True:
+            await self.so101_status(socket, session, entry)
+            await asyncio.sleep(.5)
 
     async def mobile(self, socket, session, entry):
         robot = session["robot_id"]
@@ -95,14 +112,9 @@ class Controls:
             from .so101_input import window
             await socket.send_json({'kind':'browser_lease','focused':time.monotonic()-entry['last_packet']<.7,
                                     'input_epoch':entry['input_epoch'],'input_window':window(entry)})
-            if session['robot_id']=='so101' and packet['kind']=='heartbeat':
-                await self.so101_status(socket,session,entry)
 
     async def so101_status(self, socket, session, entry):
-        if time.monotonic()-entry.get('status_at',0)<.5:
-            return
         from .so101_input import capabilities
-        entry['status_at'] = time.monotonic()
         status = await self.lab.native.request('studio','/api/lab/status')
         status['manual'] = await capabilities(self.lab,session)
         await socket.send_json({'kind':'native_status','data':status})
