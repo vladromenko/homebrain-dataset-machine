@@ -12,6 +12,7 @@ class FixtureNative:
         self.calls=[];self.controlled=False;self.recording=False;self.finished=False;self.owner=None;self.active_operation=None;self.generation=7
         self.lidar_state='fresh'
         self.input_mode=None;self.manual_sequence=-1;self.require_neutral=False
+        self.dataset_catalog=fixture_recording_datasets();self.dataset_id='ds_'+'a'*16
         self.mobile_sequence=0;self.archives=[];self.collections={};self.operations={}
         self.mobile={'robot':None,'phase':'idle','session_id':None,'episode_id':None,'last_episode_id':None,'native_owner':None,'collection_id':None}
         image=np.zeros((480,640,3),dtype=np.uint8)
@@ -20,9 +21,9 @@ class FixtureNative:
 
     def studio(self):
         controlled=self.controlled and not self.mobile['robot'];recording=self.recording and not self.mobile['robot'];finished=self.finished and not self.mobile['robot']
-        receipt=getattr(self,'project_receipt',None) or {'dataset_id':'ds_'+'a'*16,'session_id':'fixture-native','episode_id':'fixture-episode',
+        receipt=getattr(self,'project_receipt',None) or {'dataset_id':self.dataset_id,'session_id':'fixture-native','episode_id':'fixture-episode',
                  'status':'complete','source':'synthetic_test','test_only':True}
-        return {'hardware_stop_generation':self.generation,'jobs':[],
+        return {'hardware_stop_generation':self.generation,'jobs':[],'datasets':self.dataset_catalog,
             'teleoperation':{'active':controlled,'hardware_open':controlled,'input_mode':self.input_mode},
             'manual':fixture_manual(self.input_mode),
             'recording':{'active':recording,'state':'recording' if recording else 'ready' if finished else 'idle',
@@ -116,7 +117,9 @@ class FixtureNative:
         if path.startswith('/api/status') or path=='/api/lab/status':return self.studio()
         if path=='/api/lab/manual/capabilities':return fixture_manual(self.input_mode)
         if path=='/api/lab/manual/input':return self.manual_input(body)
-        if path=='/api/datasets':return {'dataset_id':'ds_'+'a'*16}
+        if path=='/api/datasets':
+            dataset={'dataset_id':'ds_'+'a'*16,**body,'cameras':['wrist'] if body['camera_mode']=='wrist_only' else ['top','wrist']}
+            self.dataset_catalog.append(dataset);return dataset
         if path.startswith('/api/teleoperation/start'):
             from urllib.parse import parse_qs,urlsplit
             self.input_mode=parse_qs(urlsplit(path).query).get('input_mode',['leader'])[0]
@@ -125,6 +128,7 @@ class FixtureNative:
         if path in ('/api/teleoperation/stop','/api/lab/lease/stop'):
             self.controlled=False;return {'stopped':True}
         if path=='/api/record/start':
+            self.dataset_id=body['dataset_id']
             self.input_mode=body.get('input_mode',self.input_mode or 'leader');self.manual_sequence=-1
             self.recording=True;self.finished=False
             if hasattr(self,'project_start'):self.project_start()
@@ -135,6 +139,7 @@ class FixtureNative:
         if path.endswith('/validate'):return {'id':'fixture-validation','state':'running'}
         if path=='/api/lab/jobs/fixture-validation':return {'id':'fixture-validation','state':'completed','source':'synthetic_test'}
         return {}
+
 
     def manual_input(self, body):
         if not self.controlled or self.input_mode!='manual' or body['expected_generation']!=self.generation:
@@ -160,6 +165,12 @@ class FixtureNative:
         if self.mobile['robot']==robot:self.mobile_finish('aborted',interrupted=True)
         self.controlled=False;self.generation+=1
         return {'stopped':True,'physical':False}
+
+
+def fixture_recording_datasets():
+    """Native contract fiction in an outbound-network-denied, visibly marked harness."""
+    return [{'dataset_id':'ds_'+'b'*16,'name':'FIXTURE ONLY existing wrist dataset','task':'FIXTURE ONLY retained task',
+             'source':'hardware','camera_mode':'wrist_only','cameras':['wrist'],'episodes':3,'fixture':True}]
 
 
 def fixture_lidar(robot,state):

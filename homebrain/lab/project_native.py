@@ -30,6 +30,8 @@ async def control(lab, request):
 async def enable(lab, session, entry, native, arguments):
     if native['teleoperation'].get('active') or native['recording'].get('active'):
         raise PermissionError('Native control or recording is already active. Reconcile its owner first.')
+    if session['project_state'].get('operator',{}).get('task_kind')=='component_pilot' and session['project_state'].get('input_mode_bound') is False:
+        raise PermissionError('Prepare this pilot in its selected input mode before Start control.')
     generation = expected(arguments,native['hardware_stop_generation'])
     selected = mode(arguments,session)
     if session.get('project_state',{}).get('operator',{}).get('task_kind')=='technical_hardware_check' and selected!='manual':

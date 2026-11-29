@@ -14,7 +14,7 @@ export function InputMode({mode,setMode,enabled,busy}:any) {
  return <label className="input-mode">SO101 input mode<select aria-label="SO101 input mode" value={mode}
   disabled={enabled||busy} onChange={event=>setMode(event.target.value)}>
   <option value="manual">Touch / keyboard · follower only</option><option value="leader">Physical leader</option>
- </select><small>{enabled?'Stop control before changing mode.':'Changing mode requires an explicit Start control.'}</small></label>;
+ </select><small>{enabled?'The active or prepared attempt retains its input mode.':'Changing mode requires an explicit Start control.'}</small></label>;
 }
 
 export function So101Control({control,session,enabled=false,mode}:any) {

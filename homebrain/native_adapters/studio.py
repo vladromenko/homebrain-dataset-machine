@@ -7,24 +7,29 @@ class Studio:
     def __init__(self, native, journal):
         self.native, self.journal = native, journal
 
-    async def prepare(self, session, task):
+    async def prepare(self, session, task, arguments=None):
         status = await self.native.request("studio", "/api/status?preparation=resources")
         if status["recording"].get("active") or status["teleoperation"].get("active"):
             raise ValueError("Studio is active. Finish its current session before preparing another.")
         await self.check_preview(status, session.get('project_state',{}).get('input_mode','manual'))
-        result = await self.bind_dataset(session,task)
+        result = await self.bind_dataset(session,task,arguments)
         session["readiness"] = {"hardware_stop_generation": status["hardware_stop_generation"],
             "preview": status.get("preview"), "resources": status.get("resources"),
             "calibration": "Native live readback required on Enable control"}
         return result
 
-    async def bind_dataset(self, session, task):
+    async def bind_dataset(self, session, task, arguments=None):
+        from .studio_datasets import choose
         technical = task.get('dataset_intent') == 'technical_hardware_check'
         key = 'so101-technical-hardware-check' if technical else 'so101-demonstrations'
         settings = {'recording_protocol':'technical_hardware_check','recording_actor':'codex_agent',
                     'user_attended_authorization':True,'training_demonstration':False,
                     'recording_outcome':'unknown','assisted':True} if technical else {}
-        profile = self.journal.profile(key)
+        profile = await choose(self,session,task,arguments or {})
+        if profile is not None:
+            self.journal.profile(key,profile)
+        else:
+            profile = self.journal.profile(key)
         if profile is None:
             dataset = await self.native.request("studio", "/api/datasets", {
                 "name": "Homebrain Lab / SO101 technical hardware checks" if technical else "Homebrain Lab / development demonstrations",
@@ -36,6 +41,8 @@ class Studio:
         if technical:
             session['project_state']['technical_check'] = settings
         session["native_ids"]["dataset_id"] = profile["dataset_id"]
+        session['project_state'].setdefault('recording_dataset',{'dataset_id':profile['dataset_id'],
+            'cameras':profile.get('camera_roles',['top','wrist'])})
         return {"profile": profile, "nonactuating": True}
 
     async def check_preview(self, status, input_mode='leader'):

@@ -32,7 +32,7 @@ async def prepare(lab, session, arguments):
     session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     task = card(session)
     if session["robot_id"] == "so101":
-        receipt = await lab.studio.prepare(session, task)
+        receipt = await lab.studio.prepare(session, task, arguments)
     else:
         from ..native_adapters.collection import prepare as prepare_collection
         receipt = await prepare_collection(lab, session, task)

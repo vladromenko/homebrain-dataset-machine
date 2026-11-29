@@ -82,7 +82,8 @@ class Lab:
             await readback(self,current,native)
             dataset=current['native_ids'].get('studio_dataset_id') or current['readiness'].get('component',{}).get('native_dataset_id')
             current['recording']=native['recording'] if dataset and native['recording'].get('dataset_id')==dataset else {'state':'No native recording bound','active':False}
-            current['project_state'].update(self.journal.profile('input-mode:'+identifier) or {})
+            if not current['project_state'].get('input_mode_bound'):
+                current['project_state'].update(self.journal.profile('input-mode:'+identifier) or {})
             current["project_state"]["homebrain_operations"] = self.journal.operations(identifier)
             self.pending(current)
             if any(row.get('status')=='unknown' for row in current['pending_work']):

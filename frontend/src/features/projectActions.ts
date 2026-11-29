@@ -44,6 +44,7 @@ export function blocked(session:any,action:string,values:any,busy:boolean) {
 export function argumentsFor(action:string,values:any,phase:string,sha:string,session:any,inputMode?:string) {
  const fields=session.project_state.operator?.observation_fields;
  const mode=inputMode||session.project_state.input_mode||'manual';
+ if(action==='start'&&session.project_state.operator?.task_kind==='component_pilot')return {input_mode:mode};
  if(action==='start_recording')return {explicit_user_start:true,...(session.robot_id==='so101'?{input_mode:mode}:{})};
  if(action==='begin_attended_check')return {input_mode:mode};
  if(action==='stop_recording')return {explicit_user_stop:true};

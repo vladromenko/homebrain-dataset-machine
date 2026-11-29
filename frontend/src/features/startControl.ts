@@ -27,7 +27,7 @@ export async function recordFromControl(session: Session, callbacks: any, signal
   await waitFor(() => !!callbacks.ready(),signal);
   const proof = {expected_native_generation:generation,expected_input_epoch:callbacks.ready()};
   if (session.project_state.control_only) {
-    await operation(session,'prepare_recording',proof,signal);
+    await operation(session,'prepare_recording',{...proof,...(callbacks.datasetChoice?{dataset_choice:callbacks.datasetChoice}:{})},signal);
     session = await api<Session>(`${lab}/sessions/${session.session_id}`,undefined,signal);
     const handover=session.project_state.control_handover as any;
     if(handover?.from_generation===generation && handover.to_generation===generation+1) proof.expected_native_generation=handover.to_generation;

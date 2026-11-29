@@ -40,7 +40,8 @@ async def dispatch(lab,operation,request):
 async def peer_action(lab, operation, request):
     outgoing=project_request(request)
     if request.action=='start_recording':
-        outgoing['arguments']['input_mode']=(lab.journal.profile('input-mode:'+request.session_id) or {}).get('input_mode','leader')
+        session=await lab.snapshot(request.session_id)
+        outgoing['arguments']['input_mode']=session.get('project_state',{}).get('input_mode','leader')
     if request.action=='finish_recording':
         outgoing['_native_finish_binding']=lab.journal.profile('finalize:'+request.session_id)
     lab.journal.profile('peer-request:'+operation,outgoing)

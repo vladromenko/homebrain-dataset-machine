@@ -98,3 +98,22 @@ for(const tab of ['Simulation','Sensors & models']) {
   expect(calls.filter((call:any)=>call.body && call.path.includes('/teleoperation/start'))).toEqual([]);
  });
 }
+
+test('ordinary leader recording reuses the selected native wrist dataset without creating one',async({page,request})=>{
+ await page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:'SO101',exact:true})}).getByRole('button',{name:'Control',exact:true}).click();
+ await page.getByLabel('SO101 input mode').selectOption('leader');
+ await page.getByLabel('Recording dataset',{exact:true}).selectOption('ds_'+'b'.repeat(16));
+ await expect(page.getByText(/FIXTURE ONLY retained task/)).toBeVisible();
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
+ await expect(page.getByText('Control running',{exact:true})).toBeVisible();
+ await page.getByRole('region',{name:'SO101 physical control'}).getByRole('button',{name:'Record',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Finish recording',exact:true})).toBeVisible();
+ const calls=await(await request.get('/fixture/calls')).json();
+ expect(calls.filter((row:any)=>row.path==='/api/datasets'&&row.body)).toHaveLength(0);
+ const start=calls.find((row:any)=>row.path==='/api/record/start');
+ expect(start.body.dataset_id).toBe('ds_'+'b'.repeat(16));
+ expect(start.body.input_mode).toBe('leader');
+ await expect(page.getByLabel('Recording dataset',{exact:true})).toBeDisabled();
+ await expect(page.getByLabel('Recording dataset',{exact:true})).toHaveValue('ds_'+'b'.repeat(16));
+ await expect(page.getByText(/FIXTURE ONLY retained task/)).toBeVisible();
+});

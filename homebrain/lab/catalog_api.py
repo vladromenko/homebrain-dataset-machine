@@ -16,6 +16,8 @@ class Inspect(BaseModel):
 
 def install(api, lab):
     install_project_reads(api, lab)
+    install_recording_datasets(api,lab)
+    install_native_catalog(api,lab)
     @api.get('/api/lab/v1/project-media/{project}/{relative:path}')
     def media(project: str, relative: str):
         registration=lab.swarm.registration()
@@ -26,12 +28,6 @@ def install(api, lab):
         if not path.is_relative_to(root/'docs/setup') or path.suffix not in ('.svg','.png','.jpg') or not path.is_file():
             raise HTTPException(404)
         return FileResponse(path)
-
-    @api.get('/api/lab/v1/catalog')
-    async def catalog():
-        studio = await lab.native.request('studio', '/api/status?catalog=1')
-        explorer = await lab.native.request('explorer', '/api/status?catalog=1')
-        return {'studio':studio,'explorer':explorer}
 
     @api.get('/api/lab/v1/datasets/{identifier}/episodes')
     async def episodes(identifier: str):
@@ -55,6 +51,22 @@ def install(api, lab):
         lab.journal.save_session(snapshot)
         lab.remember_selection(snapshot)
         return snapshot
+
+
+def install_native_catalog(api, lab):
+    @api.get('/api/lab/v1/catalog')
+    async def catalog():
+        studio = await lab.native.request('studio', '/api/status?catalog=1')
+        explorer = await lab.native.request('explorer', '/api/status?catalog=1')
+        return {'studio':studio,'explorer':explorer}
+
+
+def install_recording_datasets(api, lab):
+    @api.get('/api/lab/v1/so101/datasets')
+    async def recording_datasets():
+        from ..native_adapters.studio_datasets import catalog
+        return {'datasets':await catalog(lab.native),
+                'default_dataset_id':(lab.journal.profile('so101-demonstrations') or {}).get('dataset_id')}
 
 
 def install_project_reads(api, lab):

@@ -65,7 +65,7 @@ async def prepare_recording(lab, session, arguments):
         if not native['teleoperation'].get('active') or native['recording'].get('active') or proof.get('session_id')!=session['session_id']:
             raise PermissionError('Native SO101 control ownership changed before Record.')
         await lab.studio.check_preview(native,session.get('project_state',{}).get('input_mode','leader'))
-        receipt = await lab.studio.bind_dataset(session,task)
+        receipt = await lab.studio.bind_dataset(session,task,arguments)
     else:
         native = await lab.controls.observed(session)
         expected(arguments,native['generation'])

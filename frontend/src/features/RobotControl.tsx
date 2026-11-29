@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CameraTile } from '@/components/CameraTile';
@@ -10,13 +10,15 @@ import { DirectionControls } from './DirectionControls';
 import { RecordingStatus } from './RecordingStatus';
 import { LidarReadings } from './LidarReadings';
 import {InputMode,useInputMode} from './So101Control';
+import {RecordingDataset} from './RecordingDataset';
 
 export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions,view}: any) {
   const current = session?.robot_id === robot && ['demonstrations','manual-control'].includes(session.project_id) ? session : null;
   const active = controlSession?.robot_id===robot ? controlSession : current;
   useEffect(() => {onControlView(active?.session_id || null); return () => onControlView(null);}, [active?.session_id]);
   const [inputMode,setInputMode]=useInputMode(active);
-  const start = useStartControl(robot, active, retainControl||retain, control,inputMode);
+  const [datasetChoice,setDatasetChoice]=useState<any>();
+  const start = useStartControl(robot, active, retainControl||retain, control,inputMode,datasetChoice);
   const running = active && ['enabled', 'starting', 'recording'].includes(active.state);
   const blocked = (!active && blocksNewControl(session)) || ['incomplete','unknown'].includes(active?.state);
   return <section className="operator-workspace" aria-label={`${robot.toUpperCase()} physical control`}>
@@ -38,6 +40,9 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
       <DirectionControls robot={robot} control={control} enabled={!!running}/>
       <LidarReadings robot={robot} compact/>
       <NativeControl robot={robot} control={control} enabled={!!running} session={active||current} mode={running?active.project_state.input_mode:inputMode}/>
+      {robot==='so101'&&<RecordingDataset value={datasetChoice} onChange={setDatasetChoice}
+        disabled={start.busy||!!active&&!active.project_state.control_only}
+        bound={active?.project_state.recording_dataset}/>}
       <p className="muted">Switching robot or leaving the window releases control. STOP stays available above.</p>
     </aside></div>
     {(active||current) && <RecordingOptions session={active||current} task={task} control={control} actions={active?.project_state.control_only?(controlActions||actions):actions} openTask={openTask} start={start}/>}

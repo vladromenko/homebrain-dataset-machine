@@ -61,5 +61,8 @@ def mode(arguments, session):
     value = arguments.get('input_mode',session.get('project_state',{}).get('input_mode','leader'))
     if value not in ('manual','leader'):
         raise ValueError('Choose manual or leader SO101 input mode.')
+    state = session.get('project_state',{})
+    if state.get('input_mode_bound') and value != state.get('input_mode'):
+        raise PermissionError('The prepared attempt is bound to '+state['input_mode']+' mode. Use its selected input mode.')
     session['project_state']['input_mode'] = value
     return value

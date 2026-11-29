@@ -12,6 +12,7 @@ import { RecordingStatus } from './RecordingStatus';
 import { CameraGrid } from './CameraGrid';
 import {DirectionControls} from './DirectionControls';
 import {InputMode,useInputMode} from './So101Control';
+import {RecordingDataset} from './RecordingDataset';
 import { type Session, type Task } from '@/lib/api';
 const labels: Record<string, string> = {
   prepare_session: 'Prepare session', enable_control: 'Enable control', start_recording: 'Start recording',
@@ -21,6 +22,8 @@ const labels: Record<string, string> = {
 
 export function Workspace({ session, task, control, busy, onAction,onSelectTask }: any) {
   const [inputMode,setInputMode]=useInputMode(session);
+  const [datasetChoice,setDatasetChoice]=useState<any>();
+  useEffect(()=>setDatasetChoice(undefined),[session.session_id]);
   return <div className="workspace">
     <div className="section-heading"><div>
       <div className="eyebrow">{session.project_id === 'smart-swarm' ? 'SMART SWARM' : 'DEVELOPMENT COLLECTION'}</div>
@@ -43,10 +46,13 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
         enabled={session.readiness.native_control_active===true} busy={busy}/>
         <p>Capture the current views, then begin a new check for the selected input mode.</p></Card>}
     <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard {...{session,control,inputMode,setInputMode,busy}}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
+    {session.robot_id==='so101'&&session.project_id==='demonstrations'&&task?.dataset_intent==='human_motor_demonstration'&&
+      <RecordingDataset value={datasetChoice} onChange={setDatasetChoice} disabled={busy||!session.permitted_actions.includes('prepare_session')}
+        bound={session.project_state.recording_dataset}/>}
     {session.project_id === 'smart-swarm' ? <>
       {controlPermitted(session)&&<ProjectControlStart {...{session,control,busy,onAction,inputMode}}/>}
       <ProjectAction session={session} busy={busy} onAction={onAction} inputMode={inputMode}/>
-    </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected} inputMode={inputMode}/>}
+    </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected} inputMode={inputMode} datasetChoice={datasetChoice}/>}
   </div>;
 }
 
@@ -59,6 +65,7 @@ function ProjectControlStart({session,control,busy,onAction,inputMode}:any) {
 }
 
 function projectControlReason(session:any,control:any) {
+ if(session.project_state.operator?.task_kind==='component_pilot'&&session.project_state.input_mode_bound===false)return 'Prepare this pilot in the selected input mode before Start control.';
  if(!Number.isInteger(session.readiness.native_stop_generation))return 'Waiting for the native STOP generation before Start control.';
  if(!control.connected||!control.ready?.())return 'Keep this workspace focused and wait for its control lease before Start control.';
  const capabilities=control.native?.manual||session.readiness.manual;
@@ -84,7 +91,7 @@ function ControlCard({session, control,inputMode,setInputMode,busy}: any) {
     ['enabled','starting','recording'].includes(session.state)||session.readiness.native_control_active===true;
   return <Card className="control-card"><span className="eyebrow">HUMAN CONTROL TARGET</span>
     <h3>{session.robot_id.toUpperCase()}</h3>
-    {session.robot_id==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={enabled||session.readiness.native_control_active===true} busy={busy}/>}
+    {session.robot_id==='so101'&&<InputMode mode={inputMode} setMode={(value:string)=>{control.clearInputs();setInputMode(value);}} enabled={enabled||session.readiness.native_control_active===true||session.project_state.input_mode_bound===true} busy={busy}/>}
     {session.readiness.native_control_active===true&&session.readiness.native_control_owned===false&&
       <p role="status">Another native owner controls this arm. Release that owner before starting this task.</p>}
     <p>Enable explicitly, then hold a direction or use the keyboard/gamepad. Keep this view focused.</p>
@@ -93,7 +100,7 @@ function ControlCard({session, control,inputMode,setInputMode,busy}: any) {
   </Card>;
 }
 
-export function SessionActions({session, busy, onAction, enableReady = true, prepareLabel = 'Prepare session',nextLabel = 'Next task',inputMode}: any) {
+export function SessionActions({session, busy, onAction, enableReady = true, prepareLabel = 'Prepare session',nextLabel = 'Next task',inputMode,datasetChoice}: any) {
   const [outcome, setOutcome] = useState('unknown');
   const [assisted, setAssisted] = useState(false);
   const primary = session.permitted_actions.find((action: string) => action !== 'retry_validation') || session.permitted_actions[0];
@@ -108,7 +115,8 @@ export function SessionActions({session, busy, onAction, enableReady = true, pre
         <option value="unknown">Unknown outcome</option><option value="success">Observed success</option><option value="failure">Observed failure</option>
       </select><label><input type="checkbox" checked={assisted} onChange={event => setAssisted(event.target.checked)}/> Assisted</label>
     </div>}
-    {primary ? <Button size="lg" disabled={busy || (primary === 'enable_control' && !enableReady)} onClick={() => onAction(primary, arguments_)}>
+    {primary ? <Button size="lg" disabled={busy || (primary === 'enable_control' && !enableReady)} onClick={() => onAction(primary,
+      {...arguments_,...(primary==='prepare_session'&&datasetChoice?{dataset_choice:datasetChoice}:{})})}>
       {busy ? <LoaderCircle className="spin" size={16}/> : <ArrowRight size={16}/>} {primary === 'prepare_session' ? prepareLabel : primary==='next_task'?nextLabel:labels[primary] || primary.replaceAll('_', ' ')}
     </Button> : <span className="pending"><LoaderCircle className="spin" size={17}/> Waiting for native readback</span>}
   </div>;
