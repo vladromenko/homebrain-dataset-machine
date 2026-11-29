@@ -36,7 +36,7 @@ function activeRobot(state:any,kind:string,fallback:string) {
 
 function SceneChoice({sim}:any) {
   const labels:Record<string,string>={workshop:'Workshop',storage:'Storage',inspection:'Inspection'};
-  return <label>Scene<select aria-label="Simulation scene" value={sim.state?.scene||'workshop'} disabled={sim.busy||!sim.owned}
+  return <label>Scene<select aria-label="Simulation scene" value={sim.state?.requested_scene||sim.state?.scene||'workshop'} disabled={sim.busy||!sim.owned||!!sim.state?.requested_scene}
     onChange={event=>sim.command('scene',{scene:event.target.value})}>
     {Object.entries(sim.state?.scenes||{}).map(([name,row]:any)=><option key={name} value={name} disabled={!row.available}>
       {labels[name]||row.label}{row.available?'':` · ${row.reason}`}</option>)}
@@ -57,7 +57,7 @@ function Targets({sim, kind, robot}: any) {
   const state = sim.state;
   const view = kind === 'individual' ? state : state?.world?.robots?.[robot];
   const limits = view?.limits;
-  if (!limits || !sim.owned || state?.requested_profile || activeRobot(state,kind,robot)!==robot) return null;
+  if (!limits || !sim.owned || state?.requested_profile || state?.requested_scene || activeRobot(state,kind,robot)!==robot) return null;
   const initial = kind === 'individual' ? state.target : robot === 'so101' ? view.observation : limits[0].map(() => 0);
   return <div className="sim-targets"><h3>Manual model targets</h3>
     <p>Adjust a channel and hold Apply targets. Releasing pauses input after the native timeout.</p>
