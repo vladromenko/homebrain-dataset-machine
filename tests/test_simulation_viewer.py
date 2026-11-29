@@ -142,3 +142,24 @@ def test_expired_visual_handshake_is_cleaned_without_masking_unknown_attribute_e
     asyncio.run(viewer.reject_viewer_input(socket))
     socket.close=AsyncMock(side_effect=AttributeError(name='unrelated_field'))
     with pytest.raises(AttributeError):asyncio.run(viewer.reject_viewer_input(socket))
+
+
+def test_state_stream_readers_are_cancelled_before_native_context_closes(monkeypatch):
+    from starlette.datastructures import URL
+    async def scenario():
+        cancelled=[]
+        async def browser_disconnected(*_):await asyncio.sleep(0)
+        async def pending(*_):
+            try:await asyncio.Event().wait()
+            finally:cancelled.append(True)
+        class Connection:
+            async def __aenter__(self):return object()
+            async def __aexit__(self,*_):assert len(cancelled)==2,'Pending readers outlived native teardown'
+        monkeypatch.setattr(viewer,'browser_messages',browser_disconnected)
+        monkeypatch.setattr(viewer,'native_messages',pending);monkeypatch.setattr(viewer,'authorization_expiry',pending)
+        connect=Mock(return_value=Connection());monkeypatch.setattr(viewer,'connect',connect)
+        socket=SimpleNamespace(url=URL('ws://localhost/lab/viewer/individual/state?sid=fixture'),cookies={'homebrain':'secret'},
+            headers={'origin':'http://localhost'},accept=AsyncMock(),close=AsyncMock())
+        await viewer.state_socket(socket,'individual','state','secret',None)
+        assert connect.call_args.kwargs['close_timeout']==1
+    asyncio.run(scenario())

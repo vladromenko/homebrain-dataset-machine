@@ -139,25 +139,28 @@ async def state_socket(socket, kind, resource, token, browser_auth):
         await reject_viewer_input(socket)
         return
     await socket.accept(headers=[(key.encode(),value.encode()) for key,value in ISOLATION.items()])
-    tasks = []
     try:
-        async with connect(url+'?'+socket.url.query, proxy=None, max_size=64*1024*1024) as native:
-            tasks = [asyncio.create_task(browser_messages(socket,native)),
-                     asyncio.create_task(native_messages(socket,native)),
-                     asyncio.create_task(authorization_expiry(socket,token,browser_auth))]
-            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-            for task in done:
-                task.result()
+        async with connect(url+'?'+socket.url.query, proxy=None, max_size=64*1024*1024,close_timeout=1) as native:
+            await relay_state(socket,native,token,browser_auth)
     except (OSError, ConnectionClosed, WebSocketDisconnect, RuntimeError):
         pass
     finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
         try:
             await socket.close()
         except RuntimeError:
             pass
+
+
+async def relay_state(socket,native,token,browser_auth):
+    tasks=[asyncio.create_task(browser_messages(socket,native)),
+           asyncio.create_task(native_messages(socket,native)),
+           asyncio.create_task(authorization_expiry(socket,token,browser_auth))]
+    try:
+        done,_=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
+        for task in done:task.result()
+    finally:
+        for task in tasks:task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True)
 
 
 def install(api, token, browser_auth):
