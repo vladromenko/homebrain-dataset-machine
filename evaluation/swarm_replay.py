@@ -23,24 +23,51 @@ class ReplaySwarm:
         (self.destination/'episodes').mkdir(parents=True)
         shutil.copyfile(self.source/'dataset.json',self.destination/'dataset.json')
         self.count=0;self.records=[];self.patches=[]
+        self.studio_source=lab.native.studio;self.studio_boundary=lab.native.studio_request;self.manual_boundary=lab.native.manual_input
+        lab.native.replay_started_ns=0;lab.native.replay_inputs=[]
+        lab.native.studio=self.studio_status;lab.native.studio_request=self.studio_request;lab.native.manual_input=self.manual_input
         self.install()
         self.project=HomebrainProject(self.config)
         self.project.domain.perform=MethodType(perform,self.project.domain)
         self.lab.native.project_start=self.start
 
     def install(self):
-        from .swarm_replay_status import snapshot,window,framing,technical_only
+        from .swarm_replay_status import snapshot,window,framing,technical_only,readiness
         values={'smart_swarm.studio.native_request':self.native,'smart_swarm.lab_pilot.native_request':self.native,
             'smart_swarm.lab_pilot_save.native_request':self.native,
             'smart_swarm.studio.native_status':lambda _:snapshot(self.lab.native),
             'smart_swarm.lab_pilot.native_binding':lambda *args,**kwargs:{'dataset_id':self.dataset},
-            'smart_swarm.lab_pilot.pilot_readiness':lambda _:{'status':'READY_FOR_SO101_PILOT','technical_only':True},
+            'smart_swarm.lab_pilot.pilot_readiness':lambda config:readiness(self.lab.native,config),
             'smart_swarm.attended_so101.verify_window':window,
             'smart_swarm.lab_station.capture_framing':lambda _:framing(self.lab.native),
             'smart_swarm.lab_station.optional_mobile':lambda _:{'available':False,'scope':'nonphysical replay'},
             'smart_swarm.studio.validate_story_episode':technical_only}
         for name,value in values.items():
             current=patch(name,value);current.start();self.patches.append(current)
+
+    def studio_status(self):
+        report=self.studio_source()
+        if self.lab.native.recording:
+            report['teleoperation'].update(active=False,hardware_open=False)
+            report['recording'].update(hardware_open=True,settings={'input_mode':self.lab.native.input_mode})
+        return report
+
+    def studio_request(self,path,body,headers):
+        result=self.studio_boundary(path,body,headers)
+        if path.startswith('/api/teleoperation/start'):
+            self.lab.native.manual_sequence=-1
+            self.lab.native.replay_started_ns=time.monotonic_ns();self.lab.native.replay_inputs=[]
+        if path=='/api/record/start':
+            self.lab.native.active_operation=self.lab.controls.leases.dataset_operations.get(body['dataset_id'])
+        return result
+
+    def manual_input(self,body):
+        result=self.manual_boundary(body)
+        self.lab.native.replay_inputs.append({'time_ns':time.monotonic_ns(),'velocities':dict(body['velocities']),
+                                            'recording':self.lab.native.recording})
+        if self.lab.native.calls[-1]['path']=='/api/lab/manual/input':
+            self.lab.native.calls[-1].update(accepted=True,fixture_recording=self.lab.native.recording)
+        return result
 
     def start(self):
         from smart_swarm.episode import load
@@ -70,6 +97,7 @@ class ReplaySwarm:
 
     def close(self):
         self.project.close()
+        self.lab.native.studio=self.studio_source;self.lab.native.studio_request=self.studio_boundary;self.lab.native.manual_input=self.manual_boundary
         for current in reversed(self.patches):
             current.stop()
 

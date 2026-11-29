@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page,type APIRequestContext} from '@playwright/test';
 
 test.beforeEach(async({page,context,request,baseURL})=>{
  await request.post('/fixture/reset');
@@ -9,29 +9,57 @@ test.beforeEach(async({page,context,request,baseURL})=>{
  await page.getByRole('button',{name:'Open task',exact:true}).first().click();
 });
 
-async function qualifyReplay(page:Page) {
+async function packets(request:APIRequestContext,recording:boolean) {
+ const calls=await(await request.get('/fixture/calls')).json();
+ return calls.filter((row:any)=>row.path==='/api/lab/manual/input'&&row.accepted===true&&row.fixture_recording===recording);
+}
+
+async function jogReplay(page:Page,request:APIRequestContext,recording=false) {
+ for(const [index,joint] of [[0,'shoulder_pan'],[5,'gripper']] as const) {
+  const before=(await packets(request,recording)).length;
+  const button=page.locator('.joint-row').nth(index).getByRole('button').last();
+  await expect(button).toBeEnabled();await button.hover();await page.mouse.down();
+  try {await expect.poll(async()=>(await packets(request,recording)).slice(before).some((row:any)=>row.body.velocities[joint]===1)).toBe(true);}
+  finally {await page.mouse.up();}
+  await expect.poll(async()=>(await packets(request,recording)).slice(before).at(-1)?.body.velocities).toEqual({});
+ }
+}
+
+async function qualifyReplay(page:Page,request:APIRequestContext,mode='manual') {
+ await expect(page.getByLabel('SO101 input mode')).toBeVisible();
+ await page.getByLabel('SO101 input mode').selectOption(mode);
  await page.getByRole('button',{name:'Capture current station views',exact:true}).click();
  await page.getByRole('button',{name:'Begin attended check',exact:true}).click();
- await page.getByRole('button',{name:'Enable native control',exact:true}).click();
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
  await expect(page.getByRole('button',{name:'Native control enabled',exact:true})).toBeVisible();
+ if(mode==='manual')await jogReplay(page,request);
  await page.getByRole('button',{name:'STOP SO101',exact:true}).click();
- await page.getByLabel('I observed framing, native leader tracking and the physical STOP procedure in this check.').check();
+ const label=mode==='leader'?'I observed framing, native leader tracking and the physical STOP procedure in this check.':
+  'I observed framing, follower-only manual joint/gripper movement and the physical STOP procedure in this check.';
+ await page.getByLabel(label).check();
  await page.getByRole('button',{name:'Confirm framing, tracking and STOP',exact:true}).click();
  await page.getByRole('button',{name:'Open next attempt',exact:true}).click();
  await page.getByRole('button',{name:'Prepare attempt',exact:true}).click();
 }
 
-async function recordReplay(page:Page) {
- await page.getByRole('button',{name:'Enable native control',exact:true}).click();
+async function recordReplay(page:Page,request:APIRequestContext) {
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Native control enabled',exact:true})).toBeVisible();
+ await jogReplay(page,request);
  await page.getByRole('button',{name:'Start recording',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Finish and save',exact:true})).toBeEnabled();
+ const native=(await(await request.get('/api/lab/v1/overview')).json()).native.studio.data;
+ expect(native.recording.active).toBe(true);expect(native.teleoperation.active).toBe(false);
+ await jogReplay(page,request,true);
  await page.getByRole('button',{name:'Finish and save',exact:true}).click();
  await expect(page.getByText('Raw native recording saved. Scientific admission is checked separately.',{exact:true})).toBeVisible();
 }
 
 test('Smart Swarm actual facade replay completes pilot and preserves technical failure',async({page,request},info)=>{
- await qualifyReplay(page);
+ expect((await(await request.get('/fixture/native-state')).json()).controlled).toBe(false);
+ await qualifyReplay(page,request);
  expect((await (await request.get('/fixture/calls')).json()).filter((call:any)=>call.path==='/api/record/start')).toHaveLength(0);
- await recordReplay(page);
+ await recordReplay(page,request);
  await page.getByLabel('Placement outcome',{exact:true}).selectOption('placement_failed');
  await page.getByLabel('Assistance at this event',{exact:true}).selectOption('attended_native_motion');
  await page.getByRole('button',{name:'Confirm outcome',exact:true}).click();
@@ -51,7 +79,7 @@ test('Smart Swarm actual facade replay completes pilot and preserves technical f
 });
 
 test('Smart Swarm interrupted replay allocates a new attempt without overwriting raw evidence',async({page,request})=>{
- await qualifyReplay(page);await recordReplay(page);
+ await qualifyReplay(page,request);await recordReplay(page,request);
  await page.getByText('Other available project steps',{exact:true}).click();
  await page.getByLabel('Available project step').selectOption('close_incomplete');
  await page.getByLabel('Reason for incomplete attempt').fill('Technical replay interrupted before outcome observation');
@@ -82,9 +110,16 @@ for(const scenario of ['unknown','relocation']) {
    await expect(page.getByLabel('Available project step')).toContainText('Prepare replacement attempt');
   } else {
    await expect(page.getByRole('button',{name:'Confirm observed event',exact:true})).toBeEnabled();
-   await expect(page.getByRole('button',{name:'Enable native control',exact:true})).toHaveCount(0);
+   await expect(page.getByRole('button',{name:'Start control',exact:true})).toHaveCount(0);
    await expect(page.getByLabel('Directly observed change')).toBeVisible();
   }
   expect((await (await request.get('/fixture/calls')).json()).filter((call:any)=>call.path==='/api/record/start')).toHaveLength(0);
  });
 }
+
+test('Smart Swarm leader alternative stays explicit and starts no recording during qualification',async({page,request})=>{
+ await qualifyReplay(page,request,'leader');
+ expect((await(await request.get('/fixture/calls')).json()).filter((row:any)=>row.path==='/api/record/start')).toHaveLength(0);
+ expect(await packets(request,false)).toHaveLength(0);
+ expect((await(await request.get('/fixture/swarm-state')).json()).physical).toBe(false);
+});
