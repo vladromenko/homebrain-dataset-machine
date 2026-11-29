@@ -11,7 +11,8 @@ from fastapi.responses import Response
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed
 
-PORTS = {'individual':8031, 'shared':8039}
+# Installed Explorer drop-in reserves 8036; 8031 belongs to the existing observation relay.
+PORTS = {'individual':8036, 'shared':8039}
 PREFIX = '/lab/viewer/'
 ISOLATION = {'Cross-Origin-Opener-Policy':'same-origin',
              'Cross-Origin-Embedder-Policy':'require-corp',

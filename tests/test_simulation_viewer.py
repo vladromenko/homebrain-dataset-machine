@@ -25,7 +25,7 @@ def test_model_chunks_and_content_hash_are_forwarded_without_reinterpretation(mo
     factory.return_value.__aexit__=AsyncMock(return_value=False)
     monkeypatch.setattr(viewer.httpx,'AsyncClient',factory)
     result=asyncio.run(viewer.page('individual','model',SimpleNamespace(query_params=SimpleNamespace(multi_items=lambda:pairs))))
-    get.assert_awaited_once_with('http://127.0.0.1:8031/model',params=pairs)
+    get.assert_awaited_once_with('http://127.0.0.1:8036/model',params=pairs)
     assert result.body==b'\x00\xffnative-model'
 
 
