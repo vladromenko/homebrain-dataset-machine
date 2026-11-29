@@ -4,7 +4,7 @@ The physical Smart Swarm control → record → save → reopen route is **not y
 
 ## Installed baseline and preservation
 
-Use `/api/health` for the actual common backend/frontend identity; `deployment/components.json` pins the compatible native adapters. Studio is version0.1.0, original Git baseline5c5c804, with the exact installed adapter1070d3d. Explorer's original baseline89bba267 and local edits are retained; its installed adapter24d6a79 (charging guards5843ab7) inhibits mobile motion while charging. Smart Swarm467ec9f is consumed from an immutable detached source checkout. Mac entry: `http://127.0.0.1:18490/lab`; paired LAN entry: `https://homebrain.local:8443/pair`; native recovery: `http://homebrain.local:8020`.
+Use `/api/health` for the actual common backend/frontend identity; `deployment/components.json` pins the compatible native adapters. Studio is version0.1.0, original Git baseline5c5c804, with the exact installed adapter1070d3d. Explorer's original baseline89bba267 and local edits are retained; its current adapter is pinned in deployment/components.json, retaining charging guards5843ab7 and private room loader24d6a79. Smart Swarm467ec9f is consumed from an immutable detached source checkout. Mac entry: `http://127.0.0.1:18490/lab`; paired LAN entry: `https://homebrain.local:8443/pair`; native recovery: `http://homebrain.local:8020`.
 
 No repository was reset. Calibration, SDK environment, PID/settings, numerical motion bounds, native leader controller and recorder remain unchanged. Raw data and failed attempts are preserved locally. Earlier evidence and detailed chronology are retained in [the incident archive](acceptance/archive/SO101-incident-20261129-history.md).
 

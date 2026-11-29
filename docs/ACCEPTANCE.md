@@ -1,5 +1,9 @@
 # Acceptance evidence
 
+Current status: **IN_PROGRESS**. The compact [capability matrix](acceptance/matrix.json), component pins and actual `/api/health` identity take precedence over the dated audit below. SO101 real Smart recording and latest-controller motion remain unqualified; charging mobile motion remains inhibited. Real stationary technical MCAP save/reload passed, and the native SO101 3D viewer loaded with verified camera navigation and unchanged paused physics. Private room runtime acceptance and shared interactive recording are still in progress.
+
+The following entries retain their historical version and scope. They are not current completion claims.
+
 This report distinguishes implementation from observation. No new physical demonstration is claimed by this integration. See the dated audit entries for automated request attempts and their outcomes.
 
 | Area | Implemented / observed | Remaining named check |
