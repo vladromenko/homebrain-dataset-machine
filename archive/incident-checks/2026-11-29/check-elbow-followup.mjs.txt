@@ -1,0 +1,75 @@
+import fs from 'node:fs';
+import {chromium} from '/home/jetsonnx/Documents/Codex/2026-11-27/files-pasted-by-the-user-homebrain/outputs/homebrain-dataset-machine/frontend/node_modules/playwright/index.mjs';
+if(!process.argv.includes('--user-attended-point-check'))throw Error('Explicit user-attended point-check flag required');
+const stage=JSON.parse(fs.readFileSync('work/deployment-stage.json'));
+const cfg=JSON.parse(fs.readFileSync(stage.release+'/config.local.json'));
+const base='http://127.0.0.1:8090',nativeBase='http://127.0.0.1:8020';
+const stamp=new Date().toISOString().replaceAll(':','-');
+const out=`outputs/verification/elbow-followup-${stamp}`;fs.mkdirSync(out,{recursive:true});
+const nativeStage=JSON.parse(fs.readFileSync('work/incident/elbow-continuation/native-stage.json'));
+const report={native_adapter:nativeStage.adapter_revision,scope:'Existing authorized, user-attended elbow point checks only; actual deployed ordinary UI; no speed/range/tracking limit change',source:stage.revision,hold_ms:500,checks:[],status:'NOT_VERIFIED'};
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+let context,page,operation,generation,owned=false,held=false;
+async function api(path,body){const res=await fetch(nativeBase+path,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,headers:body?{'Content-Type':'application/json'}:undefined,signal:AbortSignal.timeout(800)});if(!res.ok)throw Error(`Native ${path}: ${res.status}`);return res.json();}
+async function status(){return api('/api/lab/status');}
+async function until(predicate,limit=10000){let value=await status();const end=Date.now()+limit;while(Date.now()<end&&!predicate(value)){await new Promise(r=>setTimeout(r,35));value=await status();}if(!predicate(value))throw Error('Bounded native condition failed');return value;}
+function sample(s){const t=s.teleoperation;return {received_ms:Date.now(),sample_ns:t.last_sample_ns,measured:t.measured_joints,applied:t.sent_action,requested:t.measured_joints?.map((p,i)=>p+(t.tracking_error?.[i]||0)),input:t.manual_input,limits:t.limits_applied,readback:t.manual_readback};}
+function requireFresh(s){const t=s.teleoperation;const age=(Number(process.hrtime.bigint())-t.last_sample_ns)/1e9;if(!t.active||s.hardware_stop_generation!==generation||age<0||age>.35)throw Error('Controller changed or encoder state is stale');}
+async function start(){
+ context=await browser.newContext({viewport:{width:1440,height:1000}});
+ await context.request.post(base+'/api/login',{data:{token:fs.readFileSync(cfg.runtime+'/access-token','utf8').trim()}});
+ page=await context.newPage();await page.goto(base+'/lab');
+ const initial=await status();if(initial.teleoperation.active||initial.recording.active)throw Error('Existing native operation; no competing Start');
+ await page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:'SO101',exact:true})}).getByRole('button',{name:'Control',exact:true}).click();
+ await page.getByLabel('SO101 input mode',{exact:true}).selectOption('manual');
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
+ const ready=await until(s=>s.teleoperation.state==='teleoperating'&&s.teleoperation.samples>2);
+ generation=ready.hardware_stop_generation;operation=(await api('/api/lab/lease')).active?.operation_id;
+ if(!operation)throw Error('Missing native owned operation');owned=true;
+ await page.getByText('Control running',{exact:true}).waitFor();requireFresh(await status());
+}
+async function readback(){
+ const requested=await api('/api/lab/manual/readback',{joint:'elbow_flex',expected_generation:generation,operation_id:operation});
+ const received=await until(s=>s.teleoperation.manual_readback?.request_id===requested.request_id&&s.teleoperation.manual_readback?.pending===false,2000);
+ const value=received.teleoperation.manual_readback;if(value.cancelled)throw Error('Passive readback was cancelled');return value;
+}
+async function release(){if(held){held=false;await page.mouse.up();}}
+async function stop(){
+ await release();const s=await status();
+ if(owned&&s.teleoperation.active){const lease=await api('/api/lab/lease');if(s.hardware_stop_generation!==generation||lease.active?.operation_id!==operation)throw Error('STOP refused: native ownership changed');await page.getByRole('button',{name:'STOP SO101',exact:true}).click({timeout:1500});}
+ return until(s=>!s.teleoperation.active&&s.teleoperation.hardware_stop_state==='devices_closed');
+}
+async function jog(direction){
+ const before=await status();requireFresh(before);
+ const check={direction,before:sample(before),readback_before:await readback(),during:[]};report.checks.push(check);
+ const button=page.getByRole('button',{name:'Hold to move elbow flex '+(direction<0?'decrease':'increase'),exact:true});
+ if(!await button.isEnabled())throw Error('Actual elbow control is disabled');await button.hover();
+ let pending;const began=Date.now();await page.mouse.down();held=true;
+ const timer=setTimeout(()=>void release(),500);
+ try {
+  while(held){
+   const current=await status();requireFresh(current);check.during.push(sample(current));
+   const delta=current.teleoperation.measured_joints[2]-before.teleoperation.measured_joints[2];
+   if(Math.abs(delta)>1.5)throw Error('Unexpected displacement: immediate owned STOP required');
+   if(Math.abs(delta)>=.6)await release();
+   if(!pending&&Date.now()-began>=180)pending=readback().then(value=>({value}),error=>({error:String(error)}));
+   await new Promise(r=>setTimeout(r,25));
+  }
+ }finally{clearTimeout(timer);await release();}
+ const during=pending?await pending:null;if(during?.error)throw Error(during.error);check.readback_during=during?.value||null;check.released_ms=Date.now();
+ check.readback_after_release=await readback();
+ await new Promise(r=>setTimeout(r,250));const after=await status();requireFresh(after);check.after_release=sample(after);
+ check.readback_settled=await readback();
+ check.delta=after.teleoperation.measured_joints[2]-before.teleoperation.measured_joints[2];
+ if(Object.values(after.teleoperation.manual_input.velocities).some(v=>v!==0))throw Error('Held input survived release');
+ const stopped=await stop();check.stop={received_ms:Date.now(),generation:stopped.hardware_stop_generation,state:stopped.teleoperation.hardware_stop_state,errors:stopped.teleoperation.stop_errors};
+ owned=false;await page.screenshot({path:out+`/direction-${direction}.png`,fullPage:true});
+}
+try {
+ for(const direction of [-1,1]){await start();await jog(direction);await context.close();}
+ report.status='MEASUREMENTS_CAPTURED';
+}catch(error){report.error=String(error).split('Call log:')[0];process.exitCode=1;}
+finally{
+ await release().catch(()=>{});if(owned)await stop().catch(error=>{report.cleanup_error=String(error);});
+ fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({status:report.status,error:report.error,checks:report.checks.map(c=>({direction:c.direction,delta:c.delta,stop:c.stop})),report:out+'/report.json'}));await browser.close();
+}

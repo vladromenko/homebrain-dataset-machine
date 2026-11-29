@@ -1,0 +1,53 @@
+throw Error('Retired: CDP freeze did not interrupt packets; retain incident evidence and use live-input-expiry.mjs.');
+import fs from 'node:fs';
+import {chromium} from '/home/jetsonnx/Documents/Codex/2026-11-27/files-pasted-by-the-user-homebrain/outputs/homebrain-dataset-machine/frontend/node_modules/playwright/index.mjs';
+const base='http://127.0.0.1:8090',out='outputs/verification/incident-live-stop-recovery';fs.mkdirSync(out,{recursive:true});
+const stage=JSON.parse(fs.readFileSync('work/deployment-stage.json'));
+const cfg=JSON.parse(fs.readFileSync(stage.release+'/config.local.json'));
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const report={source:stage.revision,scope:'Actual deployed ordinary UI; user-attended bounded wrist-roll checks; no API motion commands',checks:[]};
+let context,page,owned,generation,cdp;
+async function read(){return(await context.request.get('http://127.0.0.1:8020/api/lab/status')).json();}
+function sample(value){const s=value.teleoperation;return {received_ms:Date.now(),state:s.state,active:s.active,hardware_open:s.hardware_open,measured:s.measured_joints,applied:s.sent_action,tracking:s.tracking_error,input:s.manual_input,sample_ns:s.last_sample_ns,generation:value.hardware_stop_generation,stop_errors:s.stop_errors,stop_state:s.hardware_stop_state};}
+async function until(predicate,limit=8000){let s=await read();const end=Date.now()+limit;while(Date.now()<end&&!predicate(s)){await new Promise(r=>setTimeout(r,45));s=await read();}if(!predicate(s))throw Error('Native bounded condition failed');return s;}
+async function open(){
+ context=await browser.newContext({viewport:{width:1440,height:1000}});
+ await context.request.post(base+'/api/login',{data:{token:fs.readFileSync(cfg.runtime+'/access-token','utf8').trim()}});
+ page=await context.newPage();await page.goto(base+'/lab');
+ const s=await read();if(s.teleoperation.active||s.recording.active)throw Error('Existing operation; no competing Start');
+ await page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:'SO101',exact:true})}).getByRole('button',{name:'Control',exact:true}).click();
+ await page.getByLabel('SO101 input mode',{exact:true}).selectOption('manual');
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
+ const ready=await until(s=>s.teleoperation.state==='teleoperating'&&s.teleoperation.samples>2);
+ generation=ready.hardware_stop_generation;owned=(await(await context.request.get('http://127.0.0.1:8020/api/lab/lease')).json()).active.operation_id;
+ await page.getByText('Control running',{exact:true}).waitFor();return ready;
+}
+async function verifyDormant(check){
+ await page.reload();await page.waitForTimeout(900);const after=await read();
+ if(after.teleoperation.active||after.recording.active)throw Error('Automatic operation after reload');
+ check.after_reload=sample(after);await page.screenshot({path:out+'/'+check.kind+'.png',fullPage:true});
+}
+try {
+ const before=await open();const check={kind:'STOP with held keyboard input',before:sample(before),trace:[]};report.checks.push(check);
+ await page.locator('h1').click();await page.keyboard.down('KeyT');
+ await new Promise(r=>setTimeout(r,120));check.trace.push(sample(await read()));
+ check.stop_clicked_ms=Date.now();await page.getByRole('button',{name:'STOP SO101',exact:true}).click({timeout:1000});
+ await page.keyboard.up('KeyT');const stopped=await until(s=>!s.teleoperation.active&&s.teleoperation.hardware_stop_state==='devices_closed');check.after=sample(stopped);
+ if(Math.abs(stopped.teleoperation.measured_joints[4]-before.teleoperation.measured_joints[4])>2.5)throw Error('Unexpected point displacement');
+ await verifyDormant(check);await context.close();
+ const initial=await open();const expiry={kind:'Renderer suspended while input held',before:sample(initial),trace:[]};report.checks.push(expiry);
+ await page.locator('h1').click();await page.keyboard.down('KeyT');await new Promise(r=>setTimeout(r,40));
+ cdp=await context.newCDPSession(page);await cdp.send('Page.setWebLifecycleState',{state:'frozen'});expiry.suspended_ms=Date.now();
+ const end=Date.now()+1800;let value=await read();
+ while(Date.now()<end&&value.teleoperation.active){expiry.trace.push(sample(value));await new Promise(r=>setTimeout(r,45));value=await read();}
+ expiry.after=sample(value);
+ if(value.teleoperation.active||value.teleoperation.hardware_stop_state!=='devices_closed')throw Error('Frozen renderer did not trigger native stop');
+ if(Math.abs(value.teleoperation.measured_joints[4]-initial.teleoperation.measured_joints[4])>2.5)throw Error('Unexpected expiry displacement');
+ await cdp.send('Page.setWebLifecycleState',{state:'active'});await page.keyboard.up('KeyT');
+ await verifyDormant(expiry);report.status='PASSED';
+}catch(error){report.status='FAILED';report.error=String(error).split('Call log:')[0];}
+finally{
+ await cdp?.send('Page.setWebLifecycleState',{state:'active'}).catch(()=>{});await page?.keyboard.up('KeyT').catch(()=>{});
+ if(context){const s=await read().catch(()=>null);if(s?.teleoperation.active){const lease=await(await context.request.get('http://127.0.0.1:8020/api/lab/lease')).json();if(s.hardware_stop_generation===generation&&lease.active?.operation_id===owned)await context.request.post(base+'/api/lab/v1/stop/so101',{data:{}});}}
+ fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({status:report.status,error:report.error,checks:report.checks.map(c=>({kind:c.kind,before:c.before.measured?.[4],after:c.after?.measured?.[4],state:c.after?.stop_state}))}));await browser.close();
+}

@@ -1,0 +1,144 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {chromium} from '/home/jetsonnx/Documents/Codex/2026-11-27/files-pasted-by-the-user-homebrain/outputs/homebrain-dataset-machine/frontend/node_modules/playwright/index.mjs';
+if(!process.argv.includes('--user-attended-technical-check')||!process.argv.includes('--framing-reviewed-by-agent'))throw Error('Root must inspect fresh framing and supply explicit attended technical flags');
+const stage=JSON.parse(fs.readFileSync('work/deployment-stage.json'));const cfg=JSON.parse(fs.readFileSync(stage.release+'/config.local.json'));
+const task='so101-technical-hardware-check',base='http://127.0.0.1:8090',nativeBase='http://127.0.0.1:8020';
+const out='outputs/verification/smart-technical-recording-'+new Date().toISOString().replaceAll(':','-');fs.mkdirSync(out,{recursive:true});
+const report={source:stage.revision,scope:'Explicitly authorized agent-operated user-attended technical SO101 point check through the actual deployed Smart Swarm UI; no placement, observation or admission',actor:'codex_agent',checks:[],packets:[],actions:[],errors:[],status:'NOT_VERIFIED'};
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+let context,page,dataset,generation,ownedOperation,nativeSession,episode,started=false,writer=false,timer,held=false,watchdog,stopping=false;
+const hash=value=>createHash('sha256').update(value).digest('hex');
+async function nget(route,body){const response=await fetch(nativeBase+route,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,headers:body?{'Content-Type':'application/json'}:undefined,signal:AbortSignal.timeout(1000)});if(!response.ok)throw Error('Native readback '+route+' HTTP '+response.status);return response.json();}
+async function native(){return nget('/api/lab/status');}
+async function selected(){const response=await context.request.get(base+'/api/lab/v1/sessions/'+task,{timeout:10000});if(!response.ok())throw Error('Project snapshot HTTP '+response.status());return response.json();}
+async function until(read,predicate,limit=12000){let value=await read();const end=Date.now()+limit;while(Date.now()<end&&!predicate(value)){await new Promise(resolve=>setTimeout(resolve,45));value=await read();}if(!predicate(value))throw Error('Bounded readback failed: '+report.phase);return value;}
+async function release(){if(held){held=false;await page.mouse.up();}}
+async function ownership(){
+ const s=await native();const lease=await nget('/api/lab/lease');
+ if(s.hardware_stop_generation!==generation||!lease.active?.operation_id)throw Error('Native ownership or STOP generation changed');
+ const record=JSON.parse(fs.readFileSync('/home/jetsonnx/.local/share/homebrain-lab/leases/operation-'+lease.active.operation_id+'.json'));
+ if(record.session_id!==task||record.revoked)throw Error('Native input belongs to another project owner');
+ if(writer&&nativeSession&&(record.dataset_id!==dataset.dataset_id||s.recording.session_id!==nativeSession))throw Error('Writer handover changed dataset/session');
+ ownedOperation=lease.active.operation_id;return {status:s,lease,record};
+}
+async function stopOwned(reason){
+ if(stopping||!started)return;stopping=true;
+ try{await release();const s=await native();if(!s.teleoperation.active&&!s.recording.active)return;
+  const current=await ownership();if(current.lease.active.operation_id!==ownedOperation)throw Error('Cleanup ownership changed');
+  await context.request.post(base+'/api/lab/v1/stop/so101',{data:{},timeout:4000});report.cleanup={reason};
+ }finally{stopping=false;}
+}
+function rawFrame(){
+ const folders=[path.join(dataset.path,'.partial',episode+'.partial'),path.join(dataset.path,'episodes',episode)];
+ const folder=folders.find(folder=>fs.existsSync(path.join(folder,'frames.jsonl')));if(!folder)return null;
+ const text=fs.readFileSync(path.join(folder,'frames.jsonl'),'utf8');const end=text.lastIndexOf('\n');if(end<0)return null;
+ const start=text.lastIndexOf('\n',end-1)+1;return JSON.parse(text.slice(start,end));
+}
+function measuredFrame(){
+ const f=rawFrame();if(!f)return null;
+ const age=(Number(process.hrtime.bigint())-f.state_timestamp_ns)/1e9;
+ if(age<0||age>.35)throw Error('Recorded encoder state is not fresh enough for another point input');
+ return f;
+}
+async function gate(route){
+ const req=route.request();if(req.method()!=='POST')return route.continue();
+ const body=req.postDataJSON();
+ if(body.project_id!=='smart-swarm'||body.target_id!==task||body.session_id!==task||!['start','review_viewpoint','enable_control','start_recording','finish_recording','refresh'].includes(body.action)){report.errors.push('Blocked unrelated action');return route.abort('blockedbyclient');}
+ report.actions.push({at_ms:Date.now(),action:body.action,arguments:body.arguments});await route.continue();
+}
+async function initialize(){
+ context=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'});
+ await context.request.post(base+'/api/login',{data:{token:fs.readFileSync(cfg.runtime+'/access-token','utf8').trim()}});
+ page=await context.newPage();page.setDefaultTimeout(7000);await page.route('**/api/lab/v1/actions',gate);
+ page.on('websocket',socket=>socket.on('framesent',event=>{try{const p=JSON.parse(event.payload);if(p.kind==='manual_input')report.packets.push({at_ms:Date.now(),velocities:p.velocities});}catch{}}));
+ page.on('response',response=>{if(response.status()>=400)report.errors.push({url:new URL(response.url()).pathname,status:response.status()});});
+ report.health=await(await context.request.get(base+'/api/health')).json();if(report.health.source_commit!==stage.revision||!report.health.frontend.matches_backend)throw Error('Browser server build mismatch');
+ const initial=await native();if(initial.teleoperation.active||initial.recording.active||initial.jobs?.length)throw Error('Existing native operation; no competing Start');
+ generation=initial.hardware_stop_generation;report.initial_generation=generation;
+ await page.goto(base+'/lab?project=smart-swarm&task='+task);await page.getByRole('heading',{name:'SO101 technical hardware check',exact:true}).waitFor();
+}
+async function binding(){
+ const s=await selected();if(s.project_id!=='smart-swarm'||s.project_state.operator?.task_kind!=='technical_hardware_check')throw Error('Not the dedicated Smart Swarm technical task');
+ const id=s.native_ids.studio_dataset_id;const catalog=await nget('/api/status?catalog=smart-technical-check');dataset=catalog.datasets.find(d=>d.dataset_id===id);
+ if(!dataset||!path.isAbsolute(dataset.path)||dataset.source!=='hardware'||!dataset.task.includes('technical_hardware_check'))throw Error('Missing native technical dataset identity');
+ const labels=dataset.settings||{};
+ if(labels.recording_protocol!=='technical_hardware_check'||labels.recording_actor!=='codex_agent'||labels.user_attended_authorization!==true||labels.training_demonstration!==false)throw Error('Wrong purpose/actor/training exclusion');
+ if(['ds_35be50d778f44dbb','ds_a39ef3637e834250'].includes(id))throw Error('A prior generic or placement dataset was reused');
+ report.binding={project_id:s.project_id,task_id:s.task_id,dataset_id:id,native_path:dataset.path,settings:labels};
+}
+async function prepare(){
+ report.phase='prepare';const current=await selected();if(current.state==='prepare')await page.getByRole('button',{name:'Prepare attempt',exact:true}).click();else if(current.state!=='prepared')throw Error('Retained technical attempt needs readback, not another automatic Start');
+ await until(selected,s=>s.state==='prepared'&&s.native_ids.studio_dataset_id);await binding();
+ const geometry=(await selected()).project_state.overview_geometry||{};
+ if(geometry.requires_recheck&&(geometry.generic_reviewed_revision!==geometry.revision||geometry.generic_reviewed_change_id!==geometry.change_id)){
+  await page.getByLabel('I checked the current camera framing.',{exact:true}).check();await page.getByRole('button',{name:'Confirm reframed view',exact:true}).click();
+  await until(selected,s=>s.project_state.overview_geometry?.generic_reviewed_revision===geometry.revision&&s.project_state.overview_geometry?.generic_reviewed_change_id===geometry.change_id);
+  report.framing={actor:'codex_agent',revision:geometry.revision,change_id:geometry.change_id};
+ }
+ await page.getByLabel('SO101 input mode',{exact:true}).selectOption('manual');
+ await page.getByRole('button',{name:'Start control',exact:true}).click({timeout:12000});started=true;
+ await until(native,s=>s.teleoperation.state==='teleoperating'&&s.teleoperation.samples>3);
+ report.controller_owner=await ownership();
+}
+async function controlPoint(){
+ report.phase='manual before recorder';const before=await native();const button=page.getByRole('button',{name:'Hold to move wrist roll increase',exact:true});
+ if(!await button.isEnabled())throw Error('Visible manual control is disabled');await button.hover();await page.mouse.down();held=true;
+ timer=setTimeout(()=>void release(),180);await new Promise(r=>setTimeout(r,180));await release();clearTimeout(timer);
+ await new Promise(r=>setTimeout(r,150));const after=await native();
+ report.before_record_point={joint:'wrist_roll',direction:1,before:before.teleoperation.measured_joints,after:after.teleoperation.measured_joints,delta:after.teleoperation.measured_joints[4]-before.teleoperation.measured_joints[4],sample_ns:after.teleoperation.last_sample_ns};
+ if(report.before_record_point.delta<=.1)throw Error('No sufficient measured control response before recording');
+}
+async function beginWriter(){
+ report.phase='writer handover';await page.getByRole('button',{name:'Start recording',exact:true}).click({timeout:7000});writer=true;
+ const s=await until(native,s=>s.recording.active&&s.recording.state==='recording',15000);nativeSession=s.recording.session_id;episode=s.recording.episode_id;
+ if(s.recording.dataset_id!==dataset.dataset_id||!nativeSession||!episode)throw Error('Writer binding changed');
+ report.handover={controller_operation:ownedOperation,native_session_id:nativeSession,episode_id:episode,teleoperation_active:s.teleoperation.active};
+ report.writer_owner=await ownership();
+ await until(native,s=>s.recording.active&&s.recording.frames_enqueued>3);
+ await until(()=>Promise.resolve(rawFrame()),f=>!!f?.state_timestamp_ns);
+ await page.getByRole('button',{name:'Finish and save',exact:true}).waitFor();
+ watchdog=setTimeout(()=>void stopOwned('Maximum technical episode duration reached'),12000);
+}
+async function recordPoint(name,index,direction,ms=250){
+ report.phase='recorded point '+name;const owner=await ownership();if(!owner.status.recording.active)throw Error('Native writer stopped before point');
+ const before=measuredFrame();if(!before)throw Error('No fresh recorded state');
+ const button=page.getByRole('button',{name:'Hold to move '+name.replaceAll('_',' ')+' '+(direction>0?'increase':'decrease'),exact:true});
+ if(!await button.isEnabled())throw Error('Visible recording control is disabled');await button.hover();const start=Date.now();
+ const check={joint:name,index,direction,held_ms:ms,pressed_monotonic_ns:Number(process.hrtime.bigint()),before:{state:before['observation.state'],state_ns:before.state_timestamp_ns,action:before.action},during:[]};report.checks.push(check);
+ await page.mouse.down();held=true;timer=setTimeout(()=>void release(),ms);
+ try{while(held){const f=measuredFrame();if(f){check.during.push({state_ns:f.state_timestamp_ns,state:f['observation.state'],action:f.action,input:f.manual_input});const delta=f['observation.state'][index]-before['observation.state'][index];if(Math.abs(delta)>1.5)throw Error('Bounded displacement guard fired');if(Math.abs(delta)>=.6)await release();}await new Promise(r=>setTimeout(r,30));}}
+ finally{clearTimeout(timer);await release();}
+ const after=await until(()=>Promise.resolve(measuredFrame()),f=>!!f&&f.state_timestamp_ns>check.pressed_monotonic_ns&&Object.values(f.manual_input?.velocities||{}).every(v=>v===0),1200);check.after={state:after['observation.state'],state_ns:after.state_timestamp_ns,action:after.action,input:after.manual_input};check.released_ms=Date.now();check.released_monotonic_ns=Number(process.hrtime.bigint());check.input_packets=report.packets.filter(p=>p.at_ms>=start);
+ if(Object.values(after.manual_input?.velocities||{}).some(v=>v!==0))throw Error('Release did not clear held input');
+}
+async function finishWriter(){
+ report.phase='native Finish';await release();await page.getByRole('button',{name:'Finish and save',exact:true}).click({timeout:3000});
+ await until(native,s=>!s.recording.active&&s.recording.hardware_open===false,20000);clearTimeout(watchdog);writer=false;
+ await until(selected,s=>s.state==='review'&&s.native_ids.native_episode_id===episode,25000);
+ const folder=path.join(dataset.path,'episodes',episode);const m=JSON.parse(fs.readFileSync(path.join(folder,'episode.json')));const bytes=fs.readFileSync(path.join(folder,'frames.jsonl'));
+ if(m.status!=='complete'||m.session_id!==nativeSession||m.recording_actor!=='codex_agent'||m.training_demonstration!==false||hash(bytes)!==m.frames_sha256)throw Error('Authoritative native save identity/hash/classification failed');
+ const frames=bytes.toString().trim().split('\n').map(line=>JSON.parse(line));
+ for(const f of frames){if(!f.state_valid||!f.action_valid||f.input_mode!=='manual'||!['top','wrist'].every(role=>f.cameras[role]?.valid))throw Error('Invalid raw hardware channels');for(const cam of Object.values(f.cameras)){if(hash(fs.readFileSync(path.join(folder,cam.path)))!==cam.sha256)throw Error('Saved camera checksum mismatch');}}
+ report.saved={folder,episode_id:episode,native_session_id:nativeSession,frames:frames.length,duration_s:m.duration_s,frames_sha256:m.frames_sha256,metadata_sha256:hash(fs.readFileSync(path.join(folder,'episode.json'))),source:m.source,actor:m.recording_actor,protocol:m.recording_protocol,training_demonstration:m.training_demonstration,operator_labels:m.operator_labels,
+  joint_ranges:[0,1,2,3,4,5].map(index=>Math.max(...frames.map(f=>f['observation.state'][index]))-Math.min(...frames.map(f=>f['observation.state'][index]))),manual_frames:frames.filter(f=>Object.values(f.manual_input?.velocities||{}).some(v=>v!==0)).length};
+ for(const check of report.checks){const segment=frames.filter(f=>f.state_timestamp_ns>=check.pressed_monotonic_ns&&f.state_timestamp_ns<=check.released_monotonic_ns&&f.manual_input?.velocities?.[check.joint]===check.direction);check.native_manual_frames=segment.length;check.maximum_directional_response=Math.max(0,...segment.map(f=>check.direction*(f['observation.state'][check.index]-check.before.state[check.index])));if(!segment.length)throw Error('No native input frames for '+check.joint);if(['wrist_roll','gripper'].includes(check.joint)&&check.maximum_directional_response<=.1)throw Error('No measured writer-owned response for '+check.joint);}
+ fs.writeFileSync(out+'/episode.json',JSON.stringify(m,null,2));fs.writeFileSync(out+'/original-frames.jsonl',bytes);
+}
+async function reloadSaved(){
+ report.phase='saved UI reload';await page.screenshot({path:out+'/saved-review.png',fullPage:true});await page.reload();
+ await page.getByRole('heading',{name:'SO101 technical hardware check',exact:true}).waitFor();
+ await until(selected,s=>s.state==='review'&&s.native_ids.native_episode_id===episode);const s=await native();
+ if(s.recording.active||s.teleoperation.active)throw Error('Operation automatically resumed after reload');
+ if(hash(fs.readFileSync(path.join(report.saved.folder,'frames.jsonl')))!==report.saved.frames_sha256)throw Error('Reload changed raw frames');
+ report.after_reload={recording_active:s.recording.active,teleoperation_active:s.teleoperation.active,episode_id:episode,task_kind:(await selected()).project_state.operator.task_kind};
+ await page.screenshot({path:out+'/reloaded-review.png',fullPage:true});report.status='REAL_SMART_SWARM_TECHNICAL_RECORDING_SAVED_AND_REOPENED';
+}
+try{
+ await initialize();await prepare();await controlPoint();await beginWriter();
+ await recordPoint('elbow_flex',2,-1,500);await recordPoint('elbow_flex',2,1,500);
+ await recordPoint('wrist_roll',4,-1,180);await recordPoint('gripper',5,-1,180);
+ await finishWriter();await reloadSaved();
+}catch(error){report.error=String(error).split('Call log:')[0];process.exitCode=1;await page?.screenshot({path:out+'/failure.png',fullPage:true}).catch(()=>{});}
+finally{clearTimeout(timer);clearTimeout(watchdog);await release().catch(()=>{});await stopOwned('Final release of only this test-owned native operation').catch(error=>report.cleanup_error=String(error));fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({status:report.status,error:report.error,saved:report.saved,report:out+'/report.json'}));await browser.close();}

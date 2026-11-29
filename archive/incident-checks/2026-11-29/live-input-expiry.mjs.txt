@@ -1,0 +1,68 @@
+import fs from 'node:fs';
+import {chromium} from '/home/jetsonnx/Documents/Codex/2026-11-27/files-pasted-by-the-user-homebrain/outputs/homebrain-dataset-machine/frontend/node_modules/playwright/index.mjs';
+const base='http://127.0.0.1:8090',out='outputs/verification/incident-live-input-expiry';fs.mkdirSync(out,{recursive:true});
+const stage=JSON.parse(fs.readFileSync('work/deployment-stage.json'));
+const cfg=JSON.parse(fs.readFileSync(stage.release+'/config.local.json'));
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const report={source:stage.revision,scope:'Actual deployed ordinary UI; user-attended bounded wrist-roll checks; no API motion commands',checks:[]};
+let context,page,owned,generation,cdp,serverSocket;
+let allowedNonzero=1;const packetLog=[];
+async function read(){return(await context.request.get('http://127.0.0.1:8020/api/lab/status')).json();}
+function sample(value){const s=value.teleoperation;return {received_ms:Date.now(),state:s.state,active:s.active,hardware_open:s.hardware_open,measured:s.measured_joints,applied:s.sent_action,evidence:s.manual_command_evidence,tracking:s.tracking_error,input:s.manual_input,sample_ns:s.last_sample_ns,generation:value.hardware_stop_generation,stop_errors:s.stop_errors,stop_state:s.hardware_stop_state};}
+async function until(predicate,limit=8000){let s=await read();const end=Date.now()+limit;while(Date.now()<end&&!predicate(s)){await new Promise(r=>setTimeout(r,45));s=await read();}if(!predicate(s))throw Error('Native bounded condition failed');return s;}
+async function open(){
+ context=await browser.newContext({viewport:{width:1440,height:1000}});
+ await context.request.post(base+'/api/login',{data:{token:fs.readFileSync(cfg.runtime+'/access-token','utf8').trim()}});
+ page=await context.newPage();
+ await page.routeWebSocket('**/api/lab/v1/control/**',socket=>{
+  const server=socket.connectToServer();serverSocket=server;
+  socket.onMessage(message=>{
+   const value=JSON.parse(String(message));
+   if(value.kind==='manual_input') {
+    const nonzero=Object.values(value.velocities||{}).some(v=>v!==0);
+    if(nonzero&&allowedNonzero<=0){packetLog.push({at_ms:Date.now(),forwarded:false,velocities:value.velocities});return;}
+    if(nonzero)allowedNonzero-=1;
+    packetLog.push({at_ms:Date.now(),forwarded:true,velocities:value.velocities});
+   }
+   server.send(message);
+  });
+ });
+ await page.goto(base+'/lab');
+ const s=await read();if(s.teleoperation.active||s.recording.active)throw Error('Existing operation; no competing Start');
+ await page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:'SO101',exact:true})}).getByRole('button',{name:'Control',exact:true}).click();
+ await page.getByLabel('SO101 input mode',{exact:true}).selectOption('manual');
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
+ const ready=await until(s=>s.teleoperation.state==='teleoperating'&&s.teleoperation.samples>2);
+ generation=ready.hardware_stop_generation;owned=(await(await context.request.get('http://127.0.0.1:8020/api/lab/lease')).json()).active.operation_id;
+ await page.getByText('Control running',{exact:true}).waitFor();return ready;
+}
+async function verifyDormant(check){
+ await page.reload();await page.waitForTimeout(900);const after=await read();
+ if(after.teleoperation.active||after.recording.active)throw Error('Automatic operation after reload');
+ check.after_reload=sample(after);await page.screenshot({path:out+'/'+check.kind+'.png',fullPage:true});
+}
+try {
+ const before=await open();const check={kind:'One actual negative wrist-roll packet, then manual packet loss',before:sample(before),trace:[]};report.checks.push(check);
+ report.scope+='; fault injection drops later manual packets only; all native responses and lease heartbeats remain original';
+ await page.locator('h1').click();await page.keyboard.down('KeyG');
+ const deadline=Date.now()+1100;let current=await read();let expired=false;
+ while(Date.now()<deadline&&!expired){
+  check.trace.push(sample(current));
+  if(Math.abs(current.teleoperation.measured_joints[4]-before.teleoperation.measured_joints[4])>2)throw Error('Bounded displacement guard fired');
+  expired=allowedNonzero===0&&(current.teleoperation.manual_command_evidence?.nonzero_input_samples||0)>0&&current.teleoperation.manual_input?.input_expired===true&&current.teleoperation.last_sample_ns>before.teleoperation.last_sample_ns+450000000&&current.teleoperation.last_sample_ns>current.teleoperation.manual_command_evidence.last_nonzero_input_ns;
+  if(!expired){await new Promise(r=>setTimeout(r,30));current=await read();}
+ }
+ if(!expired)throw Error('The actual native input did not expire within its bounded check');
+ check.expired=sample(current);await page.keyboard.up('KeyG');
+ await new Promise(r=>setTimeout(r,200));check.after=sample(await read());
+ if(Object.values(check.after.input?.velocities||{}).some(v=>v!==0))throw Error('Obsolete held input survived expiry');
+ if(Math.abs(check.after.applied[4]-check.after.measured[4])>.18)throw Error('Obsolete target survived expiry');
+ check.disconnect_ms=Date.now();await page.close();
+ const stopped=await until(s=>!s.teleoperation.active&&s.teleoperation.hardware_stop_state==='devices_closed');check.after_disconnect=sample(stopped);
+ page=await context.newPage();await page.goto(base+'/lab');await verifyDormant(check);report.status='PASSED';
+}catch(error){report.status='FAILED';report.error=String(error).split('Call log:')[0];}
+finally{
+ await cdp?.send('Page.setWebLifecycleState',{state:'active'}).catch(()=>{});await page?.keyboard.up('KeyT').catch(()=>{});
+ if(context){const s=await read().catch(()=>null);if(s?.teleoperation.active){const lease=await(await context.request.get('http://127.0.0.1:8020/api/lab/lease')).json();if(s.hardware_stop_generation===generation&&lease.active?.operation_id===owned)await context.request.post(base+'/api/lab/v1/stop/so101',{data:{}});}}
+ report.packets=packetLog;fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({status:report.status,error:report.error,checks:report.checks.map(c=>({kind:c.kind,before:c.before.measured?.[4],after:c.after?.measured?.[4],state:c.after?.stop_state}))}));await browser.close();
+}
