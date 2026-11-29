@@ -60,3 +60,45 @@ def test_unreachable_camera_availability_has_a_bounded_wait(monkeypatch):
         message,evidence = await asyncio.wait_for(view(SimpleNamespace(native=None),'tank'),1.5)
         assert 'timed out' in message and evidence['reason']=='readback_deadline'
     asyncio.run(exercise())
+
+
+def test_setup_and_attended_receipts_never_answer_that_a_demonstration_saved():
+    from homebrain.agent_runtime.evidence import receipts
+    native=SimpleNamespace(request=AsyncMock(side_effect=AssertionError('Setup-only evidence needs no native episode request')))
+    session={'robot_id':'so101','state':'prepared','native_ids':{'studio_dataset_id':'prepared-dataset'},
+        'project_state':{},'receipts':[{'source':'station setup','path':'setup.json','sha256':'fixture'},
+        {'source':'attended native check','status':'complete','frames':6381,'native_stop_generation':5}]}
+    evidence=asyncio.run(receipts(SimpleNamespace(native=native),session))
+    message=saved(session,evidence)
+    assert evidence['selected_receipts']==[] and 'No saved native recording is verified' in message
+    assert 'Setup and attended-check receipts do not establish' in message
+    assert 'Native recording receipt retained' not in message and 'not reported' not in message
+    native.request.assert_not_awaited()
+
+
+def test_bound_raw_save_remains_recording_evidence_among_later_setup_receipts():
+    from homebrain.agent_runtime.evidence import receipts
+    session={'robot_id':'so101','state':'observe','native_ids':{},'project_state':{'operator':{'capture_state':{
+        'studio':{'dataset_id':'dataset','episode_manifest':'native/episode.json','recording':{
+            'episode_id':'episode-ours','frames':42,'frames_sha256':'raw-frames','episode_manifest_sha256':'manifest'}}}}},
+        'receipts':[{'path':'setup-'+str(index)+'.json','source':'setup'} for index in range(5)]}
+    evidence=asyncio.run(receipts(SimpleNamespace(native=None),session))
+    message=saved(session,evidence)
+    assert 'episode-ours' in message and '42 frames' in message and 'saved_raw' in message
+    assert 'does not establish technical validation or scientific admission' in message
+
+
+def test_smart_swarm_episode_aliases_query_the_exact_native_saved_episode():
+    from homebrain.agent_runtime.evidence import receipts
+    calls=[]
+    async def request(owner,path):
+        calls.append(path)
+        if path.startswith('/api/episodes/'):
+            return [{'id':'episode-ours','storage':'episodes','metadata':{'status':'complete','frames':123}}]
+        return {'datasets':[]}
+    session={'robot_id':'so101','state':'observe','native_ids':{'studio_dataset_id':'dataset-ours','native_episode_id':'episode-ours'},
+        'project_state':{},'receipts':[{'path':'prepared.json','source':'setup'}]}
+    evidence=asyncio.run(receipts(SimpleNamespace(native=SimpleNamespace(request=request)),session))
+    assert calls[0]=='/api/episodes/dataset-ours?include_frames=false&episode_id=episode-ours'
+    assert evidence['selected_receipts'][0]['receipt']['episode_id']=='episode-ours'
+    assert 'status: complete' in saved(session,evidence)

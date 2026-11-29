@@ -42,7 +42,7 @@ def open_station(folder):
     profile = folder/'browser'
     profile.mkdir(mode=0o700,exist_ok=True)
     try:
-        return subprocess.run(['firefox','--no-remote','--kiosk','--profile',str(profile),form.as_uri()],check=False).returncode
+        return subprocess.run(['firefox','--no-remote','--kiosk','--profile',str(profile),form.as_uri()],check=False,timeout=25200).returncode
     finally:
         form.unlink(missing_ok=True)
 

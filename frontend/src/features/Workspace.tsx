@@ -38,10 +38,14 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
     </div>}
     <ViewpointReview session={session} onAction={onAction} busy={busy}/>
     <RecordingStatus session={session}/><CameraGrid session={session} task={task}/>
+    {session.robot_id==='so101'&&session.project_state.operator?.task_kind==='station'&&!controlPermitted(session)&&
+      <Card className="control-card"><h3>Attended control check</h3><InputMode mode={inputMode} setMode={setInputMode}
+        enabled={session.readiness.native_control_active===true} busy={busy}/>
+        <p>Capture the current views, then begin a new check for the selected input mode.</p></Card>}
     <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard {...{session,control,inputMode,setInputMode,busy}}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
     {session.project_id === 'smart-swarm' ? <>
       {controlPermitted(session)&&<Button variant="outline" disabled={busy || !control.connected || !control.ready?.() || !!session.recording.active || !!session.pending_work.length || session.readiness.native_control_active===true}
-        onClick={() => onAction('enable_control', {input_mode:inputMode})}>{session.readiness.native_control_active?'Native control enabled':'Enable native control'}</Button>}
+        onClick={() => onAction('enable_control', {input_mode:inputMode})}>{session.readiness.native_control_active?'Native control enabled':'Start control'}</Button>}
       <ProjectAction session={session} busy={busy} onAction={onAction} inputMode={inputMode}/>
     </> : <SessionActions key={session.session_id} session={session} busy={busy} onAction={onAction} enableReady={control.connected} inputMode={inputMode}/>}
   </div>;

@@ -1,3 +1,5 @@
+import {CapturedSetupViews} from './CapturedSetupViews';
+
 function instruction(value:any):string {
  if(typeof value==='string')return value;
  if(Array.isArray(value))return value.map(instruction).filter(Boolean).join(' ');
@@ -5,7 +7,7 @@ function instruction(value:any):string {
  return value==null?'':String(value);
 }
 
-export function ProjectScene({operator}:any) {
+export function ProjectScene({operator,revision}:any) {
  return <section aria-label="Project scene instructions">
   {Object.entries(operator.instructions||{}).map(([key,value])=><div key={key}>
    <strong>{key==='withheld'?'Keep hidden':key.replaceAll('_',' ')}</strong><p>{instruction(value)}</p></div>)}
@@ -13,5 +15,6 @@ export function ProjectScene({operator}:any) {
    <strong>{person.robot_id?.toUpperCase()}</strong><p>{person.role}</p>
    <small>{person.control_permitted_in_current_phase?'Control permitted in this phase':'Fixed observation view'} · {person.observation_streams?.join(', ')}</small>
   </div>)}</div>
+  <CapturedSetupViews revision={revision}/>
  </section>;
 }

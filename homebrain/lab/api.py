@@ -108,6 +108,8 @@ def install_read_routes(api, lab):
 
 
 def install_station_route(api, lab):
+    from .setup_views import install as install_setup_views
+    install_setup_views(api,lab)
     @api.get('/api/lab/v1/station')
     async def station():
         import time

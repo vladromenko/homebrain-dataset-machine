@@ -20,7 +20,7 @@
     "smart_swarm": {
       "repository": "vladromenko/smart-swarm",
       "branch": "codex/smart-swarm-lab-plugin",
-      "commit": "461b7e5920291989fd7fef256162c4a80c83ef03"
+      "commit": "8e71cbb73099a026e979d2b9de0065a9dc9a3160"
     },
     "mac_launcher": {
       "repository": "vladromenko/robot-lab-menu",

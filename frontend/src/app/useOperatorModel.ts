@@ -5,10 +5,11 @@ import {useControl} from '@/features/useControl';
 import {useOperatorPage} from './useOperatorPage';
 import {useViewContext} from './useViewContext';
 import {useAction,useOverview,useSession,useTasks,useTaskCard} from './useWorkspace';
+import {taskLink,useTaskLink} from './useTaskLink';
 
 export function useOperatorModel() {
  const [page,setPage]=useOperatorPage(); const [chat,setChat]=useState(false);
- const [project,setProject]=useState('demonstrations');const [group,setGroup]=useState('');
+ const [project,setProject]=useState(()=>taskLink()?.project||'demonstrations');const [group,setGroup]=useState('');
  const [projectHome,setProjectHome]=useState(true);
  const data=useOverview();const selected=useSession();const target=useSession('homebrain-control-session','homebrain-control-session');
  const [view,setView]=useRestoredView(selected,target);
@@ -22,7 +23,7 @@ export function useOperatorModel() {
  async function select(card:Task) {
   control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');
   try {
-   const snapshot=await api<any>(`${lab}/select`,{project_id:project,task_id:card.task_id});
+   const snapshot=await api<any>(`${lab}/select`,{project_id:card.project_id||project,task_id:card.task_id});
    setView({robot_id:snapshot.robot_id,camera_role:snapshot.robot_id==='so101'?'top':'front',route:'Projects',section:'task'});
    selected.retain(snapshot);setProjectHome(false);
   }catch(error){data.setError(String(error));}
@@ -35,6 +36,7 @@ export function useOperatorModel() {
   setView((old:any)=>({...old,route:value,section:value==='Robots'?'control':undefined}));if(value==='Robots')setChat(false);setPage(value);
   if(value==='Projects')setProjectHome(true);
  }
+ useTaskLink({selected,target,overview:data.overview,select,setError:data.setError});
  return {page,setPage,chat,setChat,project,group,setGroup,setProject,view,setView,viewContext,data,selected,session,setSession,task,tasks,projectHome,
   control,actions,controlActions,owner,controlSession:target.session,retainControl,select,onPage,overview:data.overview,retain:(value:any)=>{selected.retain(value);setProjectHome(false);},
   clearControl:()=>{control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');},

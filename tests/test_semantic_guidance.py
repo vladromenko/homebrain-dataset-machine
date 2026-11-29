@@ -54,3 +54,23 @@ def test_native_status_retains_the_healthy_source_when_an_unrelated_service_time
     assert result['availability']['studio']['available']
     assert not result['availability']['explorer']['available']
     assert result['studio']['recording']['state']=='idle'
+
+
+@pytest.mark.parametrize('mode',[None,'manual'])
+def test_prepared_project_requires_start_control_before_recording_without_inventing_leader(monkeypatch,mode):
+    monkeypatch.setattr(quick_answers,'status',AsyncMock(return_value={'studio':{'teleoperation':{'active':False}}}))
+    session={'robot_id':'so101','state':'prepared','readiness':{'native_control_active':False,'input_mode':mode},
+        'instruction':'Legacy text says use the leader.','project_state':{'operator':{
+            'recommended_action':{'action':'start_recording','label':'Start recording','prerequisites':['Approved native leader']}}}}
+    message,evidence=asyncio.run(quick_answers.next_step(None,session))
+    assert 'Next: press Start control for SO101' in message and 'leader' not in message
+    assert ('manual mode' in message)==(mode=='manual')
+
+
+def test_project_recording_guidance_respects_active_ownership_and_current_native_readback(monkeypatch):
+    monkeypatch.setattr(quick_answers,'status',AsyncMock(return_value={}))
+    session={'robot_id':'so101','readiness':{'native_control_active':True,'native_control_owned':False},
+        'project_state':{'operator':{'recommended_action':{'action':'start_recording','label':'Start recording'}}}}
+    assert 'explicit control handoff' in asyncio.run(quick_answers.next_step(None,session))[0]
+    session['readiness']['native_control_owned']=True
+    assert 'Next: Start recording' in asyncio.run(quick_answers.next_step(None,session))[0]

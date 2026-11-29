@@ -1338,6 +1338,15 @@ th,td {
 }
 .project-workflow h3 {margin:0;font-size:14px}
 .project-workflow p {margin:0;font-size:12px;line-height:1.45}
+.captured-setup-views {margin-top:12px;font-size:12px;}
+.captured-setup-views>summary {cursor:pointer;min-height:32px;line-height:2;}
+.captured-setup-views>p {margin:8px 0;}
+.captured-setup-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:12px 0;}
+.captured-setup-grid figure {margin:0;border:1px solid var(--border);border-radius:7px;padding:8px;min-width:0;}
+.captured-setup-grid figcaption {display:flex;flex-direction:column;gap:3px;font-size:12px;}
+.captured-setup-grid figcaption span,.captured-setup-views small {font-size:11px;color:var(--muted-foreground);}
+.captured-setup-grid img {width:100%;height:160px;object-fit:contain;background:#17212a;margin:8px 0;}
+.captured-setup-grid p {overflow-wrap:anywhere;font-size:11px;}
 .project-workflow .journey {flex-wrap:wrap;justify-content:flex-start;gap:10px;margin:0;padding:8px 0;font-size:11px}
 .project-workflow .journey>span:last-child {margin-left:0;font-size:11px}
 .workspace .progress-counters {grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}

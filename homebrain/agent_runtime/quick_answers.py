@@ -84,19 +84,22 @@ async def next_step(lab, session):
     operator=session.get('project_state',{}).get('operator')
     if operator:
         from .guidance import project
-        return project(session,operator),{**evidence,'project_operator':operator}
+        return project(session,operator,evidence),{**evidence,'project_operator':operator}
     from .guidance import next_step as semantic
     return semantic(session),evidence
 
 
 def saved(session, evidence):
-    rows = evidence.get('selected_receipts',[])
+    from .evidence import recording_summary
+    rows = [row for row in evidence.get('selected_receipts',[]) if recording_summary(row)]
     if not rows:
         state = session['state'] if session else 'no task selected'
-        return 'No saved native receipt is bound to this selection. Current state: '+state+'.'
+        return 'No saved native recording is verified for this selection. Setup and attended-check receipts do not establish a saved demonstration. Current state: '+state+'.'
     latest = rows[-1]
     receipt = latest['receipt']
-    details = ['Native receipt retained', 'status: '+str(receipt.get('status','not reported'))]
+    details = ['Native recording receipt retained']
+    if receipt.get('status'):details.append('status: '+str(receipt['status']))
+    if receipt.get('episode_id'):details.append('episode: '+str(receipt['episode_id']))
     if latest.get('storage'): details.append('storage: '+str(latest['storage']))
     if receipt.get('frames') is not None: details.append(str(receipt['frames'])+' frames')
     if receipt.get('reason'): details.append('reason: '+str(receipt['reason']))

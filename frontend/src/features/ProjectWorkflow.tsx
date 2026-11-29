@@ -14,7 +14,7 @@ export function ProjectWorkflow({session,onSelectTask,busy}:any) {
    {operator.phase_authority.control_target?' Explicit native control required':' No new motion; await native readback'}</p>
   {operator.capture_state?.studio&&<p>Raw native recording saved. Scientific admission is checked separately.</p>}
   {operator.observed_outcome&&<p>Observed: {operator.observed_outcome.outcome.replaceAll('_',' ')} · {operator.observed_outcome.assistance.replaceAll('_',' ')}</p>}
-  <ProjectScene operator={operator}/><OperationResult session={session}/><Review review={operator.review}/><NextAttempt {...{operator,session,onSelectTask,busy}}/>
+  <ProjectScene operator={operator} revision={session.revision}/><OperationResult session={session}/><Review review={operator.review}/><NextAttempt {...{operator,session,onSelectTask,busy}}/>
  </Card>;
 }
 
