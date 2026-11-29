@@ -27,6 +27,8 @@ def snapshot(native):
         'inventory_present':dict.fromkeys(DEVICES,True),'native_device_identities':{key:'fixture/'+key for key in DEVICES},
         'native_camera_preview':{key:{'fresh':True} for key in ('wrist','top')},
         'native_stop_generation':native.generation,'native_stop_state':{'teleoperation':None if active else 'devices_closed'},
+        'native_saved_calibration':{'valid':True,'sha256':digests,'source':'validated_saved_calibration_files','live_readback':False,
+            'checked_monotonic_ns':time.monotonic_ns(),'fixture_only':True},
         'native_following_readback':{'source':'synthetic_test','input_mode':mode,'phase':'manual' if mode=='manual' else 'following',
             'state':'running' if active else 'stopped','samples':len(getattr(native,'replay_inputs',[])),
             'last_sample_ns':sample,'started_ns':stamps['follower'],'error':None,'stop_errors':[],
@@ -56,9 +58,9 @@ def manual_window(proof,started,finished):
         raise ValueError('Replay requires explicit neutral input after held arm and gripper commands')
 
 
-def readiness(native,config):
+def readiness(native,config,input_mode=None):
     from smart_swarm.attended_so101 import attended_status
-    current=attended_status(config,snapshot(native))
+    current=attended_status(config,snapshot(native),input_mode)
     return {'status':'READY_FOR_SO101_PILOT' if current['current'] else 'SOFTWARE_READY_AWAITING_ATTENDED_CHECK',
             'attended_so101_check':current,'technical_only':True,'physical_preflight_verified':False}
 

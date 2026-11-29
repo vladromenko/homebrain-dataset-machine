@@ -39,7 +39,10 @@ async function qualifyReplay(page:Page,request:APIRequestContext,mode='manual') 
  await page.getByLabel(label).check();
  await page.getByRole('button',{name:'Confirm framing, tracking and STOP',exact:true}).click();
  await page.getByRole('button',{name:'Open next attempt',exact:true}).click();
+ await page.getByLabel('SO101 input mode').selectOption(mode);
  await page.getByRole('button',{name:'Prepare attempt',exact:true}).click();
+ await expect(page.getByLabel('SO101 input mode')).toHaveValue(mode);
+ await expect(page.getByLabel('SO101 input mode')).toBeDisabled();
 }
 
 async function recordReplay(page:Page,request:APIRequestContext) {

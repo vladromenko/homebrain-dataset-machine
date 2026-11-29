@@ -37,7 +37,7 @@ class ReplaySwarm:
             'smart_swarm.lab_pilot_save.native_request':self.native,
             'smart_swarm.studio.native_status':lambda _:snapshot(self.lab.native),
             'smart_swarm.lab_pilot.native_binding':lambda *args,**kwargs:{'dataset_id':self.dataset},
-            'smart_swarm.lab_pilot.pilot_readiness':lambda config:readiness(self.lab.native,config),
+            'smart_swarm.lab_pilot.pilot_readiness':lambda config,input_mode=None:readiness(self.lab.native,config,input_mode),
             'smart_swarm.attended_so101.verify_window':window,
             'smart_swarm.lab_station.capture_framing':lambda _:framing(self.lab.native),
             'smart_swarm.lab_station.optional_mobile':lambda _:{'available':False,'scope':'nonphysical replay'},
