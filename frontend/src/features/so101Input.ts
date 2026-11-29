@@ -60,7 +60,7 @@ function manualKey(event:KeyboardEvent,pressed:boolean,current:()=>any,held:Map<
  if(session?.project_state.input_mode==='leader')return;
  const index=jointKeys.findIndex(pair=>pair.includes(event.code));
  const joint=manual?.joints?.[index];if(!joint)return;
- if(pressed&&!available())return;
+ if(pressed&&(!available()||event.repeat||event.ctrlKey||event.altKey||event.metaKey))return;
  event.preventDefault();const source='keyboard:'+event.code;
  if(!pressed&&!held.has(source))return;
  if(pressed)held.set(source,{joint:joint.name,direction:jointKeys[index][0]===event.code?1:-1});else held.delete(source);

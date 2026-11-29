@@ -40,3 +40,25 @@ def test_stale_and_conflicting_packets_are_rejected_before_native(change):
     if change=='mode': entry['input_mode']='leader'
     with pytest.raises(PermissionError): asyncio.run(input_packet(controls,{},entry,packet))
     controls.lab.native.request.assert_not_called()
+
+
+def test_writer_rebind_preserves_monotonic_neutral_and_browser_replay_fence():
+    controls,entry,packet=setup()
+    accepted={'sequence':-1}
+    async def native_sequence_contract(service,route,body):
+        assert service=='studio' and route=='/api/lab/manual/input'
+        if body['sequence']<=accepted['sequence']:
+            raise ValueError('Native source rejects stale input sequence')
+        accepted['sequence']=body['sequence']
+        return {'accepted':True}
+    controls.lab.native.request=AsyncMock(side_effect=native_sequence_contract)
+    async def exercise():
+        await input_packet(controls,{},entry,packet)
+        packet['sequence']=2
+        await input_packet(controls,{},entry,packet)
+        bind(entry,'manual','writer-operation',7)
+        await neutral(controls,entry)
+        assert accepted['sequence']==2 and entry['browser_sequence']==2
+        with pytest.raises(PermissionError):
+            await input_packet(controls,{},entry,packet)
+    asyncio.run(exercise())

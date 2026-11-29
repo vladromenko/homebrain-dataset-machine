@@ -24,6 +24,7 @@ export function useStartControl(robot: string, session: any, retain: any, contro
   }
   async function record() {
     if (request.current || !session) return;
+    if(robot==='so101')window.dispatchEvent(new Event('homebrain-clear-control-inputs'));
     const pending = new AbortController(); request.current = pending;
     setBusy(true); setError(''); setPhase('Starting recording…');
     try {await recordFromControl(session,{retain,ready:control.ready},pending.signal);}

@@ -52,7 +52,9 @@ async def neutral(controls, entry):
 def bind(entry, mode, operation, generation):
     if mode not in ('manual','leader'):
         raise ValueError('Choose manual or leader SO101 input mode.')
-    entry.update(input_mode=mode,operation_id=operation,native_generation=generation,manual_sequence=-1,browser_sequence=-1)
+    entry.update(input_mode=mode,operation_id=operation,native_generation=generation)
+    entry.setdefault('manual_sequence',-1)
+    entry.setdefault('browser_sequence',-1)
 
 
 def mode(arguments, session):

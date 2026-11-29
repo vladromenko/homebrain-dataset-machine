@@ -86,6 +86,7 @@ export function useAction(session: Session | null, setSession: (value: Session |
   const [busy, setBusy] = useState(false);
   async function act(action: string, args: any) {
     if (!session || pending.current) return;
+    if(action==='start_recording'&&session.robot_id==='so101')window.dispatchEvent(new Event('homebrain-clear-control-inputs'));
     const fence={expected_native_generation:session.readiness.native_stop_generation,expected_input_epoch:inputProof?.()??session.readiness.input_epoch};
     pending.current = true; setBusy(true); setError('');
     try {

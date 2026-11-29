@@ -123,3 +123,25 @@ test('Smart Swarm leader alternative stays explicit and starts no recording duri
  expect(await packets(request,false)).toHaveLength(0);
  expect((await(await request.get('/fixture/swarm-state')).json()).physical).toBe(false);
 });
+
+
+test('SO101 writer handover clears earlier held input and requires a fresh press',async({page,request})=>{
+ await qualifyReplay(page,request);
+ await page.getByRole('button',{name:'Start control',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Native control enabled',exact:true})).toBeVisible();
+ const beforeShortcut=(await packets(request,false)).length;
+ await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyR',ctrlKey:true,bubbles:true})));
+ await page.waitForTimeout(120);expect((await packets(request,false)).length).toBe(beforeShortcut);
+ await page.keyboard.down('KeyQ');
+ await expect.poll(async()=>(await packets(request,false)).some((row:any)=>row.body.velocities.shoulder_pan===1)).toBe(true);
+ await page.getByRole('button',{name:'Start recording',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Finish and save',exact:true})).toBeEnabled();
+ await page.keyboard.down('KeyQ');await page.waitForTimeout(320);
+ expect((await packets(request,true)).some((row:any)=>Object.values(row.body.velocities).some(value=>value!==0))).toBe(false);
+ await page.keyboard.up('KeyQ');await page.keyboard.down('KeyQ');
+ await expect.poll(async()=>(await packets(request,true)).some((row:any)=>row.body.velocities.shoulder_pan===1)).toBe(true);
+ await page.keyboard.up('KeyQ');
+ await expect.poll(async()=>(await packets(request,true)).at(-1)?.body.velocities).toEqual({});
+ await page.getByRole('button',{name:'Finish and save',exact:true}).click();
+ await expect(page.getByText('Raw native recording saved. Scientific admission is checked separately.',{exact:true})).toBeVisible();
+});
