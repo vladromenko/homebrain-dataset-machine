@@ -42,7 +42,7 @@
       "id": "native_3d",
       "status": "simulation-verified",
       "evidence": "Actual SO101 and shared My Room native WASM/model/state and interactive camera verified; authenticated same-origin transport and read-only world guard. Pinned SDK spectator initialization race reproduced and fixed by camera seed handshake; native UI never proxied.",
-      "remaining": "Named robot input, per-profile/shared recording, camera selection and device performance remain in progress."
+      "remaining": "Other robot/joint input qualification, shared recording, camera selection and actual-device performance remain in progress."
     },
     {
       "id": "simulation_controls",
@@ -83,8 +83,8 @@
     {
       "id": "individual_so101_simulation_recording",
       "status": "simulation-verified",
-      "evidence": "Common66ce2c3/native65603d0: +1.3978deg shoulder-pan keyboard before and -1.2000deg touch during record;181frames, official native save/readback and actual play/pause/state/action/reload. Same owner; codex_agent/TECHNICAL/unknown outcome/excluded from training. See integration verification individual-sim-recording-acceptance.json.",
-      "remaining": "STOP during recording and other controls/robots, shared writer and physical SO101 acceptance remain separate."
+      "evidence": "Common66ce2c3/native65603d0: +1.3978deg shoulder-pan keyboard before and -1.2000deg touch during record;181frames, official native save/readback and actual play/pause/state/action/reload. Same owner; codex_agent/TECHNICAL/unknown outcome/excluded from training. See integration verification individual-sim-recording-acceptance.json. Common9e0db98 episode29b1c5c300664381a386fafd43f0b18a: STOP while held, native save and actual play/pause/reload; fresh owner plus OS key repeat cannot resume physics. STOP acknowledgement has unchanged measured state/frame counter afterwards. See individual-sim-stop-recording-acceptance.json.",
+      "remaining": "Other joints and robot profiles, shared recording and physical SO101 acceptance remain separate. Headless SwiftShader 3D teardown/navigation exceeded15s; actual Mac performance is unqualified."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"

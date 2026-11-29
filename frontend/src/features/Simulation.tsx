@@ -52,7 +52,7 @@ function SimulationActions({sim, kind}: any) {
   return <><p role="status">{sim.owned?'Robot control belongs to this page.':sim.state?'Robot control is released. Use Take robot control before moving or recording.':'Simulation is closed.'}</p>
     <div className="robot-tabs">{actions.map(action =>
     <Button key={action} variant={action === 'start' ? 'default' : 'outline'}
-      disabled={sim.busy || (action !== 'start' && action !== 'close' && !sim.owned)} onClick={() => sim.command(action)}>
+      disabled={sim.busy || (action==='close'&&(sim.state?.recording||sim.state?.finalizing)) || (action !== 'start' && action !== 'close' && !sim.owned)} onClick={() => sim.command(action)}>
       {names[action] || action.charAt(0).toUpperCase() + action.slice(1)}
     </Button>)}</div></>;
 }

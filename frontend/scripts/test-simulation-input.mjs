@@ -79,3 +79,9 @@ test('OS key repeat after STOP and a new claim cannot resume a held direction',(
   sim.owned=true;handlers.keydown(event('KeyW',true));assert.equal(keys.current.size,0);
   handlers.keyup(event('KeyW'));handlers.keydown(event('KeyW'));assert(keys.current.has('KeyW'));cleanup();
 });
+
+test('closing a world fences polling before its native process exits',async()=>{
+  const {value,calls}=controller(),closing=value.command('close');
+  assert(value.closed);assert(!value.owned);await value.poll();assert.equal(calls.length,1);
+  calls[0].resolve({closed:true});await closing;assert.equal(value.state,null);
+});

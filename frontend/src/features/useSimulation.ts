@@ -31,6 +31,7 @@ class SimulationControl {
   async command(name:string, values:any = {}) {
     this.busy(true); this.fail('');
     if (['scene','select','reset','restore','close','start','pause'].includes(name)) this.clear();
+    if(name==='close'){this.closed=true;this.owned=false;}
     try {
       let value;
       if (name==='start') {
