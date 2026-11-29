@@ -91,3 +91,15 @@ test('the repair message names the visible common-interface control',async()=>{
   const pending=value.command('reset');calls[0].reject(Error('Native: Управление остановлено. Нажмите «Двигать модель»'));
   await pending;assert(errors.at(-1).includes('Take robot control'));assert(!errors.at(-1).includes('Двигать модель'));
 });
+
+test('the viewer disconnects before awaiting native shutdown acknowledgement',async()=>{
+  const {value,calls}=controller(),shown=[];value.show=state=>shown.push(state);
+  const closing=value.command('close');assert(shown[0].viewer_closing);assert(value.state);
+  calls[0].resolve({closed:true});await closing;assert.equal(shown.at(-1),null);
+});
+
+test('failed close retains an inspect action without reopening the old viewer',async()=>{
+  const {value,calls}=controller(),shown=[];value.show=state=>shown.push(state);
+  const closing=value.command('close');calls[0].reject(Error('Another owner has this simulator'));
+  await closing;assert(shown.at(-1).viewer_closed);assert(!value.owned);assert(value.closed);
+});

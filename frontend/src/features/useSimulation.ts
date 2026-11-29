@@ -31,7 +31,7 @@ class SimulationControl {
   async command(name:string, values:any = {}) {
     this.busy(true); this.fail('');
     if (['scene','select','reset','restore','close','start','pause'].includes(name)) this.clear();
-    if(name==='close'){this.closed=true;this.owned=false;}
+    if(name==='close'){this.closed=true;this.owned=false;this.show({...this.state,viewer_closing:true});}
     try {
       let value;
       if (name==='start') {
@@ -42,7 +42,10 @@ class SimulationControl {
       else value=await this.call(name,{seed:0,...values});
       if (name==='close') {this.closed=true; this.owned=false; this.state=null; this.show(null);}
       else this.accept(value);
-    } catch (failure) {if(this.active) this.fail(simulationFailure(failure));}
+    } catch (failure) {if(this.active){
+      if(name==='close')this.show({...this.state,viewer_closed:true});
+      this.fail(simulationFailure(failure));
+    }}
     finally {if(this.active) this.busy(false);}
   }
   async neutral() {

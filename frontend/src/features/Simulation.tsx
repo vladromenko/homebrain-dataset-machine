@@ -19,7 +19,7 @@ export function Simulation({robot}: {robot: string}) {
     {state&&activeRobot(state,kind,robot)!==robot&&<p>Press Open simulation to select {robot.toUpperCase()}.</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
     {kind==='shared'&&<SceneChoice sim={sim}/>}
-    {state && <iframe key={`${kind}:${state.scene||state.profile||''}`} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
+    {state && !state.viewer_closing && !state.viewer_closed && <iframe key={`${kind}:${state.scene||state.profile||''}`} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
       style={{width:'100%',height:'min(65vh,640px)',minHeight:360,border:0}} allow="cross-origin-isolated"/>}
     <SimulationActions sim={sim} kind={kind}/>
     {kind==='individual'&&<SimulationRecording sim={sim}/>}
@@ -49,10 +49,10 @@ function SceneChoice({sim}:any) {
 function SimulationActions({sim, kind}: any) {
   const actions = ['start', 'pause', 'reset', 'demonstrate', ...(kind === 'individual' ? [] : ['snapshot', 'restore']), 'close'];
   const names: Record<string, string> = {start: sim.state?'Take robot control':'Open simulation', pause: 'Release control', close: 'Close simulation'};
-  return <><p role="status">{sim.owned?'Robot control belongs to this page.':sim.state?'Robot control is released. Use Take robot control before moving or recording.':'Simulation is closed.'}</p>
+  return <><p role="status">{sim.state?.viewer_closing?'Closing native simulation…':sim.state?.viewer_closed?'Viewer closed. Select Take robot control to inspect native status.':sim.owned?'Robot control belongs to this page.':sim.state?'Robot control is released. Use Take robot control before moving or recording.':'Simulation is closed.'}</p>
     <div className="robot-tabs">{actions.map(action =>
     <Button key={action} variant={action === 'start' ? 'default' : 'outline'}
-      disabled={sim.busy || (action==='close'&&(sim.state?.recording||sim.state?.finalizing)) || (action !== 'start' && action !== 'close' && !sim.owned)} onClick={() => sim.command(action)}>
+      disabled={sim.busy || (action==='close'&&(!sim.state||sim.state.recording||sim.state.finalizing)) || (action !== 'start' && action !== 'close' && !sim.owned)} onClick={() => sim.command(action)}>
       {names[action] || action.charAt(0).toUpperCase() + action.slice(1)}
     </Button>)}</div></>;
 }
