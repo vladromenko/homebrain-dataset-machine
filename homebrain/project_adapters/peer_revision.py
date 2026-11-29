@@ -11,10 +11,6 @@ def pinned(descriptor):
     revision=descriptor.get('source_commit',descriptor.get('commit',''))
     if not re.fullmatch(r'[a-f0-9]{40}',revision):
         raise ValueError('Project handover requires an exact published source revision')
-    observed=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
-    dirty=subprocess.check_output(['git','-C',str(source),'status','--porcelain'],text=True).strip()
-    if observed==revision and not dirty:
-        return source
     cache=directory().parent/'project-sources'/revision
     cache.parent.mkdir(parents=True,exist_ok=True)
     with (cache.parent/'.pin.lock').open('a') as reservation:

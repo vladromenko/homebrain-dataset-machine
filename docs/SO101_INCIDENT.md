@@ -4,13 +4,13 @@ Status: OPEN. The original native leader/recovery path is preserved. No hardware
 
 This checkpoint preserves the implementation, failed checks and remaining work. It does not assert that all controls or the Smart Swarm recording route are ready.
 
-## Installed state
+## Installed state at the continued-work checkpoint
 
 | Component | Installed revision |
 |---|---|
-| Homebrain backend / frontend 0.2.0 | `cbecd1680138402f3123d97bbba688ed6e382482` |
+| Homebrain backend / frontend 0.2.0 | `6db939fcdcf9142e84d019217a4057caa168605f` |
 | Native Studio 0.1.0 Git baseline | `5c5c8043668db08601b68f1c0fa11a0c77e3dbc2`, with preserved local adapter files |
-| Exact installed native adapter | `3eaf106e35e917d48bcdef1f90f0e2e9030bda7d` |
+| Exact installed native adapter | `1320bf0cc2f75fbaf7583f67e2fb3b8a6ab89a14` |
 | Smart Swarm facade | `dd53442139e7d11f13068b7f87078ed1825fcd28` (see the authoritative full pin in `deployment/components.json`) |
 
 The installed release is immutable and separate from this documentation commit. The Mac entry is `http://127.0.0.1:18490/lab`. The native recovery console remains `http://homebrain.local:8020`.
@@ -61,3 +61,17 @@ Remaining Homebrain/Swarm requirements are preserved in the backlog and stay fro
 Unused generated intermediates and historical reports belong in a separate archive directory, with a relocation index. Live source, calibration, datasets and recovery configuration stay in place. If an algorithm restart produces current images or GIFs, replace the corresponding illustrations and retain their existing presentation without comparative replacement wording; preserve prior files in the archive. This preference does not request an algorithm/model experiment.
 
 Local detailed evidence and native raw episodes are retained on Homebrain. The publishable checkpoint contains code, adapter patches, version pins, a compact evidence summary and this remaining-work plan, not private runtime credentials or raw datasets.
+
+
+## Continued acceptance work
+
+The final system requirements are preserved in `acceptance/FINAL_REQUIREMENTS.txt`; `acceptance/matrix.json` is the internal in-progress checklist, not a declaration of readiness. The long-term task remains active. Current attended motion permission does not grant indefinite unattended permission on automatic continuations. The productive native leader route has priority and remains independent of optional manual qualification.
+
+At native adapter 1320bf0, passive register inspection found elbow Position mode0, torque enabled1 during the explicit check, P/D/I 16/32/0, CW/CCW dead zone1/1 and torque limit1000. These values were read, not changed. Two preceding explicit Starts had no status packet on the unchanged SDK Torque_Enable write for motor2 and both closed devices without STOP errors; a subsequent diagnostic Start and both bounded elbow checks succeeded in starting. This does not establish the cause of the earlier transient Start failures. Elbow responses remain small near the positive calibrated boundary and are not full control qualification.
+
+The 2026-11-29 18:13:49 UTC Smart technical attempt passed a measured negative wrist precheck and acquired the native writer as session `session_99c0607895b348bf`. The writer captured 50 real frames, then the native STOP generation changed before the first recorded jog. Episode `ep_20261129T211401_3b450f8015` is retained as **incomplete in quarantine**, with native reason `operator_abort`, no operator labels and no nonzero recorded manual inputs. It is not a completed Smart recording or training demonstration. The first authority-loss boundary remains under investigation; the common control transport now retains release reasons and browser-packet age for precise correlation. No watchdog timeout, motion limit or ACK requirement was relaxed.
+
+The installed ordinary SO101 workspace was passively opened with Physical leader selected: Start control was enabled, independent STOP visible, and original Studio recovery console/cameras remained available. No physical leader movement or leader demonstration was asserted. Source/build6db939f also matches the Mac tunnel health response.
+
+
+Smart Swarm recovery revision7882696 retains the exact interrupted technical attempt and offers an explicit registered replacement, without replaying Start/Finish or changing scientific progress. This is a recovery fix, not a claim that the real hardware recording route passed. Published peers are now always consumed from detached revision checkouts, including when the owner's source happens to be clean, so later source edits cannot change the active facade through lazy imports. The running build remains identified by /api/health and the deployment evidence; documentation-only commits do not imply an application restart.

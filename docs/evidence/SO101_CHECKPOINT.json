@@ -328,5 +328,28 @@
   "archive": {
     "moved_entries": 45,
     "raw_data_in_git": false
+  },
+  "continued_acceptance": {
+    "installed_common": "6db939fcdcf9142e84d019217a4057caa168605f",
+    "installed_native_adapter": "1320bf0cc2f75fbaf7583f67e2fb3b8a6ab89a14",
+    "smart_real_recording": "NOT_VERIFIED",
+    "retained_attempt": {
+      "dataset_id": "ds_7eab44bba4a74b55",
+      "session_id": "session_99c0607895b348bf",
+      "episode_id": "ep_20261129T211401_3b450f8015",
+      "storage": "quarantine",
+      "status": "incomplete",
+      "frames": 50,
+      "duration_s": 1.658138649,
+      "reason": "operator_abort",
+      "frames_sha256": "f36f0aba3d4a6790e3e98166d624ca42ff1205a66d996da7b55cd461f258378d",
+      "recorded_nonzero_manual_inputs": 0
+    },
+    "motion_limits_changed": false,
+    "gains_changed": false,
+    "calibration_changed": false,
+    "leader_ui_passive_only": true,
+    "requirements": "../acceptance/FINAL_REQUIREMENTS.txt",
+    "matrix": "../acceptance/matrix.json"
   }
 }
