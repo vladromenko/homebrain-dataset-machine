@@ -9,13 +9,13 @@
       "repository": "vladromenko/so101-lerobot-imitation-learning",
       "baseline": "5c5c8043668db08601b68f1c0fa11a0c77e3dbc2",
       "branch": "codex/homebrain-lab-fence",
-      "adapter_commit": "4ed6b1701283fc3f0667caee43e2d84c62cc1459"
+      "adapter_commit": "1070d3d5aec38027213175b9ea8995290142e732"
     },
     "explorer": {
       "repository": "vladromenko/explorer-4.0",
       "baseline": "89bba26780619ddec7355da60c7b57a006711daf",
       "branch": "codex/homebrain-lab-api",
-      "adapter_commit": "862dd99609db62c7e277fb7650e65abedda0afbb"
+      "adapter_commit": "5843ab7885322f1795372b64e7cc5fb942523f01"
     },
     "smart_swarm": {
       "repository": "vladromenko/smart-swarm",
