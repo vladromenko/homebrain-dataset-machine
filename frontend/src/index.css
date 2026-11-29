@@ -1461,3 +1461,16 @@ th,td {
  .station-task {grid-template-columns:1fr;}
  .station-screen>footer {flex-wrap:wrap;gap:8px;}
 }
+
+.simulation {scroll-margin-top:90px;}
+.simulation-layout {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:22px;align-items:start;}
+.simulation-view,.simulation-tools {min-width:0;}
+.simulation-tools label {display:flex;flex-direction:column;gap:5px;margin:8px 0;}
+.simulation-tools .robot-tabs {gap:6px;margin:12px 0;}
+.simulation-tools button {min-height:40px;}
+.simulation-tools h3 {margin:10px 0;}
+@media(max-width:950px) {
+ .simulation-layout {grid-template-columns:1fr;}
+ .simulation-view iframe {height:min(45vh,420px)!important;min-height:240px!important;}
+ .simulation {scroll-margin-top:136px;}
+}

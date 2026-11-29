@@ -19,17 +19,24 @@ export function Simulation({robot}: {robot: string}) {
     {state&&activeRobot(state,kind,robot)!==robot&&<p>Press Open simulation to select {robot.toUpperCase()}.</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
     {kind==='shared'&&<SceneChoice sim={sim}/>}
-    {state && !state.viewer_closing && !state.viewer_closed && <iframe key={`${kind}:${state.scene||state.profile||''}`} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
-      style={{width:'100%',height:'min(65vh,640px)',minHeight:360,border:0}} allow="cross-origin-isolated"/>}
     <SimulationActions sim={sim} kind={kind}/>
-    {kind==='individual'&&<SimulationRecording sim={sim}/>}
-    {kind==='shared'&&<p>Interactive shared-world recording is not available yet.</p>}
-    {state?.rgb&&<details><summary>Robot camera · {kind==='shared'?state.selected:state.profile}</summary>
-      <img className="simulation-frame" src={`data:image/jpeg;base64,${state.rgb}`} alt="Native simulation robot camera"/></details>}
-    {kind==='individual'?<SimulationInput sim={sim} robot={robot}/>:<Targets sim={sim} kind={kind} robot={robot}/>}
+    <div className="simulation-layout"><div className="simulation-view"><NativeWorld state={state} kind={kind}/></div>
+      <div className="simulation-tools">
+        {kind==='individual'&&<SimulationRecording sim={sim}/>}
+        {kind==='shared'&&<p>Interactive shared-world recording is not available yet.</p>}
+        {kind==='individual'?<SimulationInput sim={sim} robot={robot}/>:<Targets sim={sim} kind={kind} robot={robot}/>}
+      </div></div>
     {(sim.error||state?.error) && <p role="alert">{sim.error||state.error}</p>}
     <p className="muted">Control releases on focus loss. Open simulation again to reclaim it. Simulated evidence is separate from physical data.</p>
   </Card>;
+}
+
+function NativeWorld({state,kind}:any) {
+  if(!state||state.viewer_closing||state.viewer_closed)return <p className="muted">Open simulation to view the native world.</p>;
+  return <><iframe key={`${kind}:${state.scene||state.profile||''}`} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
+    style={{width:'100%',height:'min(65vh,640px)',minHeight:360,border:0}} allow="cross-origin-isolated"/>
+    {state.rgb&&<details><summary>Robot camera · {kind==='shared'?state.selected:state.profile}</summary>
+      <img className="simulation-frame" src={`data:image/jpeg;base64,${state.rgb}`} alt="Native simulation robot camera"/></details>}</>;
 }
 
 function activeRobot(state:any,kind:string,fallback:string) {

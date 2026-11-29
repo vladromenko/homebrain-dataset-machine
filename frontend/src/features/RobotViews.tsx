@@ -16,12 +16,12 @@ export function RobotViews({overview, session, retain, task, actions, openTask, 
   const robot = view?.robot_id || 'so101';
   const [tab,setTab] = useState('control');
   const [error,setError] = useState('');
-  const [focusWorkspace,setFocusWorkspace]=useState(false);
-  useEffect(()=>{if(focusWorkspace){(document.querySelector('.observation-capture')||document.querySelector('.operator-workspace'))?.scrollIntoView({block:'start'});setFocusWorkspace(false);}},[focusWorkspace]);
+  const [focusWorkspace,setFocusWorkspace]=useState<'simulation'|'control'|null>(null);
+  useEffect(()=>{if(focusWorkspace){scrollWorkspace(focusWorkspace);setFocusWorkspace(null);}},[focusWorkspace]);
   async function choose(id: string, mode: string) {
     const stationary=mode==='record'&&overview?.motion_policy?.robots?.[id]?.motion_allowed===false;
     setTab(stationary?'sensors':mode==='record' ? 'control' : mode);setError('');
-    setFocusWorkspace(mode==='control'||mode==='record');
+    setFocusWorkspace(mode==='simulation'?'simulation':mode==='control'||mode==='record'?'control':null);
     onView?.({robot_id:id,camera_role:id==='so101'?'top':'front',route:mode==='simulation'?'Simulation':'Robots',section:stationary?'sensors':mode==='record'?'control':mode});
     if(stationary)return;
     if(mode==='record' && controlSession?.robot_id===id && controlSession.state==='enabled') return;
@@ -48,6 +48,12 @@ export function RobotViews({overview, session, retain, task, actions, openTask, 
       <TabsContent value="simulation"><Simulation key={robot} robot={robot}/></TabsContent>
     </Tabs>
   </div>;
+}
+
+function scrollWorkspace(mode:string) {
+  const node=mode==='simulation'?document.querySelector('.simulation'):
+    document.querySelector('.observation-capture')||document.querySelector('.operator-workspace');
+  node?.scrollIntoView({block:'start'});
 }
 
 function RobotEntries({overview,choose}: any) {
