@@ -7,7 +7,7 @@ export function installSo101Input(ws:WebSocket,precision:React.RefObject<boolean
  const held=new Map<string,{joint:string;direction:number}>();let sequence=0;const pad={blocked:true};
  const send=(neutral=false)=>{
   const {session,manual,proof}=current();
-  if(!['enabled','starting','recording'].includes(session?.state)||session.project_state.input_mode==='leader'||!proof.epoch)return;
+  if(!manualAllowed(session,proof))return;
   const velocities:Record<string,number>={};
   for(const value of held.values())velocities[value.joint]=Math.max(-1,Math.min(1,(velocities[value.joint]||0)+value.direction));
   if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<65536)ws.send(JSON.stringify({kind:'manual_input',
@@ -33,6 +33,13 @@ export function installSo101Input(ws:WebSocket,precision:React.RefObject<boolean
  return()=>{clear();clearInterval(tick);events.forEach(name=>ws.removeEventListener(name,clear));
   ws.removeEventListener('homebrain-manual-input',screen);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);
   window.removeEventListener('blur',clear);window.removeEventListener('homebrain-clear-control-inputs',clear);document.removeEventListener('visibilitychange',hidden);window.removeEventListener('gamepaddisconnected',clear);};
+}
+
+function manualAllowed(session:any,proof:any) {
+ if(!session||session.project_state.input_mode==='leader'||!proof.epoch)return false;
+ const authority=session.project_state.operator?.phase_authority;
+ if(authority)return authority.control_target==='so101'&&session.readiness.native_control_active===true&&session.readiness.native_control_owned===true;
+ return ['enabled','starting','recording'].includes(session.state);
 }
 
 function manualPad(held:Map<string,{joint:string;direction:number}>,manual:any,state:{blocked:boolean}) {
