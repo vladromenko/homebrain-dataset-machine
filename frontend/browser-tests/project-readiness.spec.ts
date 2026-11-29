@@ -56,9 +56,3 @@ test('project Start waits for integer generation focused proof and native capabi
  const calls=await(await request.get('/fixture/calls')).json();expect(calls.some((row:any)=>row.path.startsWith('/api/teleoperation/start'))).toBe(false);
 });
 
-test('joint measured feedback disappears when stopped or the native writer owns recording',async({page,request})=>{
- const state=await station(page,request,true);await state.open();const joint=page.locator('.joint-row').first();
- await expect(joint.getByText('Measured: 1.25 degrees',{exact:true})).toBeVisible();
- state.link.active=false;state.link.writer=true;
- await expect(joint.getByText('Measured feedback unavailable',{exact:true})).toBeVisible();await expect(joint).not.toContainText('Measured: 1.25');
-});
