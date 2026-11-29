@@ -33,7 +33,9 @@ def index(content, kind):
     hashes = ["'sha256-"+base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()+"'"
               for script in re.findall(r'<script>(.*?)</script>', text, re.S)]
     text = text.replace('<head>', '<head><script src="'+PREFIX+kind+'/prefix.js"></script>', 1)
-    policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' "+' '.join(hashes)
+    # Pinned Emscripten embind creates JS function wrappers. Permit this only in the viewer document.
+    context = base64.b64encode(hashlib.sha256(b'event.preventDefault()').digest()).decode()
+    policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' 'unsafe-hashes' 'sha256-"+context+"' "+' '.join(hashes)
     policy += "; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'self'"
     return text.encode(), policy
 

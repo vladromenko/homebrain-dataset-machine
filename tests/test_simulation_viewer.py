@@ -38,6 +38,7 @@ def test_native_script_is_unchanged_and_csp_hashes_it():
     digest=base64.b64encode(hashlib.sha256(b'var Module={};').digest()).decode()
     assert "'sha256-"+digest+"'" in policy and "frame-ancestors 'self'" in policy
     assert "'unsafe-inline'" not in policy.split('script-src')[1].split(';')[0]
+    assert "'unsafe-eval'" in policy
 
 
 def test_browser_can_acknowledge_state_but_cannot_send_control_or_camera_commands():
@@ -82,3 +83,4 @@ def test_deployed_boundary_is_authenticated_and_parent_supports_isolation():
         response=client.get(path,headers={'Authorization':'Bearer '+TOKEN})
         assert response.headers['cross-origin-opener-policy']=='same-origin'
         assert response.headers['cross-origin-embedder-policy']=='require-corp'
+    assert "'unsafe-eval'" not in client.get('/lab').headers['content-security-policy']
