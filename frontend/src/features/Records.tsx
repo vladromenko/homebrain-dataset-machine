@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ProjectJobs } from './ProjectJobs';
 import { ObservationCapture } from './ObservationCapture';
+import { EpisodePlayback } from './EpisodePlayback';
 import { ReplayCatalog } from './ReplayViewer';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -76,6 +77,7 @@ function ExplorerEpisodes({episodes}: any) {
       <div><h3>{row.profile}</h3><p>{row.id} · {row.frames} frames · {row.category}</p></div>
       <Badge variant="outline">{episodeDomain(row.profile)}</Badge>
       <Badge variant="secondary">{row.outcome || 'unknown'}</Badge>
+      <EpisodePlayback identifier={row.id} label="Replay episode"/>
     </Card>)}</div>
   </>;
 }

@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "293178c236af27e075bd0a58ac36e77e67bc7a83",
+  "installed_native_explorer": "82f56926946247d16f4ae68defc75f5c4a6e3ec1",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -47,7 +47,7 @@
     {
       "id": "simulation_controls",
       "status": "in-progress",
-      "evidence": "Existing native worker/leases and historical profiles retained.",
+      "evidence": "Native82f5692: explicit simulation actor/source, ownership epochs, fresh state and sequence checks, native neutral hold, read-only episode receipts.106 isolated worker/transport/model checks;4 playback checks;3 actual official-writer synthetic regressions on isolated external storage passed. Common named individual controls and replay pending deployed qualification.",
       "remaining": "Named keyboard/touch, open-ended playground, versioned mobile ROSMASTER arm/base and shared interactive writer pending."
     },
     {

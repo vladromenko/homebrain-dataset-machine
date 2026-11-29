@@ -1,71 +1,90 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api, lab } from '@/lib/api';
 
 export function useSimulation(robot: string, kind: string) {
-  const [state, setState] = useState<any>(null);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const owner = useRef(`homebrain-sim-${crypto.randomUUID()}`);
-  const owned = useRef(false);
-  const target = useRef<number[] | null>(null);
-  const holding = useRef(false);
-  const call = (command: string, arguments_: any = {}) => api(`${lab}/simulation/${kind}`, {command, arguments: {operator: owner.current, ...arguments_}});
-  useEffect(() => {setState(null);return installSimulation({kind, owner, owned, target, holding, setState, setError});}, [kind, robot]);
-  async function command(name: string, values: any = {}) {
-    setBusy(true); setError('');
-    if (['scene','select','reset','restore','close','start','pause'].includes(name)) {holding.current=false;target.current=null;}
-    try {
-      let result;
-      if (name === 'start') {
-        await call('start'); await call('claim'); owned.current = true;
-        result = kind === 'individual'
-          ? await call('profile', {profile: robot === 'so101' ? 'so101_pick_place_sim' : `${robot}_dock_sim`})
-          : await call('select', {agent: robot});
-      } else if (name === 'pause') {
-        result = await call('release'); owned.current = false;
-      } else result = await call(name, {seed: 0,...values});
-      if (name === 'close') owned.current = false;
-      if (result.owner !== owner.current) owned.current = false;
-      setState(name==='close'?null:result);
-    } catch (failure) { setError(String(failure)); }
-    finally { setBusy(false); }
-  }
-  function setTarget(index: number, value: number, initial: number[]) {
-    const values = [...(target.current || initial)]; values[index] = value; target.current = values;
-  }
-  return {state, error, busy, command, owned: owned.current, holding, setTarget, target};
+  const [state, setState] = useState<any>(null), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const control = useMemo(() => new SimulationControl(robot, kind), [robot, kind]);
+  useEffect(() => {setState(null); setError(''); return control.install(setState, setError, setBusy);}, [control]);
+  return {state, error, busy, command: control.command.bind(control), owned: control.owned,
+    holding: control.holding, target: control.target, setTarget: control.setTarget.bind(control), neutral: control.neutral.bind(control)};
 }
 
-function installSimulation({kind, owner, owned, target, holding, setState, setError}: any) {
-  const call = (command: string, values: any = {}) => api(`${lab}/simulation/${kind}`, {command, arguments: {operator: owner.current, ...values}});
-  const stop = () => {
-    holding.current = false; target.current = null;
-    if (owned.current) { owned.current = false; call('release').catch(() => {}); }
-  };
-  let inFlight = false, active = true;
-  const timer = setInterval(async () => {
-    if (document.hidden || !document.hasFocus() || inFlight) return;
-    inFlight = true;
+class SimulationControl {
+  owner = `homebrain-sim-${crypto.randomUUID()}`; owned = false; active = false; closed = false;
+  target: {current:number[]|null} = {current:null}; holding = {current:false}; state:any = null; sequence = 0;
+  show = (_value:any) => {}; fail = (_value:string) => {}; busy = (_value:boolean) => {};
+  constructor(public robot:string, public kind:string) {}
+  call(command:string, values:any = {}) {
+    return api(`${lab}/simulation/${this.kind}`, {command, arguments:{operator:this.owner, ...values}});
+  }
+  accept(value:any) {
+    if (!this.active || this.closed) return;
+    if (value.snapshot_monotonic_ns && this.state?.snapshot_monotonic_ns > value.snapshot_monotonic_ns) return;
+    if (this.state?.input_epoch && value.input_epoch !== this.state.input_epoch) this.clear();
+    this.state=value; this.show(value);
+    if (this.owned && value.owner !== this.owner) {this.owned=false; this.clear();}
+  }
+  clear() {this.holding.current=false; this.target.current=null;}
+  setTarget(index:number, value:number, initial:number[]) {
+    const values=[...(this.target.current || initial)]; values[index]=value; this.target.current=values;
+  }
+  async command(name:string, values:any = {}) {
+    this.busy(true); this.fail('');
+    if (['scene','select','reset','restore','close','start','pause'].includes(name)) this.clear();
     try {
-      const value = owned.current
-        ? await call(holding.current && target.current ? 'target' : 'heartbeat', target.current && holding.current ? {target: target.current} : {})
-        : await api(`${lab}/simulation/${kind}`);
-      if (active) setState(value);
-      if (active && owned.current && value.owner !== owner.current) stop();
-    } catch (failure) {
-      if (active && owned.current) { stop(); setError(String(failure)); }
-    } finally { inFlight = false; }
+      let value;
+      if (name==='start') {
+        this.closed=false; await this.call('start'); await this.call('claim'); this.owned=true;
+        value=await this.call(this.kind==='individual'?'profile':'select', this.kind==='individual'
+          ? {profile:this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`} : {agent:this.robot});
+      } else if (name==='pause') {value=await this.call('release'); this.owned=false;}
+      else value=await this.call(name,{seed:0,...values});
+      if (name==='close') {this.closed=true; this.owned=false; this.state=null; this.show(null);}
+      else this.accept(value);
+    } catch (failure) {if(this.active) this.fail(String(failure));}
+    finally {if(this.active) this.busy(false);}
+  }
+  async neutral() {
+    this.clear();
+    if (!this.owned) return;
+    try {this.accept(await this.call(this.kind==='individual'?'neutral':'pause'));}
+    catch (failure) {this.stop(); if(this.active) this.fail(String(failure));}
+  }
+  stop() {
+    this.clear();
+    if(this.owned) {this.owned=false; this.call('release').catch(()=>{});}
+  }
+  async poll() {
+    if(this.closed) return;
+    if(!this.owned) return this.accept(await api(`${lab}/simulation/${this.kind}`));
+    const input=this.holding.current && this.target.current;
+    const values=input?{target:this.target.current,input_epoch:this.state?.input_epoch,
+      sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns}:{};
+    this.accept(await this.call(input?(this.kind==='individual'?'input':'target'):'heartbeat',values));
+  }
+  install(show:any, fail:any, busy:any) {
+    this.show=show; this.fail=fail; this.busy=busy; this.active=true;
+    return installSimulation(this);
+  }
+}
+
+function installSimulation(control:SimulationControl) {
+  let inFlight=false;
+  const timer=setInterval(async()=>{
+    if(document.hidden || !document.hasFocus() || inFlight) return;
+    inFlight=true;
+    try {await control.poll();}
+    catch(failure) {if(control.active && control.owned) {control.stop(); control.fail(String(failure));}}
+    finally {inFlight=false;}
   }, 400);
-  const visibility = () => { if (document.hidden) stop(); };
-  const focus = () => {if (document.activeElement?.closest('.assistant-slot') || document.querySelector('[role=dialog]')) stop();};
-  const observer = new MutationObserver(focus);
-  observer.observe(document.body, {childList: true, subtree: true});
-  document.addEventListener('focusin', focus);
-  window.addEventListener('homebrain-stop-simulation', stop);
-  window.addEventListener('blur', stop); document.addEventListener('visibilitychange', visibility);
-  return () => {
-    active = false;
-    clearInterval(timer); observer.disconnect(); document.removeEventListener('focusin', focus); stop(); window.removeEventListener('homebrain-stop-simulation', stop); window.removeEventListener('blur', stop);
-    document.removeEventListener('visibilitychange', visibility);
+  const stop=()=>control.stop(), visibility=()=>{if(document.hidden) stop();};
+  const focus=()=>{if(document.activeElement?.closest('.assistant-slot') || document.querySelector('[role=dialog]')) stop();};
+  const observer=new MutationObserver(focus); observer.observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('focusin',focus); window.addEventListener('homebrain-stop-simulation',stop);
+  window.addEventListener('blur',stop); document.addEventListener('visibilitychange',visibility);
+  return ()=>{
+    control.active=false; clearInterval(timer); observer.disconnect(); stop(); document.removeEventListener('focusin',focus);
+    window.removeEventListener('homebrain-stop-simulation',stop); window.removeEventListener('blur',stop);
+    document.removeEventListener('visibilitychange',visibility);
   };
 }
