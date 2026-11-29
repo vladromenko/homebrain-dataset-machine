@@ -1,8 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 
-test.beforeEach(async({page,context,request})=>{
+test.beforeEach(async({page,context,request,baseURL})=>{
  await request.post('/fixture/reset');
- await context.addCookies([{name:'homebrain',value:'fixture-token',url:'http://127.0.0.1:8097'}]);
+ await context.addCookies([{name:'homebrain',value:'fixture-token',url:baseURL!}]);
  await page.addInitScript(()=>localStorage.setItem('homebrain-page','Projects'));
  await page.goto('/lab');
 });
