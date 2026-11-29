@@ -17,7 +17,7 @@ export function Simulation({robot}: {robot: string}) {
     {state&&activeRobot(state,kind,robot)!==robot&&<p>Press Open simulation to select {robot.toUpperCase()}.</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
     {kind==='shared'&&<SceneChoice sim={sim}/>}
-    {state && <iframe key={kind} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
+    {state && <iframe key={`${kind}:${state.scene||state.profile||''}`} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
       style={{width:'100%',height:'min(65vh,640px)',minHeight:360,border:0}} allow="cross-origin-isolated"/>}
     <SimulationActions sim={sim} kind={kind}/>
     {kind==='shared'&&<p>Interactive shared-world recording is not available yet.</p>}
