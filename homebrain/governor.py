@@ -17,7 +17,7 @@ class Governor:
         while True:
             try:
                 if not self.config.get("manage_models",True):
-                    self.state = "External shared inference pool; existing resource guards retained"
+                    self.state = self.config.get("inference_unavailable_reason", "External shared inference pool; existing resource guards retained")
                 else:
                     await self.observe()
             except Exception as error:
