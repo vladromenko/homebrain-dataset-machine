@@ -1,0 +1,791 @@
+# HOMEBRAIN LAB — FINAL SYSTEM ACCEPTANCE AND COMPLETION
+
+## 1. Objective
+
+Finish the existing Homebrain Lab as a complete, reliable robotics laboratory.
+
+I am extremely dissatisfied with the current state. We have spent considerable time integrating functionality that already existed in my previous projects, but essential controls still fail. I cannot reliably use the robots, inspect their sensors, operate their simulations or begin collecting the Smart Swarm dataset.
+
+I do not want another architecture proposal, another interface, another experimental controller or another report claiming readiness based on hundreds of software tests.
+
+I want one working application that I can open on my Mac, iPad or phone and actually use.
+
+You are responsible for independently checking the complete system, identifying failures, fixing them, deploying the corrected version and verifying the resulting application.
+
+Do not wait for me to discover each broken button.
+
+## 2. Preserve existing work and use the correct branches
+
+Continue on the canonical integration branch:
+
+https://github.com/vladromenko/homebrain-dataset-machine/tree/codex/homebrain-unified
+
+Existing repositories:
+
+- https://github.com/vladromenko/homebrain-dataset-machine
+- https://github.com/vladromenko/smart-swarm
+- https://github.com/vladromenko/explorer-4.0
+- https://github.com/vladromenko/so101-lerobot-imitation-learning
+- https://github.com/vladromenko/rosmaster-cubebot
+- https://github.com/vladromenko/robot-lab-menu
+
+The last independently reviewed revisions were:
+
+- Homebrain unified: 4e340489faf1006e587a6208b130b52a549decd1
+- Studio integration: 5fecb75e13b31d90046a6fd96902bda9bf546a29
+- Explorer integration: 862dd99609db62c7e277fb7650e65abedda0afbb
+- Smart Swarm integration: dd53442139e7d11f13068b7f87078ed1825fcd28
+- Mac launcher: 6f243f51de276704c55d7c02e48932061ed95576
+
+These are reference revisions, not instructions to downgrade. Discover and preserve all newer work.
+
+Read the existing documentation, deployment manifest, incident reports, acceptance evidence, frozen backlog, installed configurations and applicable AGENTS.md files.
+
+Keep the existing repositories, environments, models, calibration files, recorded datasets, checkpoints and native services.
+
+Do not create another competing integration branch or supervisor.
+
+Do not rewrite functionality that already worked.
+
+Do not reset repositories, delete existing data, overwrite unrelated modifications, recalibrate motors unnecessarily or change established movement limits.
+
+Do not access DogFleet or use its computing resources.
+
+## 3. Start with a complete functional audit
+
+Inspect the actual installed application, not merely its source tree.
+
+Determine:
+
+- Which backend version is running.
+- Which frontend build is actually delivered to the browser.
+- Which native Studio and Explorer revisions are installed.
+- Which Smart Swarm facade is active.
+- Which robot services are reachable.
+- Which physical devices and sensors are connected.
+- Which models and external storage volumes are available.
+- Which features work in their original native applications but fail in Homebrain.
+- Which features are genuinely missing.
+
+Open the deployed application yourself using an available browser automation or computer-use mechanism.
+
+Inspect every major page, navigation path, visible control and relevant interaction.
+
+For each broken feature, trace the complete path:
+
+UI interaction → common API → native adapter → native service → actual result → displayed state.
+
+Identify the first failing boundary.
+
+Do not assume that a feature works because its endpoint exists, an HTTP response succeeds or its button is rendered.
+
+Create one internal acceptance matrix for all features described below. Use it to drive actual fixes, not merely documentation.
+
+## 4. Correct the main application interface
+
+The home page must provide immediate access to:
+
+- SO101.
+- ROSMASTER.
+- Tank.
+- Smart Swarm.
+- Recordings.
+- Simulation.
+- Local assistant.
+- Training and evaluation.
+
+Each robot must expose clearly visible Control, Record, Sensors and Simulation actions.
+
+I must not need to navigate through multiple settings pages simply to drive a robot or see its camera.
+
+The same workspace must provide:
+
+- Large live camera views.
+- Actual connectivity status.
+- Current control ownership.
+- Relevant manual controls.
+- Sensor readings.
+- Recording status.
+- Simulation access.
+- A visible and independent STOP.
+- A clear next action.
+
+Use the existing React, TypeScript, shadcn/Radix and FastAPI application.
+
+Keep one visual language across all robots. Do not create separate applications with inconsistent controls.
+
+Hide advanced settings without hiding essential functionality.
+
+Preserve the old native consoles as recovery options.
+
+## 5. SO101: restore and verify every control mode
+
+The original SO101 Studio already supported working leader/follower teleoperation, camera acquisition, physical recording, validation and LeRobot export.
+
+That is the primary baseline.
+
+Independently verify:
+
+### Physical leader mode
+
+- Existing leader and follower discovery.
+- Saved calibration.
+- Correct tracking.
+- All five arm joints and gripper.
+- Start and STOP.
+- Native camera previews.
+- Recording through the original native writer.
+- Recording through the common Homebrain interface.
+- Recording through the Smart Swarm project interface.
+- Save, review and next attempt.
+
+The original productive recording route must not depend on the qualification of the newly added follower-only manual controller.
+
+### Touch and keyboard mode
+
+Finish the existing follower-only implementation.
+
+Verify actual measured response for every joint and the gripper, in supported directions and within existing limits.
+
+Check:
+
+- Shoulder pan.
+- Shoulder lift.
+- Elbow flex.
+- Wrist flex.
+- Wrist roll.
+- Gripper.
+- Keyboard input.
+- Press-and-hold touch input.
+- Precision mode.
+- Release behaviour.
+- STOP.
+- Input expiry.
+- Controller ownership.
+- Switching between leader and manual modes.
+- Continued valid input during native recording.
+
+Read docs/SO101_INCIDENT.md and docs/evidence/SO101_CHECKPOINT.json.
+
+The elbow issue has not established a hardware fault. Investigate the new manual controller, native timing, encoder quantization, calibrated range, target accumulation and neutral-hold behaviour.
+
+Do not repeatedly drive the elbow against its calibrated boundary.
+
+Do not alter PID, motor calibration, speed limits or tracking-error limits to pass a test.
+
+Preserve the failed renderer-suspension evidence. Do not repeat the unsafe physical fault-injection method that exceeded its intended movement bound.
+
+Keep physical leader recording available independently while resolving the optional manual-input qualification.
+
+## 6. ROSMASTER: complete the actual working control interface
+
+Reuse the existing Explorer and CubeBot implementations. Prefer the previously corrected native controller rather than creating another drive or arm controller.
+
+Verify the actual supported capabilities:
+
+- Connection to the existing onboard agent.
+- Live front and other configured cameras.
+- Base movement.
+- Rotation.
+- Lateral movement where supported by the native platform.
+- Existing keyboard mappings.
+- Existing gamepad mappings.
+- Touchscreen control.
+- Precision and normal-speed modes.
+- Manipulator joint control.
+- Existing Cartesian control.
+- Gripper.
+- Existing approved presets.
+- Existing leader/mirror control using the SO101 leader.
+- Native state and command readback.
+- STOP and ownership release.
+- Recording while controlling the machine.
+- Save, validation, review and recovery.
+
+Expose Base, Arm and Leader controls directly in the ordinary robot workspace. Do not hide manipulator control inside dataset settings.
+
+Do not invent capabilities unsupported by the physical machine.
+
+Check that switching between base and arm controls does not leave stale movement commands.
+
+The user must be able to control ROSMASTER from Mac, iPad and phone through the same application.
+
+## 7. Tank: complete the actual working control interface
+
+Reuse its existing onboard Raspberry Pi agent and Explorer integration.
+
+Verify:
+
+- Native service connection and recovery.
+- Live camera.
+- Depth, lidar and IMU where available.
+- Forward and backward movement.
+- Left and right turning.
+- Keyboard control.
+- Gamepad control.
+- Touchscreen control.
+- Existing speed and precision modes.
+- Native STOP.
+- Release on input expiry or disconnect.
+- Native recording.
+- Save and validation.
+- Reopening recordings.
+- Explicit recovery after interruption.
+
+Use the actual tracked-vehicle motion model. Do not invent sideways movement or other unsupported controls.
+
+An unavailable Tank must not block independent SO101 or ROSMASTER work.
+
+## 8. Fix lidar and sensor visualization
+
+THIS IS A CURRENT USER-REPORTED FAILURE.
+
+The lidar stream does not start correctly from the main application.
+
+Investigate and fix the entire sensor visualization path.
+
+Reuse existing ROS2 topics, native observer APIs, Explorer sensor acquisition, MCAP archives and existing visualization components.
+
+For ROSMASTER and Tank, expose every actually available lidar source with:
+
+- Live scan visualization.
+- Source name.
+- Source timestamp or conservatively estimated frame age.
+- Nearest valid distance.
+- Valid beam count.
+- Distance scale.
+- Clear disconnected/stale state.
+- Automatic recovery when the native stream returns.
+
+Preserve separate ROSMASTER scanner identities.
+
+Do not substitute static screenshots, synthetic scans, another robot's lidar or cached stale measurements for live data.
+
+For SO101, expose its actual joint and camera observations. Do not invent a lidar that the robot does not have.
+
+Verify that pressing the sensor action on the home page opens a functioning visualization.
+
+Check actual native publication, topic namespaces, message types, subscription, serialization, browser transport and rendering.
+
+Where ROS2/RViz infrastructure already exists, reuse it. Retain the existing Rerun/MCAP replay path and useful native RViz configurations.
+
+Live sensor visualization and recording replay must be clearly distinguishable.
+
+Do not launch duplicate hardware sensor owners merely to display data.
+
+The user must not need to manually start multiple terminal processes for every sensor.
+
+## 9. Fix MuJoCo simulation for every robot
+
+THIS IS ANOTHER CURRENT USER-REPORTED FAILURE.
+
+The 3D MuJoCo model does not open or display correctly for each machine. Keyboard control inside the simulation is also unavailable or nonfunctional.
+
+The existing Explorer project already contains individual and shared MuJoCo environments, robot models, controllers, physics configurations and simulation workers.
+
+Reuse them.
+
+Inspect the original working implementations, including the relevant code in explorer4/sim, explorer4/simlab, model assets and simulation APIs.
+
+Verify individually:
+
+### SO101 simulation
+
+- The actual robot model loads.
+- Its joints are visible and correctly named.
+- The simulation can start, pause, reset and stop.
+- Existing keyboard or manual simulation controls actually move the model.
+- Gripper operation works.
+- Camera viewpoints can be selected.
+- Joint/state readbacks reflect the simulation.
+
+### ROSMASTER simulation
+
+- The existing mobile manipulator model loads.
+- Base movement and rotation work.
+- Arm and gripper controls work.
+- Keyboard mappings are visible and functional.
+- Camera views and physics state are available.
+
+### Tank simulation
+
+- The existing Tank model loads.
+- Forward/backward movement and turning work.
+- Keyboard control works.
+- Camera views and physics state are available.
+- Existing model limitations are disclosed.
+
+### Shared simulation
+
+- All three robots load in the existing shared environment.
+- The operator can select and control each participant.
+- Existing supported multi-robot scenarios work.
+- Camera switching, pause, reset and STOP work.
+- Simulation state remains isolated from physical robot authority.
+
+Verify actual browser rendering. A successful simulation backend response does not prove that a 3D model is visible.
+
+Investigate missing assets, renderer initialization, GPU/CPU compatibility, viewer loading, WebGL/browser errors, incorrect endpoints, keyboard focus, input mappings and simulation ownership.
+
+Do not silently replace an existing MuJoCo scene with a decorative static 3D model.
+
+Do not start a new simulation framework.
+
+Reuse the existing models and controllers. If an interaction requires an adapter, implement only the missing adapter.
+
+Expose actual available physics parameters, joint ranges, dimensions, collision geometry and model information. Clearly distinguish calibrated measurements, model assumptions and approximate simulation dynamics.
+
+Keyboard input in Simulation must never command physical hardware.
+
+## 10. Complete recording for every robot
+
+Dataset collection is a central purpose of the laboratory, not an optional future feature.
+
+For SO101, ROSMASTER and Tank, complete the real workflow:
+
+Select robot or task → prepare relevant sources → start control → start recording → demonstrate → finish → save → validate → inspect → next attempt.
+
+Reuse the original Studio/LeRobot recorder and native Explorer collection/archive mechanisms.
+
+Do not create another dataset writer.
+
+For each robot, verify:
+
+- Dataset selection and creation.
+- Reusing an existing dataset.
+- Correct task identity.
+- Camera and sensor selection.
+- Actual recording start.
+- Correct movement during recording.
+- Frame and sample counters.
+- Actual native save.
+- Readable saved images and sensor files.
+- Measured robot state.
+- Actually transmitted actions.
+- Timestamps and synchronization.
+- Outcome and assistance annotations.
+- Technical validation.
+- Episode playback.
+- Progress update.
+- Next attempt.
+- Interrupted recording recovery.
+- Reopening after application reload.
+
+A queued operation, an HTTP acknowledgement or an incremented counter is not a saved recording.
+
+A raw saved recording, a technically valid episode, a successful demonstration and a scientifically admitted history are different states.
+
+Preserve these distinctions.
+
+Save incomplete and failed attempts appropriately. Never destroy original evidence because a check fails.
+
+Keep agent-operated hardware checks separate from human demonstrations and scientific training data.
+
+Check available storage and the identity of the intended destination volume before recording.
+
+Do not accidentally write datasets to the internal system disk because an external mount is unavailable.
+
+## 11. Finish the real Smart Swarm workflow
+
+The user has still not been able to begin normal dataset collection.
+
+This must become a usable project inside the existing Homebrain application.
+
+Preserve the current scientific protocol, task allocations, source groups, splits, previous experiments, learned models and baselines.
+
+Do not create a new research protocol simply to simplify integration.
+
+First complete the independent SO101 component pilot using the previously working physical leader route.
+
+The current manual-controller incident must not unnecessarily block leader-based collection.
+
+Resolve the previously reported Smart Swarm writer-handover failure independently of the elbow investigation.
+
+Verify:
+
+- Selected input mode.
+- Correct native dataset binding.
+- Correct controller and recorder ownership.
+- Current STOP generation.
+- Native writer acquisition.
+- Actual recording during manipulation.
+- Authoritative save.
+- Outcome confirmation.
+- Technical validation.
+- Review.
+- Next attempt.
+- Interrupted-attempt recovery.
+- Replacement lineage.
+
+The first four component attempts are technical pilots, not the complete training dataset.
+
+Then complete the full existing Smart Swarm collection plan.
+
+Each experiment card must clearly explain:
+
+- What the experiment is testing.
+- Which objects are required.
+- Where to position each object.
+- Where to position each robot.
+- What each camera must see.
+- What the operator must do.
+- Which recording starts automatically or explicitly.
+- When an observation must be marked.
+- When the scene must remain stationary.
+- What happens after saving.
+- Which task is recommended next.
+- Current progress and remaining tasks.
+
+Render actual setup photographs and existing project diagrams where available.
+
+Do not show unexplained internal operation names as the primary interface.
+
+Preserve the separate phases for SO101 placement, native save and STOP, mobile observation, relocation, timed event marking, settled observations, sealed decision, evaluator reveal and review.
+
+The mobile relocation marker must work while Studio is idle.
+
+Qualify actual physical sightlines. SO101 is on the table; ROSMASTER and Tank are on the floor. Do not assert visibility merely because a checkbox was selected.
+
+If an actual camera cannot see the required object, identify the missing view and the smallest necessary physical adjustment.
+
+Preserve withheld-evidence controls and the separation between operator assistance, robot-private observations and evaluator truth.
+
+Never leak assistant observations, global camera views or post-decision information into restricted research-policy inputs.
+
+## 12. Finish tablet and phone support
+
+Reuse the already implemented Caddy HTTPS access, local pairing mechanism, common frontend and native control transports.
+
+Do not create a separate iOS or Android application unless a demonstrated platform limitation makes that unavoidable.
+
+The same system must be usable from:
+
+- Mac browser.
+- iPad Safari.
+- Phone browser.
+- The existing local Homebrain display.
+
+Provide practical touch controls for all three robots, including direct follower-only SO101 joint and gripper operation when qualified.
+
+Support:
+
+- Landscape and portrait layouts.
+- Large camera images.
+- Convenient hold buttons or virtual joysticks.
+- Precision control.
+- Recording controls.
+- Explicit control ownership transfer.
+- Clear STOP target.
+- Input release after touch cancellation.
+- Screen lock and background behaviour.
+- Network interruption.
+- Reconnection without automatic motion.
+- Home Screen web-app access.
+
+Preserve the physical SO101 leader option.
+
+Verify that two connected browsers cannot accidentally command the same physical robot simultaneously.
+
+Use the existing secure LAN entry and pairing workflow. Verify the actual hostname, certificate, authentication and WebSocket connection.
+
+Do not expose anonymous robot control or disable existing security checks.
+
+Emulated tablet browser tests do not prove actual iPad touch, microphone or speaker compatibility. Keep the remaining physical-device check explicit and short.
+
+## 13. Finish the existing local AI and agents
+
+Preserve and complete the existing local assistant architecture.
+
+The installed foundation already includes OpenCode, MCP tools, local llama.cpp inference, Qwen, scoped persistent memory, source indexing, visual models and local speech processing.
+
+Do not build another supervisor or install redundant competing agent frameworks.
+
+Verify actual operation of:
+
+### Laboratory coordinator
+
+Understands the selected robot, current project, task, recording state, required equipment and next action.
+
+### Robotics and hardware specialist
+
+Reads actual native status, sensor availability, controller ownership, configuration and relevant errors.
+
+### Dataset specialist
+
+Inspects actual saved recordings, validation receipts, missing channels, dataset coverage and recovery options.
+
+### Coding specialist
+
+Investigates approved project repositories, searches code, reads relevant functions, traces dependencies and identifies actual software problems with source references.
+
+Reuse the genuine OpenCode agent runtime rather than implementing keyword-based imitations.
+
+### Vision specialist
+
+Analyzes the actual selected robot camera or authorized operator view.
+
+It must distinguish:
+
+- Whether a camera is available.
+- What is visible in its current frame.
+- Whether the task's required objects are visible.
+- Whether framing has changed.
+- Whether available evidence is insufficient.
+
+Do not substitute a different camera or hallucinate invisible objects.
+
+Use existing VLMs and compatible perception libraries. Evaluate current performance before introducing another model.
+
+### Training and research specialist
+
+Understands actual datasets, available checkpoints, training eligibility, job status, evaluation results and scientific limitations.
+
+### Persistent shared memory
+
+Verify project/device/task scope, relevant retrieval, correction, forgetting, source revision tracking, invalidation and persistence after restart.
+
+Do not treat stale remembered state as a fresh hardware observation.
+
+All specialists should use shared verified knowledge and current evidence.
+
+Preserve background investigations, cancellation, useful progress and retained results.
+
+The assistant must work without requiring me to manually select agents.
+
+Keep motion authority with native controllers. The language model must never become the real-time motor-control loop.
+
+## 14. Voice, cameras and resource management
+
+Verify the actual local English voice pipeline:
+
+- Existing microphone discovery.
+- Authorized Homebrain microphone.
+- Browser microphone on Mac, iPad and phone.
+- Speech recognition.
+- Voice activity handling.
+- Spoken replies.
+- Homebrain speaker.
+- Browser speaker.
+- Mute.
+- Playback cancellation.
+- Device reconnect.
+- Existing wake-phrase behaviour.
+
+Reuse the existing faster-whisper, Piper, OpenCV and VLM implementations.
+
+Do not claim a successful conversation merely because a WAV file was generated.
+
+The assistant should provide useful guidance while I am physically working with the robots.
+
+Measure actual resource usage instead of assuming that every recording requires disabling all inference.
+
+Verify idle, control, recording and training profiles on the actual Jetson Orin NX.
+
+Preserve existing native resource reservations and memory limits until measurements justify a change.
+
+Native control and recording integrity take priority.
+
+Use bounded inference, appropriate visual sampling, background queues and workload-aware resource allocation.
+
+Compare recording quality with and without assistant load:
+
+- Frame timing.
+- Camera age and dropped frames.
+- Camera synchronization.
+- State/action delay.
+- Writer backlog.
+- Controller timing.
+- Memory.
+- CPU/GPU utilization.
+- Temperature and storage throughput.
+
+Do not disable native safeguards to make AI inference available.
+
+If a particular model cannot operate reliably within the measured resources, select a suitable existing lightweight profile or report the precise limitation.
+
+Do not perform another unrestricted model search.
+
+Fine-tune only when a demonstrated capability gap, suitable data and independent evaluation justify it.
+
+## 15. Training and evaluation
+
+Preserve the existing LeRobot and Smart Swarm training infrastructure.
+
+Verify the actual dataset-to-model route for:
+
+- ACT.
+- SmolVLA.
+- Existing learned evidence models.
+- Existing deterministic and learned research baselines.
+
+Reuse the current full-corpus sampler, group-aware data splits, native export, optimizer resume and checkpoint validation.
+
+Verify that training reads the actual eligible dataset rather than only its initial sequential subset.
+
+Ensure that validation uses the declared validation cohort and that final test groups remain separate.
+
+Expose job preparation, start, progress, cancellation, resume and evaluation in the common application.
+
+Use bounded technical smoke tests until sufficient real data exists.
+
+Do not launch long training jobs without eligible data and adequate resources.
+
+Do not count checkpoint loading, optimizer completion or simulation success as physical robot competence.
+
+Preserve MuJoCo evaluation and real-world evaluation as separate results.
+
+## 16. Verification methodology — mandatory
+
+Do not report readiness based only on:
+
+- Unit test counts.
+- Successful compilation.
+- HTTP 200 responses.
+- Mocked browser clicks.
+- Native command counters.
+- Static screenshots.
+- Synthetic sensor streams.
+- A single encoder measurement.
+- Previously verified historical versions.
+
+Perform three distinct levels of verification.
+
+### Level A: software verification
+
+Test the real production frontend, routing, API contracts, native adapters, ownership, error handling, recovery and data flow using isolated fixtures.
+
+Block accidental hardware access during unattended fault-injection tests.
+
+### Level B: actual deployed system verification
+
+Open the actual application served to the Mac and reachable tablet/phone entry.
+
+Inspect real browser rendering, actual enabled controls, actual camera feeds, native status, lidar plots and actual MuJoCo interaction.
+
+Perform all passive and simulation checks yourself.
+
+Inspect the exact deployed source and build identities.
+
+Do not provide instructions for buttons that are absent, disabled or located on another page.
+
+### Level C: physical verification
+
+Physical motion requires current explicit authorization, confirmed operator attendance and a suitable workspace.
+
+Previous authorizations do not grant indefinite unattended permission.
+
+Verify actual measured response, correct direction, release and STOP within the approved test scope.
+
+Do not expand small authorized checks into autonomous trajectories or multi-robot motion.
+
+The operator should only be involved in genuinely necessary physical checks, scene arrangement, demonstrations and unavoidable device permissions.
+
+Consolidate these into one short attended checklist per station rather than repeatedly interrupting me for individual clicks.
+
+## 17. Regression prevention and deployment
+
+Before installing any new changes, verify that previously working native functions remain intact.
+
+Maintain a known-good deployment and rollback path.
+
+Do not restart active controllers, recorders or training services.
+
+Do not overwrite a working configuration with an unqualified experimental implementation.
+
+Apply targeted regression tests to failures that were actually observed.
+
+After a fix, repeat both the affected test and any existing workflow that the change could break.
+
+In particular, preserve:
+
+- Native SO101 leader recording.
+- Existing ROSMASTER control.
+- Existing Tank control.
+- Native camera acquisition.
+- Existing datasets and exports.
+- Lidar observation and recording.
+- MuJoCo models and controls.
+- Mac launcher.
+- Authentication and pairing.
+- Previous research results.
+
+Keep one canonical integration branch and compatible component revisions.
+
+Update deployment/components.json with the actually deployed source revisions.
+
+Archive unused generated intermediate scripts, screenshots and historical reports without moving live dependencies or deleting original evidence.
+
+If a legitimate rerun generates current figures or GIFs, update the corresponding illustrations and archive the earlier files without unnecessary comparative wording.
+
+## 18. Required execution order
+
+Do not spread effort across unrelated experiments.
+
+First restore the productive native recording route and verify the core common interface.
+
+Then complete, in order:
+
+1. SO101 original leader control and recording.
+2. SO101 direct manual control and recorder handover.
+3. ROSMASTER control and recording.
+4. Tank control and recording.
+5. Live camera, lidar and other sensor visualization.
+6. Individual and shared MuJoCo simulation, including keyboard control.
+7. Smart Swarm pilot and complete collection workflow.
+8. Tablet and phone integration.
+9. Local AI, VLM, agents, memory and voice acceptance.
+10. Training and evaluation workflow.
+
+These are execution priorities, not permission to abandon later requirements.
+
+Independent software work may run in bounded parallel tasks if it does not interfere with hardware, native services, recordings or deployment.
+
+As soon as the existing leader-based Smart Swarm recording route is ready, make it available to me. Do not delay useful data collection until every optional enhancement is completed.
+
+## 19. Final acceptance and delivery
+
+Before reporting completion, independently inspect the entire application again.
+
+Produce a concise final acceptance matrix for every major capability, using:
+
+- PASS — actually verified within the stated scope.
+- SOFTWARE PASS — verified in software but not physically qualified.
+- BLOCKED — exact cause and smallest remaining action.
+- FAIL — observed failure requiring correction.
+
+Do not hide incomplete features behind general statements such as "integration completed".
+
+For each verified route, retain the relevant evidence:
+
+- Deployed version.
+- Actual visible interface.
+- Native service readback.
+- Measured response where authorized.
+- Saved recording receipt.
+- Validation and recovery results.
+
+Provide:
+
+- One working Mac entry point.
+- One working tablet/phone entry point.
+- Actual software and component revisions.
+- A short Russian connection and operator guide with exact visible English labels.
+- The immediate next Smart Swarm collection task.
+- The smallest genuinely necessary attended checklist.
+- Explicit unresolved physical or resource limitations.
+
+Commit and publish the completed changes and evidence on the existing branches.
+
+Do not merge into main until the corresponding release has been accepted.
+
+The final product must be a usable robotics laboratory, not a development demonstration.
+
+I should be able to open Homebrain, choose any robot, operate it, see its cameras and sensors, use its simulation, record data, inspect the result and receive useful assistance from the local AI without repeatedly debugging the underlying system.
+
+Use existing software, libraries, models and working native implementations wherever possible.
+
+English product UI and code. Russian operator instructions.
+
+No break or continue statements in new or modified project-owned code. Keep new or modified functions within 40 physical source lines.
+
+Complete the implementation and verification. Do not stop at another roadmap.

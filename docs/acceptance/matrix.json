@@ -1,0 +1,184 @@
+{
+  "status": "IN_PROGRESS",
+  "requirements": "FINAL_REQUIREMENTS.txt",
+  "policy": "Current evidence only. PASS requires the corresponding observation; software fixtures and historical versions never substitute for physical acceptance. No unattended hardware motion.",
+  "features": [
+    {
+      "id": "so101_leader",
+      "capability": "SO101 original leader control and recording",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": [
+        "Original native implementation and recovery are preserved. Current physical tracking needs a real leader manipulation; do all independent checks before consolidating required physical actions."
+      ]
+    },
+    {
+      "id": "so101_manual",
+      "capability": "SO101 direct joints, gripper, input release and ownership",
+      "status": "FAIL",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": [
+        "Elbow small response near upper calibrated boundary; no hardware fault established. Recheck direction, actual target, fresh state, release/STOP within current attended authorization."
+      ]
+    },
+    {
+      "id": "record_handover",
+      "capability": "Common and Smart Swarm native controller/writer handover",
+      "status": "FAIL",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": [
+        "Actual Smart technical writer received 50 frames then lost authority before the first recorded jog. Preserve episode ep_20261129T211401_3b450f8015 and trace lease release; no readiness claim."
+      ]
+    },
+    {
+      "id": "rosmaster",
+      "capability": "ROSMASTER native base, arm, leader, recording",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "tank",
+      "capability": "Tank native control and recording",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "sensors",
+      "capability": "Current real cameras, separate lidars, IMU/depth and replay",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "simulation_so101",
+      "capability": "Existing SO101 MuJoCo render and keyboard/gripper",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "simulation_rosmaster",
+      "capability": "Existing ROSMASTER MuJoCo base/arm render and input",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "simulation_tank",
+      "capability": "Existing Tank MuJoCo render and drive input",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "simulation_shared",
+      "capability": "Existing shared scene and participant controls",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "swarm",
+      "capability": "Existing component pilot and complete scientific collection workflow",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "mobile",
+      "capability": "Mac, iPad, phone, HTTPS, pairing and ownership",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "assistant",
+      "capability": "Existing local coordinator and genuine specialist agents",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "memory",
+      "capability": "Scoped verified persistent shared memory",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "vision",
+      "capability": "Current selected camera analysis",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "voice",
+      "capability": "Existing local and browser English voice pipeline",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "resources",
+      "capability": "Measured native recording quality with permitted AI load",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "training",
+      "capability": "ACT/SmolVLA/research training, corpus/splits, resume and evaluation",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    },
+    {
+      "id": "delivery",
+      "capability": "One UI, deployed pins, recovery, guide, complete evidence and publication",
+      "status": "NOT_CHECKED",
+      "software": [],
+      "deployed": [],
+      "physical": [],
+      "remaining": []
+    }
+  ]
+}

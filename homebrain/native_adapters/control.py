@@ -30,16 +30,17 @@ class Controls:
         entry = {"last_packet": 0, "native": None, "state": {}, "owner": None, "owned": False,
                  'robot_id': session['robot_id'],'input_epoch':uuid.uuid4().hex}
         self.connections[identifier] = entry
+        reason = "socket_closed"
         try:
             if session["robot_id"] != "so101":
                 await self.mobile(socket, session, entry)
             else:
                 await self.so101(socket, session, entry)
-        except (WebSocketDisconnect, TimeoutError, OSError, ValueError, PermissionError):
-            pass
+        except (WebSocketDisconnect, TimeoutError, OSError, ValueError, PermissionError) as error:
+            reason = type(error).__name__+": "+str(error)[:500]
         finally:
             self.connections.pop(identifier, None)
-            await self.release(session, entry)
+            await self.release(session, entry, reason)
 
     async def so101(self, socket, session, entry):
         tasks = [asyncio.create_task(self.browser(socket, session, entry)),
@@ -91,14 +92,14 @@ class Controls:
             if expires is not None and time.time()>=expires:
                 raise PermissionError('Browser session expired. Pair or open Homebrain again before enabling.')
             if packet.get('kind')=='handoff':
-                await self.release(session,entry)
+                await self.release(session,entry,'browser_handoff')
                 await socket.send_json({'kind':'control_released','requires_explicit_reconnect':True})
                 await socket.close(code=4400,reason='Control explicitly released to another screen')
                 return
             if packet.get("kind") == "clear":
                 entry['last_packet'] = 0
                 entry['input_epoch'] = uuid.uuid4().hex
-                await self.release(session, entry)
+                await self.release(session, entry,'browser_clear')
             elif packet.get("kind") in ("heartbeat", "key", "input", "native_action", "clear_inputs"):
                 if packet['kind']=='heartbeat':
                     entry["last_packet"] = time.monotonic()
@@ -166,7 +167,10 @@ class Controls:
             await asyncio.sleep(.15)
         raise OSError('Native ROSMASTER acknowledgement is unknown; reconcile operation '+nonce+' before retrying')
 
-    async def release(self, session, entry):
+    async def release(self, session, entry, reason='ownership_release'):
+        self.lab.journal.event(session['session_id'],'control_release',0,{'reason':reason,
+            'owned':entry.get('owned',False),'operation_id':entry.get('operation_id'),
+            'last_browser_packet_age_s':time.monotonic()-entry.get('last_packet',0)})
         self.leases.revoke(session['session_id'])
         if not entry['owned']:
             return
