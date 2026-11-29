@@ -7,7 +7,17 @@
       "id": "so101_leader",
       "capability": "SO101 original leader control and recording",
       "status": "NOT_CHECKED",
-      "software": [],
+      "software": [
+        {
+          "scope": "Original leader factory/bounds and mode separation; no physical qualification",
+          "native_adapter": "1320bf0",
+          "evidence": "leader-baseline-audit.json",
+          "fenced_tests_passed": 8,
+          "baseline_target_comparisons_matched": 112,
+          "common_native_fixtures_passed": 61,
+          "leader_browser_fixtures": "ordinary selector PASS; actual Smart facade replay in explicit synthetic-only harness PASS"
+        }
+      ],
       "deployed": [
         {
           "source": "6db939f",
@@ -290,7 +300,13 @@
       "capability": "Common and Smart Swarm native controller/writer handover",
       "status": "FAIL",
       "software": [],
-      "deployed": [],
+      "deployed": [
+        {
+          "source": "38aa55c",
+          "evidence": "smart-interrupted-recovery-2026-11-29T18-37-37.083Z/report.json",
+          "scope": "Exact actual quarantined attempt retained; registered replacement/task dataset created; all102 original files unchanged; no hardware Start. Reload exposed stale URL, now fixed and browser-fixture tested, actual recheck pending."
+        }
+      ],
       "physical": [],
       "remaining": [
         "Actual Smart technical writer received 50 frames then lost authority before the first recorded jog. Preserve episode ep_20261129T211401_3b450f8015 and trace lease release; no readiness claim."
