@@ -31,7 +31,7 @@ function EpisodeContent({identifier}:{identifier:string}) {
   }
   if(!receipt)return <p role="status">{error||'Loading native save receipt…'}</p>;
   const raw=receipt.provenance, hardware=raw.hardware||{}, profile=raw.profile;
-  return <div className="native-episodes"><p>{identifier} · {raw.domain==='sim'?'SIMULATION':'REAL'} · {hardware.capture_class||raw.category}</p>
+  return <div className="native-episodes"><p>{identifier} · {raw.domain==='sim'?'SIMULATION':raw.domain==='real'?'REAL':'FIXTURE / DOMAIN UNKNOWN'} · {hardware.capture_class||raw.category}</p>
     <p>{receipt.episode.frames} frames · native readback {receipt.validation.readback} · actor: {hardware.recording_actor||'unknown'}</p>
     <p>{hardware.training_eligible===false?'Excluded from training · ':''}Outcome: {hardware.task_outcome||raw.outcome}</p>
     <video controls preload="metadata" playsInline style={{width:'100%',maxHeight:'45vh'}} aria-label="Saved native robot camera"

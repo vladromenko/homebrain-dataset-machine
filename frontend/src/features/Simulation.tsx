@@ -48,12 +48,13 @@ function SceneChoice({sim}:any) {
 
 function SimulationActions({sim, kind}: any) {
   const actions = ['start', 'pause', 'reset', 'demonstrate', ...(kind === 'individual' ? [] : ['snapshot', 'restore']), 'close'];
-  const names: Record<string, string> = {start: 'Open simulation', pause: 'Release control', close: 'Close simulation'};
-  return <div className="robot-tabs">{actions.map(action =>
+  const names: Record<string, string> = {start: sim.state?'Take robot control':'Open simulation', pause: 'Release control', close: 'Close simulation'};
+  return <><p role="status">{sim.owned?'Robot control belongs to this page.':sim.state?'Robot control is released. Use Take robot control before moving or recording.':'Simulation is closed.'}</p>
+    <div className="robot-tabs">{actions.map(action =>
     <Button key={action} variant={action === 'start' ? 'default' : 'outline'}
       disabled={sim.busy || (action !== 'start' && action !== 'close' && !sim.owned)} onClick={() => sim.command(action)}>
       {names[action] || action.charAt(0).toUpperCase() + action.slice(1)}
-    </Button>)}</div>;
+    </Button>)}</div></>;
 }
 
 function Targets({sim, kind, robot}: any) {
