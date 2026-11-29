@@ -12,7 +12,18 @@ export const names:Record<string,string>={
 export function available(session:any) {
  return session.permitted_actions.filter((name:string)=>names[name]
   && !(name==='start_recording'&&session.recording.active)
-  && !(['finish_recording','stop_recording'].includes(name)&&!session.recording.active));
+  && !(['finish_recording','stop_recording'].includes(name)&&!session.recording.active
+    && !(name==='finish_recording'&&interruptedTechnical(session))));
+}
+
+export function interruptedTechnical(session:any) {
+ return session.project_state.operator?.task_kind==='technical_hardware_check'&&session.state==='record'
+  &&session.recording.active===false&&!!session.recording.session_id
+  &&session.recording.dataset_id===session.native_ids.studio_dataset_id;
+}
+
+export function actionName(session:any,action:string) {
+ return action==='finish_recording'&&interruptedTechnical(session)?'Retain interrupted attempt':names[action];
 }
 
 export function blocked(session:any,action:string,values:any,busy:boolean) {

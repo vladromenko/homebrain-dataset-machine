@@ -12,6 +12,7 @@ export function ProtocolFields({action,values,set,phase,session,sha,inputMode}:a
   <Check label="Relation stayed fixed until evaluator reveal." checked={values.preserved} set={(value:boolean)=>set('preserved',value)}/></>;
  if(action==='close_incomplete')return <label>Reason for interruption<input aria-label="Reason for incomplete attempt" value={values.reason||''}
   maxLength={300} placeholder="What interrupted this attempt?" onChange={event=>set('reason',event.target.value)}/></label>;
+ if(action==='replace_attempt'&&session.project_state.operator?.task_kind==='technical_hardware_check')return <p>Prepare a separate technical check. The interrupted attempt and its original files remain available.</p>;
  if(action==='replace_attempt')return <p>Use a fresh attempt for technical invalidity. The original recording, source group and split are preserved. A valid failed placement is not a retry reason.</p>;
  if(action==='freeze_study')return <Check label="I reviewed the qualified study release." checked={values.freeze_reviewed} set={(value:boolean)=>set('freeze_reviewed',value)}/>;
  return null;
