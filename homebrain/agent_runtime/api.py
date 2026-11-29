@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from .tools import invoke
+from ..lab.contracts import ViewContext
 
 
 class Chat(BaseModel):
@@ -12,6 +13,7 @@ class Chat(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
     conversation: str = Field(default='operator', pattern=r'^[a-zA-Z0-9_-]{1,64}$')
     selection: str | None = None
+    view_context: ViewContext | None = None
 
 
 class Tool(BaseModel):
@@ -25,10 +27,16 @@ def install(app, runtime, adapters):
     runtime.adapters = adapters
     from .inference import install as install_inference
     install_inference(app, runtime)
+    from .background import install as install_background
+    install_background(app,runtime)
+    from ..lab.view_context import install as install_view, resolve
+    install_view(app,runtime)
     @app.post('/api/lab/v1/chat')
     async def chat(body: Chat):
+        try:view = await resolve(runtime.lab,body.view_context,body.selection) if body.view_context else None
+        except (ValueError,PermissionError,KeyError) as error:raise HTTPException(409,str(error)) from error
         async def stream():
-            async for event in runtime.answer(body.text, body.conversation, body.selection):
+            async for event in runtime.answer(body.text, body.conversation, body.selection,view):
                 yield json.dumps(event)+'\n'
         return StreamingResponse(stream(), media_type='application/x-ndjson')
 

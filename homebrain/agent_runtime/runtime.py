@@ -15,47 +15,71 @@ class Runtime:
         self.config, self.store, self.lab, self.token = config, store, lab, token
         self.queue = asyncio.Lock()
         self.requests = {}
+        self.background = None
 
-    async def answer(self, text, conversation, selection):
-        command = await self.direct(text,conversation,selection)
+    async def answer(self, text, conversation, selection, view_context=None):
+        from .context_scope import cached,for_question
+        try:view_context = await for_question(self,text,view_context or cached(self.store))
+        except ValueError as error:
+            yield {'type':'answer','text':str(error)}
+            return
+        command = await self.direct(text,conversation,selection,view_context)
         if command:
             yield {'type':'answer','text':command['message'],'operation':command.get('operation')}
             if command.get('sources'): yield {'type':'sources','sources':command['sources']}
             if command.get('performance'): yield {'type':'performance',**command['performance']}
             return
-        load,message = await self.availability(selection)
-        if message:
-            yield {'type':'answer','text':message,'resource_profile':load}
-            return
-        if self.queue.locked():
-            yield {'type': 'answer', 'text': 'A local assistant request is already running. Native controls remain available.'}
-            return
+        from .background import manager
+        try:
+            job = manager(self).submit(text,conversation,selection,view_context)
+            message = 'Investigation queued in the background. You can keep using the workspace, ask a status question, or cancel it in the assistant.'
+            self.store.history(conversation,'assistant',message)
+            yield {'type':'answer','text':message,'investigation_id':job['id']}
+        except ValueError as error:
+            yield {'type':'answer','text':str(error)}
+
+    async def investigate(self, text, conversation, selection, view_context=None):
         async with self.queue:
-            identifier = uuid.uuid4().hex
-            scope = {'text': text, 'conversation': conversation, 'selection': selection, 'role': 'coordinator', 'delegations': 0, 'sources': [], 'started_monotonic':time.monotonic()}
-            self.requests[identifier] = scope
-            self.store.history(conversation, 'user', text)
-            try:
-                context = await self.context(text, selection, identifier)
-                context += '\nRecent conversation: '+json.dumps(self.store.history(conversation)[-3:-1])[:600]
-                answer = ''
-                async for event in self.run(identifier, text, context):
-                    if event['type'] == 'answer':
-                        answer += event['text']
-                    yield event
-                if not answer.strip():
-                    answer = 'The local model returned no grounded answer. Inspect the visible native receipt or retry the read-only inquiry.'
-                    self.store.audit('agent_empty_answer',{'request':identifier,'quality':'failed'})
-                    yield {'type':'answer','text':answer}
-                self.store.history(conversation, 'assistant', answer)
-                yield {'type': 'sources', 'sources': scope['sources']}
-                yield {'type':'performance', 'provider_metrics':scope.get('provider_metrics',[]),
-                       'complete_answer_s':time.monotonic()-scope['started_monotonic']}
-            except Exception as error:
-                yield {'type': 'answer', 'text': 'Local investigation could not finish: '+str(error)+'. Native task state is unchanged.'}
-            finally:
-                await self.cancel_children(scope)
-                self.requests.pop(identifier, None)
+            from .quick_answers import intent
+            if intent(text)[0]=='scene' and view_context:
+                from .visual_answer import answer
+                async for event in answer(self,text,conversation,view_context):yield event
+                return
+            load,message = await self.availability(selection)
+            if message:
+                yield {'type':'deferred','text':message,'resource_profile':load}
+                return
+            async for event in self.investigation(text,conversation,selection,view_context):
+                yield event
+
+    async def investigation(self, text, conversation, selection, view_context=None):
+        identifier = uuid.uuid4().hex
+        scope = {'text':text,'conversation':conversation,'selection':selection,'view_context':view_context,
+                 'role':'coordinator','background_job':True,'delegations':0,'sources':[],'started_monotonic':time.monotonic()}
+        self.requests[identifier] = scope
+        try:
+            context = await self.context(text,selection,identifier)
+            context += '\nRecent conversation: '+json.dumps(self.store.history(conversation)[-3:-1])[:600]
+            answer = ''
+            async for event in self.run(identifier,text,context):
+                if event['type']=='answer':answer += event['text']
+                yield event
+            if not answer.strip():
+                answer = 'The local model returned no grounded answer. Inspect the visible native receipt or retry the read-only inquiry.'
+                self.store.audit('agent_empty_answer',{'request':identifier,'quality':'failed'})
+                yield {'type':'error','text':answer}
+            self.store.history(conversation,'assistant',answer)
+            yield {'type':'sources','sources':scope['sources']}
+            yield {'type':'performance','provider_metrics':scope.get('provider_metrics',[]),
+                   'complete_answer_s':time.monotonic()-scope['started_monotonic']}
+        except Exception as error:
+            yield {'type':'error','text':'Local investigation could not finish: '+str(error)+'. Native task state is unchanged.'}
+        finally:
+            await self.cancel_children(scope)
+            self.requests.pop(identifier,None)
+
+    async def close(self):
+        if self.background:await self.background.close()
 
     async def availability(self, selection):
         from ..lab.workload import inspect
@@ -72,16 +96,16 @@ class Runtime:
         except (OSError,ValueError,KeyError,httpx.HTTPError) as error:
             return {},'Native readback or the selected session is unavailable: '+str(error)+'. Reconnect the native service and refresh the task. Direct STOP remains available.'
 
-    async def direct(self, text, conversation, selection):
+    async def direct(self, text, conversation, selection, view_context=None):
         from .commands import execute
         from fastapi import HTTPException
         try:
             from .notes import execute as note
-            command = await note(self,text,selection)
-            if not command:command = await execute(self,text,selection)
+            command = await note(self,text,selection,view_context)
+            if not command:command = await execute(self,text,selection,view_context)
             if not command:
                 from .quick_answers import execute as readback
-                command = await readback(self,text,selection)
+                command = await readback(self,text,selection,view_context)
         except (ValueError,PermissionError,KeyError,OSError,HTTPException,httpx.HTTPError) as error:
             command = {'message':str(error.detail) if isinstance(error,HTTPException) else str(error)}
         if command:
@@ -91,17 +115,20 @@ class Runtime:
 
     async def context(self, text, selection, identifier=None):
         selected = await self.lab.snapshot(selection) if selection else {'selection': 'No task selected'}
-        from ..memory_context import retrieve
-        memories = retrieve(self.store, selected.get('project_id'), device=selected.get('robot_id'),
-                            task=selected.get('task_id'), query=text, limit=3)
+        from .context_scope import information,devices
         scope = self.requests.get(identifier)
+        view = (scope or {}).get('view_context')
+        info = information(selected,view)
+        from ..memory_context import retrieve
+        memories = retrieve(self.store, info.get('project_id'), device=devices(self,info),
+                            task=info.get('task_id'), query=text, limit=3)
         if scope is not None and memories:
             scope['sources'].append({'tool':'memory','result':compact(memories)})
             self.store.audit('agent_memory_retrieval',{'request':identifier,'project':selected.get('project_id'),'memory_ids':[row['id'] for row in memories]})
         from .evidence import selected as summarize
         from .source_hints import locations
         sources = locations(self,selected) if scope and scope['role'] in ('dataset','code') else []
-        return json.dumps({'selected': summarize(selected), 'memory': compact(memories), 'native_source_files':sources,
+        return json.dumps({'retained_selection':summarize(selected),'view_context':view,'memory':compact(memories),'native_source_files':sources,
             'knowledge': 'Delegate source investigation to the appropriate specialist.'}, default=str)[:2600]
 
     async def run(self, identifier, text, context):

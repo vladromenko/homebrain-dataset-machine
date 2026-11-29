@@ -60,6 +60,15 @@ lab.memory_store = store
 lab.on_selection = lambda identifier: setattr(local_voice,"selection",identifier)
 
 
+def announce_investigation(job):
+    text = 'Background investigation '+job['state']+'. '+job['result'].get('answer','')[:500]
+    events.emit('investigation:'+job['id'],text,2)
+    local_voice.announce(text)
+
+
+agent_runtime.on_investigation = announce_investigation
+
+
 def index_sources():
     from .indexing import index_root
     roots = {str(ROOT)} | {root for adapter in adapters.values() for root in adapter.spec['approved_roots']}
@@ -94,6 +103,7 @@ async def lifespan(app):
     local_voice.restore()
     yield
     local_voice.shutdown()
+    await agent_runtime.close()
     vision.enabled = False
     task.cancel()
     monitor.cancel()

@@ -6,15 +6,16 @@ import { enableSpeech, muteSpeech } from '@/lib/speech';
 import { api, lab, type Session } from '@/lib/api';
 import { chatAdapter } from './chatAdapter';
 import { VoiceInput } from './VoiceInput';
+import { Investigations } from './Investigations';
 
-export function Assistant(props: {session: Session | null; onClose: () => void}) {
+export function Assistant(props: {session: Session | null; viewContext:any; onClose: () => void}) {
   const [history, setHistory] = useState<any[] | null>(null);
   useEffect(() => { api('/api/history').then(setHistory).catch(() => setHistory([])); }, []);
   return history ? <Conversation {...props} history={history}/> : <aside className="assistant">Loading conversation…</aside>;
 }
 
-function Conversation({ session, onClose, history }: any) {
-  const context = useRef(session); context.current = session;
+function Conversation({ session, viewContext,onClose, history }: any) {
+  const context = useRef({session,viewContext}); context.current = {session,viewContext};
   const voiceEnabled = useRef(false);
   const [voice, setVoice] = useState(false);
   const [sources, setSources] = useState<any[]>([]);
@@ -33,7 +34,8 @@ function Conversation({ session, onClose, history }: any) {
   return <AssistantRuntimeProvider runtime={runtime}><aside className="assistant">
     <header><span><Bot size={18}/> Lab assistant</span>
       <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant"><X size={16}/></Button></header>
-    <div className="assistant-context">{session ? `${session.robot_id.toUpperCase()} · ${session.state.replaceAll('_', ' ')}` : 'Select a task to share its context'}
+    <div className="assistant-context">Viewing {viewContext.robot_id.toUpperCase()} · {viewContext.camera_role} · {viewContext.route}
+      {session&&<small>Retained attempt: {session.robot_id.toUpperCase()} · {session.state.replaceAll('_',' ')}</small>}
       <small>Local model · evidence tools · English</small></div>
     <ThreadPrimitive.Root className="thread">
       <Messages/>
@@ -45,6 +47,7 @@ function Conversation({ session, onClose, history }: any) {
       </ComposerPrimitive.Root>
     </ThreadPrimitive.Root>
     <Sources sources={sources}/>
+    <Investigations/>
     <p className="assistant-footnote">Assistant suggestions never establish physical safety or scientific acceptance.</p>
   </aside></AssistantRuntimeProvider>;
 }

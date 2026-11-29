@@ -23,6 +23,7 @@ from homebrain.lab.service import Lab
 from homebrain.lab.catalog import descriptor
 from homebrain.lab.contracts import SessionSnapshot
 from homebrain.store import Store
+from homebrain.memory_context import initialize
 from homebrain.agent_runtime.runtime import Runtime
 from homebrain.agent_runtime.api import install as install_assistant
 from .browser_native import FixtureNative,FixtureControls
@@ -32,7 +33,20 @@ os.environ['HOMEBRAIN_LAB_HANDOVER_DIR']=str(folder/'handover')
 lab=Lab({'runtime':str(folder),'min_available_gb':8})
 lab.native=FixtureNative();lab.studio.native=lab.native;lab.controls=FixtureControls(lab)
 memory=Store(str(folder/'memory.sqlite'))
+initialize(memory)
 assistant=Runtime(lab.config,memory,lab,'fixture-token')
+assistant.fixture_release=asyncio.Event()
+
+
+async def fixture_investigation(*args):
+    async with assistant.queue:
+        yield {'type':'tool','tool':'NONPHYSICAL source fixture','state':'running'}
+        await assistant.fixture_release.wait()
+        yield {'type':'answer','text':'Nonphysical source investigation completed.'}
+        yield {'type':'sources','sources':[{'tool':'read','result':{'path':'fixture-only.py','revision':'synthetic_test'}}]}
+
+
+assistant.investigate=fixture_investigation
 
 
 async def peer(method,params=None):
@@ -92,6 +106,7 @@ async def reset():
     for worker in workers:worker.cancel()
     await asyncio.gather(lab.fixture_recovery,*workers,return_exceptions=True)
     await lab.controls.shutdown()
+    await assistant.close();assistant.background=None;assistant.fixture_release=asyncio.Event()
     with lab.journal.db() as db:
         for table in ('sessions','operations','events','profiles'):db.execute('DELETE FROM '+table)
     if hasattr(lab.swarm,'project'):lab.swarm.close()
@@ -101,18 +116,29 @@ async def reset():
         lab.swarm=ReplaySwarm(lab,folder/('swarm-'+str(__import__('time').monotonic_ns())),os.environ['SMART_SWARM_REPLAY_SOURCE'])
     lab.locks.clear();lab.fixture_recovery=asyncio.create_task(lab.recover())
     with memory.db() as db:
-        db.execute('DELETE FROM memory');db.execute('DELETE FROM history')
+        db.execute('DELETE FROM memory');db.execute('DELETE FROM memory_evidence');db.execute('DELETE FROM history')
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='assistant_investigations'").fetchone():db.execute('DELETE FROM assistant_investigations')
     return {'physical':False}
 
 
 @app.get('/fixture/memories')
 def fixture_memories():
-    return memory.memories()
+    with memory.db() as db:
+        rows=db.execute('SELECT m.*,e.device_id,e.project_id,e.dependencies FROM memory m LEFT JOIN memory_evidence e ON e.memory_id=m.id ORDER BY m.id DESC').fetchall()
+    return [dict(row) for row in rows]
+
+
+@app.post('/fixture/release-investigation')
+def release_investigation():
+    assistant.fixture_release.set()
+    return {'physical':False}
 
 
 @app.get('/api/lab/v1/frame/{robot}/{role}')
 def frame(robot:str,role:str):
-    return Response(lab.native.jpeg,media_type='image/jpeg',headers={'X-Frame-Age-Ms':'15','X-Frame-Sequence':'10'})
+    from homebrain.lab.view_context import frames
+    reference=frames(lab).remember(robot,role,lab.native.jpeg,{'age_ms':15,'sequence':10})
+    return Response(lab.native.jpeg,media_type='image/jpeg',headers={'X-Frame-Age-Ms':'15','X-Frame-Sequence':'10','X-Frame-Ref':reference})
 
 
 @app.post('/fixture/retained/{state}')

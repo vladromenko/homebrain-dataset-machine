@@ -8,7 +8,8 @@ from homebrain.agent_runtime.runtime import Runtime
 
 def test_questions_never_capture_an_action_or_an_unrelated_inquiry():
     assert intent('What should I do next?')==('next',None)
-    assert intent('What can Tank see right now?')==('view','tank')
+    assert intent('What can Tank see right now?')==('scene','tank')
+    assert intent('Is the camera available for Tank?')==('view','tank')
     assert intent('Start recording')==(None,None)
     assert intent('Why was this episode rejected? Inspect validation code.')==(None,None)
 

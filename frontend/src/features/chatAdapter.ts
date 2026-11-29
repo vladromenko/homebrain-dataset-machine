@@ -1,6 +1,7 @@
 import { type ChatModelAdapter, type ChatModelRunOptions, type ChatModelRunResult } from '@assistant-ui/react';
 import { lab } from '@/lib/api';
 import { speak } from '@/lib/speech';
+import {viewFrame} from '@/lib/viewFrames';
 
 async function* events(response: Response) {
   if (!response.ok || !response.body) throw new Error('Assistant connection unavailable');
@@ -23,7 +24,8 @@ export function chatAdapter(context: any, voice: any, setSources: (sources: any[
     const response = await fetch(`${lab}/chat`, {
       method: 'POST', credentials: 'same-origin', signal: abortSignal,
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({text, conversation: 'operator', selection: context.current?.session_id || null}),
+      body: JSON.stringify({text, conversation:'operator',selection:context.current?.session?.session_id||null,
+        view_context:{...context.current.viewContext,frame_ref:viewFrame(context.current.viewContext)}}),
     });
     let answer = '';
     setSources([]);

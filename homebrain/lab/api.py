@@ -96,8 +96,11 @@ def install_read_routes(api, lab):
         from ..native_adapters.camera import frame as shared_frame
         try:
             content, content_type, metadata = await shared_frame(lab.native,robot,role)
+            from .view_context import frames
+            reference = frames(lab).remember(robot,role,content,metadata)
             return Response(content,media_type=content_type,headers={'X-Frame-Age-Ms':str(metadata['age_ms']),
-                'X-Frame-Robot':robot,'X-Frame-Role':role,'X-Frame-Sequence':str(metadata['sequence'])})
+                'X-Frame-Robot':robot,'X-Frame-Role':role,'X-Frame-Sequence':str(metadata['sequence']),
+                **({'X-Frame-Ref':reference} if reference else {})})
         except (ValueError,OSError) as error:
             raise HTTPException(503,str(error)) from error
 

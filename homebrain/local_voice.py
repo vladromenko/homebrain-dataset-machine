@@ -1,6 +1,5 @@
 """Opt-in server-side half duplex; browser presence is not required."""
 import asyncio
-import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -22,8 +21,10 @@ class LocalVoice:
         self.task = None
         self.state = 'Muted'
         self.error = None
+        self.playback = None
 
     def configure(self, enabled, output=None, selection=None):
+        if not enabled or output!=self.output:self.interrupt_playback()
         if enabled:
             self.microphones.refresh()
             if self.microphones.state != 'Ready':
@@ -36,6 +37,7 @@ class LocalVoice:
             self.task = asyncio.create_task(self.run())
         if not enabled:
             self.audio.stop_capture()
+            while not self.alerts.empty():self.alerts.get_nowait()
             self.state = 'Muted'
         return self.status()
 
@@ -89,8 +91,34 @@ class LocalVoice:
             async with self.media_lock:
                 self.state = 'Speaking; microphone paused'
                 wave = await asyncio.to_thread(self.audio.speak,text)
-                await asyncio.to_thread(subprocess.run,['aplay','-q','-D',device['alsa'],'-t','wav','-'],
-                                        input=wave,check=True,timeout=90)
+                if self.enabled and self.output==device['id']:
+                    await self.play_wave(wave,device)
+
+    async def play_wave(self, wave, device):
+        process = await asyncio.create_subprocess_exec('aplay','-q','-D',device['alsa'],'-t','wav','-',
+            stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+        self.playback = process
+        try:
+            if not self.enabled or self.output!=device['id']:self.interrupt_playback()
+            await asyncio.wait_for(process.communicate(wave),90)
+            if process.returncode and self.enabled and self.output==device['id']:
+                raise OSError('Authorized speaker playback stopped before completion')
+        finally:
+            await self.finish_playback(process)
+            if self.playback is process:self.playback=None
+
+    def interrupt_playback(self):
+        if self.playback and self.playback.returncode is None:
+            try:self.playback.terminate()
+            except ProcessLookupError:pass
+
+    async def finish_playback(self, process):
+        if process.returncode is None:
+            try:process.terminate()
+            except ProcessLookupError:pass
+            try:await asyncio.wait_for(process.wait(),2)
+            except TimeoutError:
+                process.kill();await process.wait()
 
     def announce(self, text):
         if self.enabled and not self.alerts.full():
@@ -98,6 +126,7 @@ class LocalVoice:
 
     def shutdown(self):
         self.enabled = False
+        self.interrupt_playback()
         self.audio.stop_capture()
         if self.task:
             self.task.cancel()
