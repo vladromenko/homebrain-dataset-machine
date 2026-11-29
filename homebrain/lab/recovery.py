@@ -34,8 +34,10 @@ async def studio(lab, session):
     if belongs and recording.get('episode_id'):
         session['native_ids']['episode_id'] = recording['episode_id']
     if belongs and session["state"] == "starting" and recording.get("state") == "recording":
-        state(session, "recording", "Perform the task with the native leader arm. Finish when the attempt ends.", ["finish_recording"])
-    if session['state']=='recording' and (not belongs or not recording.get('active')) and not session['project_state'].get('finish_requested'):
+        mode=session['project_state'].get('input_mode','leader')
+        instruction='Use the native manual joint/gripper controls.' if mode=='manual' else 'Perform the task with the native leader arm.'
+        state(session, "recording", instruction+' Finish when the attempt ends.', ["finish_recording"])
+    if session['state'] in ('starting','recording') and (not belongs or not recording.get('active')) and not session['project_state'].get('finish_requested'):
         retained = recording if belongs else {'state':'ownership_changed','session_id':session['native_ids'].get('native_session_id')}
         session['receipts'].append({'source':'Studio stop/partial receipt','native_recording':retained})
         incomplete(session,'Native control or capture stopped before Finish. Partial evidence is retained; do not restart this attempt blindly.')
@@ -102,7 +104,7 @@ async def mobile(lab, session):
         state(session,'recording','Operate only the selected robot. Finish when the attempt ends.',['finish_recording'])
     if belongs and recording.get('error'):
         incomplete(session,recording['error'])
-    if belongs and session['state']=='recording' and phase in ('idle','error') and not session['project_state'].get('finish_requested'):
+    if belongs and session['state'] in ('starting','recording') and phase in ('idle','error') and not session['project_state'].get('finish_requested'):
         session['receipts'].append({'source':'Explorer interrupted capture','native_recording':recording})
         incomplete(session,'Native capture ended before Finish. Partial evidence is retained; reconcile before a new attempt.')
     if session['state']=='saving':

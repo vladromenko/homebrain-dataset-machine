@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {api,lab,type Task} from '@/lib/api';
 import {controlConnected} from '@/features/Workspace';
 import {useControl} from '@/features/useControl';
@@ -10,8 +10,8 @@ export function useOperatorModel() {
  const [page,setPage]=useOperatorPage(); const [chat,setChat]=useState(false);
  const [project,setProject]=useState('demonstrations');const [group,setGroup]=useState('');
  const [projectHome,setProjectHome]=useState(true);
- const [view,setView]=useState<any>({robot_id:'so101',camera_role:'top',route:'Robots'});
  const data=useOverview();const selected=useSession();const target=useSession('homebrain-control-session','homebrain-control-session');
+ const [view,setView]=useRestoredView(selected,target);
  const {session,setSession}=selected;const task=useTaskCard(session);const tasks=useTasks(project,group);
  const viewContext=useViewContext({view,setView,page,session,projectHome,project});
  const owner=target.session||session;
@@ -47,4 +47,35 @@ function revealTask({control,target,session,setProjectHome,setPage}:any) {
   control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');
  }
  setProjectHome(false);setPage('Projects');
+}
+
+function useRestoredView(selected:any,target:any) {
+ const [view,update]=useState<any>(()=>savedRobotView()||{robot_id:'so101',camera_role:'top',route:'Robots',section:'control'});
+ const decided=useRef(Boolean(savedRobotView()));
+ function setView(value:any) {
+  decided.current=true;
+  update((old:any)=>{const next=typeof value==='function'?value(old):value;saveRobotView(next);return next;});
+ }
+ useEffect(()=>{
+  if(decided.current||!selected.loaded||!target.loaded)return;
+  decided.current=true;const retained=target.session||selected.session;
+  if(!retained)return;
+  const next={robot_id:retained.robot_id,camera_role:retained.robot_id==='so101'?'top':'front',route:'Robots',section:'control'};
+  saveRobotView(next);update(next);
+ },[selected.loaded,target.loaded,selected.session?.session_id,target.session?.session_id]);
+ return [view,setView] as const;
+}
+
+function savedRobotView() {
+ try {
+  const value=JSON.parse(localStorage.getItem('homebrain-robot-view')||'null');
+  if(!value||!['so101','rosmaster','tank'].includes(value.robot_id))return null;
+  const role=value.robot_id==='so101'&&['top','wrist'].includes(value.camera_role)?value.camera_role:value.robot_id==='so101'?'top':'front';
+  return {robot_id:value.robot_id,camera_role:role,route:'Robots',section:'control'};
+ }catch{return null;}
+}
+
+function saveRobotView(view:any) {
+ if(!['Robots','Projects'].includes(view.route)||!['so101','rosmaster','tank'].includes(view.robot_id))return;
+ try{localStorage.setItem('homebrain-robot-view',JSON.stringify({robot_id:view.robot_id,camera_role:view.camera_role}));}catch{}
 }

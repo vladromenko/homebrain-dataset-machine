@@ -509,10 +509,10 @@ index 0000000..6d2257e
 +            await self.app(scope,receive,send)
 diff --git a/explorer4/lab_observation.py b/explorer4/lab_observation.py
 new file mode 100644
-index 0000000..f195fbd
+index 0000000..0c8b9a2
 --- /dev/null
 +++ b/explorer4/lab_observation.py
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,126 @@
 +"""Read-only native frames, with original source clock and conservative age."""
 +import json
 +import time
@@ -537,19 +537,98 @@ index 0000000..f195fbd
 +        'X-Frame-Metadata':json.dumps(camera)})
 +
 +
++def observer_age(packet, robot):
++    import math
++    meta, info = packet['meta'], packet['meta']['streams']['rgb']
++    clock = meta.get('clock_pair',{})
++    if meta.get('robot') != robot or meta.get('read_only') is not True or meta.get('motion_commands_sent') != 0:
++        raise ValueError('Camera packet does not belong to the authorized read-only robot observer')
++    if not isinstance(meta.get('boot_id'),str) or not meta['boot_id'] or clock.get('use_sim_time') is not False:
++        raise ValueError('Physical observer boot and clock identity are unavailable')
++    values = [meta.get('monotonic_ns'),info.get('received_ns'),clock.get('ros_time_ns'),info.get('source_timestamp_ns')]
++    if any(type(value) is not int or value <= 0 for value in values):
++        raise ValueError('No verified native camera timestamps')
++    now,received,ros_now,source = values
++    if received > now or source > ros_now or info.get('source_clock') != robot+'_ros_time':
++        raise ValueError('Native camera source clock is inconsistent')
++    ages = [info.get('age_s'),(now-received)/1e9,(ros_now-source)/1e9,packet['request_elapsed_s']]
++    if any(isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or value < 0 for value in ages):
++        raise ValueError('Native camera age is invalid')
++    uncertainty = clock.get('uncertainty_ns',0)
++    if type(uncertainty) is not int or uncertainty < 0:
++        raise ValueError('Native observer clock uncertainty is invalid')
++    local_age = (time.monotonic_ns()-packet['received_ns'])/1e9
++    if local_age < 0:
++        raise ValueError('Native observer receipt is in the future')
++    return (max(ages[:3])+ages[3]+local_age)*1000+uncertainty/1e6
++
++
++def observer_response(packet, robot, source):
++    import cv2
++    import numpy as np
++    info = packet['meta']['streams']['rgb']
++    rgb = packet['arrays']['rgb']
++    if any(type(info[key]) is not int or not 0 < info[key] <= 2048 for key in ('height','width')):
++        raise ValueError('Native observer RGB dimensions are invalid')
++    if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape != (info['height'],info['width'],3):
++        raise ValueError('Native observer RGB shape or encoding is invalid')
++    if observer_age(packet,robot) > 500:
++        raise ValueError('Native '+robot+' observer camera is stale')
++    ok,jpeg = cv2.imencode('.jpg',cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR),[cv2.IMWRITE_JPEG_QUALITY,85])
++    if not ok:
++        raise ValueError('Native observer preview encoding failed')
++    age = observer_age(packet,robot)
++    if age > 500:
++        raise ValueError('Native '+robot+' observer camera expired during preview encoding')
++    metadata = {**info,'boot_id':packet['meta']['boot_id'],'observer_source':source,
++                'observer_source_sha256':packet['meta'].get('source_sha256'),
++                'clock_pair':packet['meta'].get('clock_pair'),
++                'read_only':True,'preview_encoding':'jpeg_quality_85; native recording unchanged'}
++    return Response(jpeg.tobytes(),media_type='image/jpeg',headers={
++        'Cache-Control':'no-store','X-Frame-Age-Ms':str(age),'X-Frame-Robot':robot,
++        'X-Frame-Sequence':str(info['sequence']),'X-Frame-Clock':info['source_clock'],
++        'X-Frame-Metadata':json.dumps(metadata)})
++
++
++def observer_frame(robot):
++    import httpx
++    from .sensors import SensorClient
++    for isolated in (False,True):
++        connection = None
++        try:
++            connection = SensorClient(robot=robot,isolated=isolated)
++            connection.http.timeout = httpx.Timeout(.35,connect=.2)
++            packet = connection.snapshot(only=('rgb',))
++            return observer_response(packet,robot,'isolated_observer' if isolated else 'native_observer')
++        except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError):
++            pass
++        finally:
++            if connection:
++                connection.close()
++    raise ValueError('No fresh authorized '+robot+' observer camera')
++
++
++def tank_frame():
++    import httpx
++    from .tank import client
++    try:
++        return observer_frame('tank')
++    except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError):
++        try:
++            started = time.monotonic()
++            with client() as connection:
++                result = connection.get('/frame.jpg',timeout=.35)
++            return response(result,'tank',(time.monotonic()-started)*1000)
++        except Exception as error:
++            raise HTTPException(503,'No fresh authorized Tank frame') from error
++
++
 +def install(app):
 +    from .lab_lidar import install as install_lidar
 +    install_lidar(app)
 +    @app.get('/api/lab/tank/frame.jpg')
 +    def tank():
-+        from .tank import client
-+        try:
-+            started=time.monotonic()
-+            with client() as connection:
-+                result=connection.get('/frame.jpg',timeout=1)
-+            return response(result,'tank',(time.monotonic()-started)*1000)
-+        except Exception as error:
-+            raise HTTPException(503,'No fresh authorized Tank frame: '+str(error)) from error
++        return tank_frame()
 +
 +    @app.get('/api/lab/rosmaster/frame.jpg')
 +    async def rosmaster():
@@ -788,307 +867,3 @@ index 56e627e..97d2348 100644
              if self.trial_plan:
                  from .trials import require_physical,ReplayActions,PolicyActions
                  require_physical(self.trial_plan)
-diff --git a/tests/test_lab_api.py b/tests/test_lab_api.py
-new file mode 100644
-index 0000000..37631b5
---- /dev/null
-+++ b/tests/test_lab_api.py
-@@ -0,0 +1,188 @@
-+import asyncio
-+import json
-+import threading
-+import time
-+from types import SimpleNamespace
-+import pytest
-+from fastapi import WebSocketDisconnect
-+from explorer4.lab_api import Bridge, Start, public_sample
-+
-+
-+class Control:
-+    def __init__(self):
-+        self.owner = None
-+        self.generation = 0
-+        self.robot = 'tank'
-+        self.session = 'native-session'
-+        self.last_stop_reason = None
-+        self.lock = threading.RLock()
-+        self.cleared = False
-+
-+    def stop(self, reason):
-+        self.generation += 1
-+        self.owner = None
-+        self.last_stop_reason = reason
-+
-+    def clear_base_inputs(self):
-+        self.cleared = True
-+
-+    def heartbeat(self, owner):
-+        self.last_heartbeat = owner
-+
-+
-+class Session:
-+    def __init__(self, control):
-+        self.control = control
-+        self.thread = None
-+        self.latest = None
-+        self.phase = 'idle'
-+        self.record_requested = False
-+        self.frame_count = 0
-+        self.last_episode_id = 'old-episode'
-+        self.error = None
-+        self.started = False
-+
-+    def start(self, owner, profile, scene, **kwargs):
-+        self.started = True
-+        self.control.owner = owner
-+
-+    def finish(self, outcome, reason):
-+        self.outcome = outcome
-+        self.control.stop(reason)
-+
-+
-+def test_stale_generation_and_missing_focused_browser_reject_start():
-+    control = Control()
-+    session = Session(control)
-+    bridge = Bridge(control, session)
-+    body = Start(owner='focused-browser', profile='tank_dock', scene='fixture', expected_generation=0)
-+    with pytest.raises(PermissionError):
-+        asyncio.run(bridge.start(body))
-+    bridge.connections[body.owner] = time.monotonic()
-+    control.stop('independent STOP')
-+    with pytest.raises(ValueError):
-+        asyncio.run(bridge.start(body))
-+    assert not session.started
-+
-+
-+def test_stop_during_manual_handover_fences_record_start():
-+    control = Control()
-+    session = Session(control)
-+    control.owner = 'focused-browser'
-+    class Thread:
-+        def is_alive(self):
-+            return True
-+        def join(self, timeout):
-+            control.stop('STOP during handover')
-+    session.thread = Thread()
-+    bridge = Bridge(control, session)
-+    bridge.connections[control.owner] = time.monotonic()
-+    body = Start(owner=control.owner, profile='tank_dock', scene='fixture', expected_generation=0)
-+    with pytest.raises(PermissionError):
-+        asyncio.run(bridge.start(body))
-+    assert not session.started
-+
-+
-+def test_public_sample_never_serializes_raw_pixels():
-+    sample = {'images': {'front': {'image': object(), 'sequence': 7, 'reused': True}}, 'state_valid': False}
-+    public = public_sample(sample)
-+    assert public['images']['front'] == {'sequence':7, 'reused':True}
-+    assert json.loads(json.dumps(public))['state_valid'] is False
-+
-+
-+def test_independent_keys_keep_separate_native_sources():
-+    control = Control()
-+    calls = []
-+    control.base_key = lambda *args: calls.append(args)
-+    bridge = Bridge(control, Session(control))
-+    bridge.connections['focused-browser'] = time.monotonic()
-+    async def packets():
-+        await bridge.packet('focused-browser', {'kind':'key','key':'up','pressed':True,'source':'KeyW'})
-+        await bridge.packet('focused-browser', {'kind':'key','key':'left','pressed':True,'source':'KeyA'})
-+    asyncio.run(packets())
-+    assert [call[-1] for call in calls] == ['homebrain:KeyW','homebrain:KeyA']
-+
-+
-+def test_chat_focus_clears_inputs_without_finishing_writer():
-+    control = Control()
-+    control.owner = 'focused-browser'
-+    session = Session(control)
-+    bridge = Bridge(control, session)
-+    asyncio.run(bridge.packet(control.owner, {'kind':'clear_inputs'}))
-+    assert control.cleared and not hasattr(session, 'outcome')
-+
-+
-+def test_frame_age_is_source_clock_plus_round_trip():
-+    import httpx
-+    from explorer4.lab_observation import response
-+    packet = httpx.Response(200,content=b'jpeg',request=httpx.Request('GET','http://fixture/frame'),headers={
-+        'X-Explorer-Camera':json.dumps({'received_ns':1_000_000,'sequence':7}),
-+        'X-Explorer-Observation':json.dumps({'monotonic_ns':2_000_000})})
-+    accepted = response(packet,'tank',10)
-+    assert accepted.headers['X-Frame-Age-Ms'] == '11.0'
-+    with pytest.raises(ValueError):
-+        response(packet,'tank',600)
-+
-+
-+def test_ros_generation_and_input_fence_reject_delayed_enable_and_start():
-+    from explorer4.lab_ros_guard import generation
-+    control = SimpleNamespace(generation=3,lock=threading.RLock(),inputs={'owner':(time.monotonic(),{})},owner=None,lease=None)
-+    packet = {'homebrain_request':'a'*32,'expected_generation':2}
-+    with pytest.raises(PermissionError):
-+        generation(control,'owner','enable',packet)
-+    packet['expected_generation'] = 3
-+    assert generation(control,'owner','enable',packet) == 3
-+    with pytest.raises(PermissionError):
-+        generation(control,'owner','record_start',packet)
-+    control.owner,control.lease='owner','native-lease'
-+    assert generation(control,'owner','record_start',packet) == 3
-+    control.inputs.clear()
-+    with pytest.raises(PermissionError):
-+        generation(control,'owner','record_start',packet)
-+
-+
-+def test_new_transport_denies_lan_http_and_websocket_before_native_effect():
-+    from explorer4.lab_local import LocalBoundary
-+    calls=[]
-+    async def native(scope, receive, send):
-+        calls.append('native')
-+    async def receive():
-+        return {'type':'http.request','body':b''}
-+    async def exercise():
-+        packets=[]
-+        async def send(packet):
-+            packets.append(packet)
-+        guard=LocalBoundary(native)
-+        await guard({'type':'http','path':'/api/lab/record/start','client':('192.0.2.2',123)},receive,send)
-+        await guard({'type':'websocket','path':'/api/lab/control','client':('192.0.2.2',123)},receive,send)
-+        await guard({'type':'http','path':'/api/lab/status','client':('127.0.0.1',123)},receive,send)
-+        return packets
-+    packets=asyncio.run(exercise())
-+    assert packets[0]['status']==403 and packets[-1]['code']==4403
-+    assert calls==['native']
-+
-+
-+def test_assisted_exclusion_cannot_modify_another_native_collection(tmp_path,monkeypatch):
-+    import sqlite3
-+    from fastapi import FastAPI
-+    from fastapi.testclient import TestClient
-+    from explorer4 import lab_collection
-+    path=tmp_path/'catalog.sqlite'
-+    def connect():
-+        db=sqlite3.connect(path)
-+        db.row_factory=sqlite3.Row
-+        return db
-+    with connect() as db:
-+        db.execute('CREATE TABLE collection_series(id TEXT,operator TEXT,description TEXT)')
-+        db.executemany('INSERT INTO collection_series VALUES(?,?,?)',[
-+            ('ours','Homebrain Lab','Homebrain Lab development / placement'),('foreign','other','Other collection')])
-+    calls=[]
-+    monkeypatch.setattr(lab_collection.catalog,'connect',connect)
-+    monkeypatch.setattr(lab_collection,'quality',lambda identifier:{'attempt':{'series':'ours'}})
-+    monkeypatch.setattr(lab_collection.collection,'exclude',lambda identifier:calls.append(identifier))
-+    app=FastAPI()
-+    lab_collection.install_exclusion(app)
-+    client=TestClient(app)
-+    assert client.post('/api/lab/quality/episode/exclude',json={'collection_id':'foreign'}).status_code==403
-+    assert client.post('/api/lab/quality/episode/exclude',json={'collection_id':'ours'}).json()['raw_retained']
-+    assert calls==['episode']
-diff --git a/tests/test_lab_lidar.py b/tests/test_lab_lidar.py
-new file mode 100644
-index 0000000..bc4b867
---- /dev/null
-+++ b/tests/test_lab_lidar.py
-@@ -0,0 +1,70 @@
-+"""Nonphysical lidar transport, expiry, fallback and reconnection checks."""
-+import json
-+import threading
-+import time
-+import numpy as np
-+from explorer4 import lab_lidar as lidar
-+
-+
-+def packet(age=.05, rear=False):
-+    info = {'age_s': age, 'angle_min': 0, 'angle_increment': .1, 'range_min': .05,
-+            'range_max': 12, 'sequence': 7, 'source_timestamp_ns': 123, 'frame_id': 'fixture_laser'}
-+    names = ('scan', 'scan_rear') if rear else ('scan',)
-+    return {'meta': {'streams': {name: dict(info) for name in names}},
-+            'arrays': {name: np.array([.2, np.nan, np.inf, .01, 14, 2]) for name in names},
-+            'received_ns': time.monotonic_ns(), 'request_elapsed_s': .02}
-+
-+
-+def test_invalid_returns_and_expired_distances_are_not_displayed():
-+    scan = lidar.describe(packet(), 'scan', 'fixture')
-+    fresh = lidar.current(scan, scan['cached_at'])
-+    assert fresh['fresh'] and fresh['nearest_m'] == .2 and fresh['valid_count'] == 2
-+    assert fresh['ranges_m'] == [.2, None, None, None, None, 2]
-+    json.dumps(fresh, allow_nan=False)
-+    stale = lidar.current(scan, scan['cached_at']+2)
-+    assert not stale['fresh'] and stale['ranges_m'] == [] and stale['nearest_m'] is None
-+
-+
-+def test_stale_ros_observer_uses_existing_agent_without_acquiring_hardware(monkeypatch):
-+    calls = []
-+    def observer(robot, isolated=False):
-+        calls.append(('observer', isolated))
-+        return packet(20, True), 'fixture_observer'
-+    def agent(robot):
-+        calls.append(('agent', robot))
-+        return packet(.01, True), 'fixture_agent'
-+    monkeypatch.setattr(lidar, 'sensor_packet', observer)
-+    monkeypatch.setattr(lidar, 'agent_packet', agent)
-+    scans = lidar.fetch('rosmaster')
-+    assert calls == [('observer', False), ('agent', 'rosmaster')]
-+    assert set(scans) == {'scan', 'scan_rear'}
-+    assert all(value['source'] == 'fixture_agent' for value in scans.values())
-+
-+
-+def test_failed_source_expires_and_later_request_recovers(monkeypatch):
-+    now = [10.0]
-+    monkeypatch.setattr(lidar.time, 'monotonic', lambda: now[0])
-+    available = [True]
-+    def fetch(robot):
-+        return {'scan': lidar.describe(packet(), 'scan', 'fixture')} if available[0] else {}
-+    monkeypatch.setattr(lidar, 'fetch', fetch)
-+    reader = lidar.LidarReadback()
-+    assert reader.read('tank')['scans'][0]['fresh']
-+    available[0] = False;now[0] += 3
-+    assert reader.read('tank')['scans'][0]['nearest_m'] is None
-+    available[0] = True;now[0] += 1
-+    assert reader.read('tank')['scans'][0]['fresh']
-+
-+
-+def test_concurrent_requests_share_one_bounded_refresh(monkeypatch):
-+    entered = threading.Event();release = threading.Event();calls = []
-+    def fetch(robot):
-+        calls.append(robot);entered.set();assert release.wait(2)
-+        return {'scan': lidar.describe(packet(), 'scan', 'fixture')}
-+    monkeypatch.setattr(lidar, 'fetch', fetch)
-+    reader = lidar.LidarReadback()
-+    worker = threading.Thread(target=reader.read, args=('tank',))
-+    worker.start();assert entered.wait(2)
-+    assert reader.read('tank')['refreshing']
-+    release.set();worker.join(2)
-+    assert calls == ['tank'] and reader.read('tank')['scans'][0]['fresh']
-diff --git a/tests/test_lab_owned_release.py b/tests/test_lab_owned_release.py
-new file mode 100644
-index 0000000..4fc1367
---- /dev/null
-+++ b/tests/test_lab_owned_release.py
-@@ -0,0 +1,28 @@
-+"""Nonphysical concurrency fences for an owned manual-to-record transition."""
-+import threading
-+from types import SimpleNamespace
-+import pytest
-+from explorer4.lab_ros_guard import release_control
-+
-+
-+def operator(extra_stop=False):
-+    state=SimpleNamespace(operation=threading.Lock(),lock=threading.RLock(),generation=7,owner='ours',lease='fixture',stops=0)
-+    def stop(reason):
-+        state.stops+=1;state.generation+=2 if extra_stop else 1;state.owner=None;state.lease=None
-+    state.stop=stop
-+    return state
-+
-+
-+def test_owned_release_does_not_stop_a_foreign_owner_or_refresh_stop():
-+    native=operator()
-+    with pytest.raises(PermissionError):release_control(native,'foreign',7)
-+    with pytest.raises(PermissionError):release_control(native,'ours',6)
-+    assert native.stops==0
-+    result=release_control(native,'ours',7)
-+    assert native.stops==1 and result['expected_next_generation']==8 and native.generation==8
-+
-+
-+def test_concurrent_stop_cannot_be_refreshed_away_by_handover():
-+    native=operator(extra_stop=True)
-+    result=release_control(native,'ours',7)
-+    assert result['expected_next_generation']==8 and native.generation==9

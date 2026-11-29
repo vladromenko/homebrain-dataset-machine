@@ -40,6 +40,7 @@ export function useTasks(project: string, group: string) {
 
 export function useSession(storageKey = 'homebrain-session', eventName = 'homebrain-selected-session') {
   const [session, updateSession] = useState<Session | null>(null);
+  const [loaded,setLoaded]=useState(false);
   const [error, setError] = useState('');
   const identity = useRef<string | null>(null);
   function setSession(value: Session | null, expected?: string) {
@@ -52,8 +53,8 @@ export function useSession(storageKey = 'homebrain-session', eventName = 'homebr
     if (saved) {
       identity.current = saved;
       api<Session>(`${lab}/sessions/${saved}`).then(value => setSession(value, saved))
-        .catch(() => {if (identity.current === saved) localStorage.removeItem(storageKey);});
-    }
+        .catch(() => {if (identity.current === saved) localStorage.removeItem(storageKey);}).finally(()=>setLoaded(true));
+    }else setLoaded(true);
   }, []);
   useSessionPoll(session, identity, updateSession, setError);
   const retain = (value: Session) => {
@@ -65,7 +66,7 @@ export function useSession(storageKey = 'homebrain-session', eventName = 'homebr
     window.addEventListener(eventName, select);
     return () => window.removeEventListener(eventName, select);
   }, []);
-  return {session, setSession, retain, error};
+  return {session, setSession, retain, error,loaded};
 }
 
 function useSessionPoll(session: Session | null, identity: {current: string | null}, update: (value: Session) => void, error: (value: string) => void) {

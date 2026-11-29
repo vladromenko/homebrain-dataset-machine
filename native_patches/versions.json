@@ -1,10 +1,10 @@
 {
   "explorer": {
-    "adapter_commit": "a663739ea4b326681a23bd4e2dc3bf5a45469cb9",
+    "adapter_commit": "862dd99609db62c7e277fb7650e65abedda0afbb",
     "baseline": "89bba26780619ddec7355da60c7b57a006711daf"
   },
   "studio": {
-    "adapter_commit": "bf6aaedb0e287d6dab3098f0076d9532bd1f1836",
+    "adapter_commit": "1f8ef3793a3924594a3d119f0bc49d5e164d84a0",
     "baseline": "5c5c8043668db08601b68f1c0fa11a0c77e3dbc2"
   }
 }

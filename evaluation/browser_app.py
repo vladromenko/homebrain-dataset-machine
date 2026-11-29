@@ -71,6 +71,7 @@ app=FastAPI(lifespan=lifespan)
 
 
 @app.get('/lab')
+@app.get('/station')
 def index():
     html=(ROOT/'homebrain/static/lab/index.html').read_text()
     return HTMLResponse(html.replace('<body>','<body><div style="background:#542;color:white;text-align:center">NONPHYSICAL BROWSER FIXTURE · NO ROBOT CONNECTION</div>'))

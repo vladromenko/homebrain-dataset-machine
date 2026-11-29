@@ -4,13 +4,15 @@ import base64
 import time
 from pathlib import Path
 import httpx
-from .process import start,model_args,stop
+from .process import model_args
+from .model_pool import shared
 
 
 class Perception:
     def __init__(self, config):
         self.config = config
         self.lock = asyncio.Lock()
+        self.pool = shared(config)
 
     async def describe(self, vision, question):
         if vision.status()["state"]!="Ready":
@@ -22,11 +24,14 @@ class Perception:
         async with self.lock:
             configuration = {**self.config,"model":"smolvlm","model_port":8093,"context":2048,"gpu_layers":0}
             args = model_args(configuration)+["--mmproj",str(Path(configuration["work"])/"models/smolvlm/mmproj.gguf"),"--no-mmproj-offload"]
-            await asyncio.to_thread(start,"perception",["nice","-n","15"]+args,configuration)
+            token=None
             try:
+                token=await self.pool.begin_vision(configuration,args)
                 return await self.query(vision,question,configuration)
+            except (OSError,PermissionError,ValueError,httpx.HTTPError) as error:
+                return 'Visual inference is unavailable or yielding: '+str(error)+'. Native camera views and factual guidance remain available.'
             finally:
-                await asyncio.to_thread(stop,configuration,"perception")
+                if token:await self.pool.finish_vision(token)
 
     async def query(self, vision, question, config):
         url = f'http://127.0.0.1:{config["model_port"]}'

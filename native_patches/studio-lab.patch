@@ -1,5 +1,5 @@
 diff --git a/src/so101_lab/app.py b/src/so101_lab/app.py
-index 804b5ff..c08102f 100644
+index 804b5ff..b6b2743 100644
 --- a/src/so101_lab/app.py
 +++ b/src/so101_lab/app.py
 @@ -1,6 +1,7 @@
@@ -10,6 +10,15 @@ index 804b5ff..c08102f 100644
  from fastapi import FastAPI,HTTPException,Request,WebSocket,WebSocketDisconnect
  from fastapi.responses import FileResponse,Response
  from fastapi.staticfiles import StaticFiles
+@@ -12,7 +13,7 @@ camera_preview=None
+ teleoperation=None
+ hardware_control_lock=threading.RLock()
+ hardware_start_guard=threading.Lock()
+-hardware_stop_generation=0
++hardware_stop_generation=lab_lease.initial_generation()
+ 
+ def request_hardware_stop():
+     global hardware_stop_generation
 @@ -47,7 +48,13 @@ async def lifespan(app):
      camera_preview=CameraPreview()
      from .teleoperation import TeleoperationManager
@@ -199,10 +208,10 @@ index 0000000..87651df
 +            return result
 diff --git a/src/so101_lab/lab_lease.py b/src/so101_lab/lab_lease.py
 new file mode 100644
-index 0000000..bd389d0
+index 0000000..ff6da7e
 --- /dev/null
 +++ b/src/so101_lab/lab_lease.py
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,127 @@
 +"""Native watchdog for Homebrain browser leases; other native callers keep their behavior."""
 +import asyncio
 +import json
@@ -216,6 +225,11 @@ index 0000000..bd389d0
 +active = None
 +last_error = None
 +BOOT_ID = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
++
++
++def initial_generation():
++    """A service restart cannot make a still-focused old browser proof current again."""
++    return time.monotonic_ns()//1000
 +
 +
 +def folder():
