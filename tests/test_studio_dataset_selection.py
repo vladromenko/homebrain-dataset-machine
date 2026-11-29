@@ -36,7 +36,7 @@ def test_explicit_existing_dataset_preserves_identity_task_cameras_and_metadata(
     assert session['project_state']['recording_dataset']['task']=='Existing native task'
     assert original==native_dataset()
     native.request.assert_awaited_once_with('studio','/api/status?catalog=recording')
-    assert journal.profile('so101-demonstrations')['dataset_id']==DID
+    assert journal.profile('so101-demonstrations') is None
 
 
 def test_named_dataset_uses_original_native_creation_contract(tmp_path):

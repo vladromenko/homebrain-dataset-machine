@@ -26,9 +26,7 @@ class Studio:
                     'user_attended_authorization':True,'training_demonstration':False,
                     'recording_outcome':'unknown','assisted':True} if technical else {}
         profile = await choose(self,session,task,arguments or {})
-        if profile is not None:
-            self.journal.profile(key,profile)
-        else:
+        if profile is None:
             profile = self.journal.profile(key)
         if profile is None:
             dataset = await self.native.request("studio", "/api/datasets", {
