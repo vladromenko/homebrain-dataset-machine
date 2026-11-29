@@ -41,8 +41,8 @@
     {
       "id": "native_3d",
       "status": "simulation-verified",
-      "evidence": "Actual common7af593d: WASM/model/state loaded, parent+iframe crossOriginIsolated=true, right-drag/wheel changed53.3% of non-HUD image pixels; world frames0 and observations/native hardware state unchanged. SO101 viewer only.",
-      "remaining": "Other robot/shared/room viewers, robot input and recording need runtime checks; named controls remain pending."
+      "evidence": "Actual SO101 and shared My Room native WASM/model/state and interactive camera verified; authenticated same-origin transport and read-only world guard. Pinned SDK spectator initialization race reproduced and fixed by camera seed handshake; native UI never proxied.",
+      "remaining": "Named robot input, per-profile/shared recording, camera selection and device performance remain in progress."
     },
     {
       "id": "simulation_controls",
@@ -52,9 +52,9 @@
     },
     {
       "id": "private_room",
-      "status": "software-verified",
-      "evidence": "Private registry installed locally; baseline loaded through real native shared viewer. Native top/inside views rendered at time0. Runtime tests found renderer thread, heartbeat blocking and spectator default-framing defects; fixed in170c8fe/771cc17/540e395/293178c.64focusedcasesPASS; original research scene definitions unchanged.",
-      "remaining": "Repeat actual browser framing on293178c; verify photo-corrected room, floor/door contacts and every robot camera. Browser SwiftShader initialization of282MiB shared model took65s; actual Mac performance unqualified. Geometry/mounting remain provisional; editable clutter empty."
+      "status": "simulation-verified",
+      "evidence": "Actual4c82ada browser: My Room baseline and all3robots visible at initial framing; parsed native model plus46freshpostparse state packets; orbit/zoom changes14.6%nonHUDpixels while physics time/observations and hardware controller state remain unchanged. Native top/inside and3robot-eye images rendered at time0. Personal assets stay local.",
+      "remaining": "Photo-corrected/editable scene runtime and collision tests remain; clutter overlay still empty and physical registration provisional. Headless SwiftShader model initialization took about65s; Mac/device performance unqualified."
     },
     {
       "id": "sensor_rviz",

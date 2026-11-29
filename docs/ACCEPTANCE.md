@@ -1,6 +1,6 @@
 # Acceptance evidence
 
-Current status: **IN_PROGRESS**. The compact [capability matrix](acceptance/matrix.json), component pins and actual `/api/health` identity take precedence over the dated audit below. SO101 real Smart recording and latest-controller motion remain unqualified; charging mobile motion remains inhibited. Real stationary technical MCAP save/reload passed, and the native SO101 3D viewer loaded with verified camera navigation and unchanged paused physics. Private room runtime acceptance and shared interactive recording are still in progress.
+Current status: **IN_PROGRESS**. The compact [capability matrix](acceptance/matrix.json), component pins and actual `/api/health` identity take precedence over the dated audit below. SO101 real Smart recording and latest-controller motion remain unqualified; charging mobile motion remains inhibited. Real stationary technical MCAP save/reload passed, and the native SO101 3D viewer loaded with verified camera navigation and unchanged paused physics. The private baseline room also loaded in the real shared 3D viewer with verified initial framing and camera navigation; physics stayed paused. Collision, editable scene and shared interactive recording acceptance remain in progress.
 
 The following entries retain their historical version and scope. They are not current completion claims.
 

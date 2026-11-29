@@ -116,6 +116,17 @@ async def authorization_expiry(socket, token, browser_auth):
         await asyncio.sleep(1)
 
 
+async def reject_viewer_input(socket):
+    try:
+        await socket.accept(headers=[(key.encode(),value.encode()) for key,value in ISOLATION.items()])
+        await socket.close(code=4001,reason='Camera navigation only; robot control uses the Homebrain lease')
+    except (OSError,RuntimeError):
+        pass
+    except AttributeError as error:
+        # Uvicorn's legacy websocket close can race an already-expired opening handshake.
+        if error.name!='transfer_data_task':raise
+
+
 async def state_socket(socket, kind, resource, token, browser_auth):
     url = upstream(kind, resource, 'ws')
     if not authenticated(socket, token, browser_auth):
@@ -124,10 +135,10 @@ async def state_socket(socket, kind, resource, token, browser_auth):
     if resource=='ui' and not await await_camera_seed(socket,kind,token,browser_auth):
         await socket.close(code=4403)
         return
-    await socket.accept(headers=[(key.encode(),value.encode()) for key,value in ISOLATION.items()])
     if resource != 'state':
-        await socket.close(code=4001, reason='Camera navigation only; robot control uses the Homebrain lease')
+        await reject_viewer_input(socket)
         return
+    await socket.accept(headers=[(key.encode(),value.encode()) for key,value in ISOLATION.items()])
     tasks = []
     try:
         async with connect(url+'?'+socket.url.query, proxy=None, max_size=64*1024*1024) as native:

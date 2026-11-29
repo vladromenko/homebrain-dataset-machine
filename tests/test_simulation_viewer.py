@@ -131,3 +131,10 @@ def test_pinned_module_bootstrap_waits_for_post_parse_live_state_and_render_fram
     import subprocess
     result=subprocess.run(['node','--input-type=module','-e',CAMERA_BOOTSTRAP_TEST,str(viewer.SHIM)],capture_output=True,text=True)
     assert result.returncode==0,result.stderr
+
+
+def test_expired_visual_handshake_is_cleaned_without_masking_unknown_attribute_errors():
+    socket=SimpleNamespace(accept=AsyncMock(),close=AsyncMock(side_effect=AttributeError(name='transfer_data_task')))
+    asyncio.run(viewer.reject_viewer_input(socket))
+    socket.close=AsyncMock(side_effect=AttributeError(name='unrelated_field'))
+    with pytest.raises(AttributeError):asyncio.run(viewer.reject_viewer_input(socket))
