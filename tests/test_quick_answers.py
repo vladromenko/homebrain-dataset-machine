@@ -48,3 +48,15 @@ def test_status_question_bypasses_model_and_writes_shared_history():
     assert 'Robots' in events[0]['text']
     assert events[1]['type']=='sources' and events[2]['route']=='native_readback'
     assert len(history)==2 and not runtime.queue.locked()
+
+
+def test_unreachable_camera_availability_has_a_bounded_wait(monkeypatch):
+    from homebrain.agent_runtime.quick_answers import view
+    async def slow(*args):
+        await asyncio.sleep(30)
+        raise AssertionError('Deadline should cancel this read')
+    monkeypatch.setattr('homebrain.native_adapters.camera.frame',slow)
+    async def exercise():
+        message,evidence = await asyncio.wait_for(view(SimpleNamespace(native=None),'tank'),1.5)
+        assert 'timed out' in message and evidence['reason']=='readback_deadline'
+    asyncio.run(exercise())

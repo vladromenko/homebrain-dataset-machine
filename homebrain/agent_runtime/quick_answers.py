@@ -1,6 +1,7 @@
 """Exact status questions read native evidence without entering model inference."""
 import re
 import time
+import asyncio
 from .evidence import receipts, status
 
 
@@ -83,8 +84,10 @@ def saved(session, evidence):
 async def view(lab, robot, role=None):
     from ..native_adapters.camera import frame
     try:
-        content,kind,evidence = await frame(lab.native,robot,role or ('top' if robot=='so101' else 'front'))
+        content,kind,evidence = await asyncio.wait_for(frame(lab.native,robot,role or ('top' if robot=='so101' else 'front')),1)
         return f"{robot.upper()} {evidence['role']} view is available; frame age {evidence['age_ms']:.0f} ms. Open Robots → {robot.upper()} → Control for the current image.",evidence
+    except TimeoutError:
+        return 'Camera availability readback timed out; no fresh frame is verified. The preview keeps retrying independently.',{'robot_id':robot,'available':False,'reason':'readback_deadline','policy_input':False}
     except (OSError,ValueError,KeyError) as error:
         return str(error),{'robot_id':robot,'available':False,'reason':str(error),'policy_input':False}
 
