@@ -58,7 +58,7 @@ async def prepare_recording(lab, session, arguments):
         raise PermissionError('Explicitly start this robot control before Record.')
     task = next(row for row in catalog.tasks() if row['task_id']==TASKS[session['robot_id']])
     if session['robot_id']=='so101':
-        native = await lab.native.request('studio','/api/lab/status')
+        native = await lab.native.request('studio','/api/status?preparation=resources')
         expected(arguments,native['hardware_stop_generation'])
         lease = await lab.native.request('studio','/api/lab/lease')
         proof = lab.controls.leases.entries.get((lease.get('active') or {}).get('operation_id'),{})

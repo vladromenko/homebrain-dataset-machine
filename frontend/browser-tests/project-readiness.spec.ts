@@ -55,4 +55,3 @@ test('project Start waits for integer generation focused proof and native capabi
  state.link.caps=capabilities;await expect(start).toBeEnabled();
  const calls=await(await request.get('/fixture/calls')).json();expect(calls.some((row:any)=>row.path.startsWith('/api/teleoperation/start'))).toBe(false);
 });
-

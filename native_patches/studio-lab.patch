@@ -161,7 +161,7 @@ index 0000000..c7b6f6b
 +            pass
 +        await asyncio.sleep(2)
 diff --git a/src/so101_lab/hardware.py b/src/so101_lab/hardware.py
-index f8cbd44..40116f0 100644
+index f8cbd44..2029fee 100644
 --- a/src/so101_lab/hardware.py
 +++ b/src/so101_lab/hardware.py
 @@ -83,7 +83,8 @@ def hardware_settings(settings: dict | None = None) -> dict:
@@ -174,6 +174,148 @@ index f8cbd44..40116f0 100644
      cfg = hardware_settings(settings)
      paths = [cfg['follower_port']]
      if include_cameras:paths.extend(cfg['cameras'].values())
+@@ -402,59 +403,80 @@ class HardwareSource:
+         """Frames intentionally ignored during an inter-episode pause are not capture drops."""
+         self.last_camera_sequences = {}
+ 
+-    def _safe_targets(self, requested, measured, now_ns, allowed_measured_lead=None):
++    def _target_arguments(self, requested, measured, replay, manual):
+         if len(requested)!=6 or not all(math.isfinite(float(v)) for v in requested):
+             raise ValueError('Политика/leader вернула неверный action')
+-        if len(measured)!=6: raise ValueError('State должен содержать шесть суставов')
+-        if allowed_measured_lead is not None and (len(allowed_measured_lead)!=6 or
+-                not all(math.isfinite(float(v)) and float(v)>=0 for v in allowed_measured_lead)):
++        if len(measured)!=6:
++            raise ValueError('State должен содержать шесть суставов')
++        if replay is not None and (len(replay)!=6 or not all(math.isfinite(float(v)) and float(v)>=0 for v in replay)):
+             raise ValueError('Допуск опережения replay должен содержать шесть неотрицательных значений')
++        if manual is not None:
++            if self.teleoperate or replay is not None:
++                raise ValueError('Manual command reference is exclusive to follower-only manual input')
++            if not isinstance(manual,(list,tuple)) or len(manual)!=6:
++                raise ValueError('Manual command reference must contain six native joint entries')
++            previous = getattr(self,'last_manual_target',None)
++            for index,value in enumerate(manual):
++                if value is not None and (type(value) not in (int,float) or not math.isfinite(value)):
++                    raise ValueError('Manual command reference must be finite or explicitly reset')
++                if value is not None and (previous is None or abs(value-previous[index])>1e-6):
++                    raise ValueError('Manual reference must match the previous actual transmitted target')
++
++    def _joint_bounds(self, name, measured):
++        cal = self.calibration['values']['follower'][name]
++        if name=='gripper':
++            low,high,maximum = 0.,100.,float(self.cfg['max_gripper_step'])
++            quantum = 100/(cal['range_max']-cal['range_min'])
++        else:
++            mid = (cal['range_min']+cal['range_max'])/2
++            low,high = (cal['range_min']-mid)*360/4095,(cal['range_max']-mid)*360/4095
++            low,high = max(low,-175.),min(high,175.)
++            maximum,quantum = float(self.cfg['max_step_degrees']),360/4095
++        tolerance = min(ENCODER_BOUNDARY_TOLERANCE_TICKS*100/(cal['range_max']-cal['range_min']),maximum) if name=='gripper' else min(ENCODER_BOUNDARY_TOLERANCE_TICKS*360/4095,maximum)
++        if not math.isfinite(float(measured)) or not low-tolerance<=measured<=high+tolerance:
++            raise RuntimeError(f'{name}: measured state вне безопасных абсолютных пределов; движение остановлено')
++        return low,high,maximum,quantum
++
++    def _bounded_target(self, index, value, measured, bounds, step, replay, manual):
++        """Keep legacy replay/leader/policy paths separate from proved manual references."""
++        low,high,maximum,quantum = bounds
++        bounded = max(low,min(high,value))
++        if replay is not None:
++            return bounded
++        if self.teleoperate and self.teleop_phase=='following' and not self.cfg['smooth_recording_actions']:
++            return bounded
++        previous = self.last_teleop_target[index] if self.teleoperate and self.last_teleop_target is not None else measured
++        if manual is not None:
++            previous = measured if manual[index] is None else manual[index]
++        reference = max(low,min(high,previous))
++        delta = maximum if JOINTS[index]=='gripper' else step
++        bounded = max(reference-delta,min(reference+delta,bounded))
++        bounded = max(low,min(high,max(previous-maximum,min(previous+maximum,bounded))))
++        if manual is not None:
++            lead = max(0.,maximum-quantum)
++            bounded = max(measured-lead,min(measured+lead,bounded))
++        elif self.teleoperate:
++            bounded = max(measured-10.,min(measured+10.,bounded))
++        return max(low,min(high,bounded))
++
++    def _safe_targets(self, requested, measured, now_ns, allowed_measured_lead=None, manual_reference=None):
++        self._target_arguments(requested,measured,allowed_measured_lead,manual_reference)
+         dt = min(.1,max(.001,(now_ns-(self.last_command_ns or now_ns))/1e9))
+         step = min(float(self.cfg['max_step_degrees']),float(self.cfg['max_speed_degrees_s'])*dt)
+-        result = {}
+-        limits = []
+-        for i,name in enumerate(JOINTS):
+-            cal = self.calibration['values']['follower'][name]
+-            if name=='gripper': low,high,delta = 0.,100.,float(self.cfg['max_gripper_step'])
+-            else:
+-                mid = (cal['range_min']+cal['range_max'])/2
+-                low,high = (cal['range_min']-mid)*360/4095,(cal['range_max']-mid)*360/4095
+-                # Conservative additional software bound; live collision safety remains operator responsibility.
+-                low,high = max(low,-175.),min(high,175.)
+-                delta = step
+-            tolerance=min(ENCODER_BOUNDARY_TOLERANCE_TICKS*360/4095,self.cfg['max_step_degrees']) if name!='gripper' else min(ENCODER_BOUNDARY_TOLERANCE_TICKS*100/(cal['range_max']-cal['range_min']),self.cfg['max_gripper_step'])
+-            if not math.isfinite(float(measured[i])) or not low-tolerance <= measured[i] <= high+tolerance:
+-                raise RuntimeError(f'{name}: measured state вне безопасных абсолютных пределов; движение остановлено')
+-            value = float(requested[i])
+-            if not self.teleoperate and not low <= value <= high:
++        result,limits = {},[]
++        for index,name in enumerate(JOINTS):
++            bounds = self._joint_bounds(name,measured[index])
++            low,high,maximum,quantum = bounds
++            value = float(requested[index])
++            if not self.teleoperate and not low<=value<=high:
+                 raise ValueError(f'{name}: policy action вне абсолютных пределов; команда отклонена')
+-            bounded = max(low,min(high,value))
+-            if allowed_measured_lead is not None:
+-                # A physically recorded replay needs the same load-dependent
+-                # command lead and coordinated multi-joint timing which moved
+-                # the follower during recording. The caller supplies only an
+-                # immutable, physically observed demonstration trajectory; its
+-                # samples are already time-parameterized and calibrated. Holding
+-                # or independently rate-limiting one joint can overload the arm.
+-                bounded=max(low,min(high,bounded))
+-            elif not (self.teleoperate and self.teleop_phase=='following' and not self.cfg['smooth_recording_actions']):
+-                previous=self.last_teleop_target[i] if self.teleoperate and self.last_teleop_target is not None else measured[i]
+-                reference=max(low,min(high,previous))
+-                bounded = max(reference-delta,min(reference+delta,bounded))
+-                max_step=self.cfg['max_gripper_step'] if name=='gripper' else self.cfg['max_step_degrees']
+-                bounded=max(low,min(high,max(previous-max_step,min(previous+max_step,bounded))))
+-                # During initial alignment the goal advances from the actual
+-                # follower pose.  A slow servo must not turn an otherwise
+-                # valid large leader/follower offset into an immediate fault:
+-                # hold the commanded lead at the existing 10-unit bound and
+-                # let the goal advance again as feedback catches up.
+-                if self.teleoperate:
+-                    bounded=max(measured[i]-10.,min(measured[i]+10.,bounded))
++            bounded = self._bounded_target(index,value,measured[index],bounds,step,allowed_measured_lead,manual_reference)
+             result[name] = bounded
+-            if abs(value-bounded)>1e-6: limits.append(name)
++            if abs(value-bounded)>1e-6:
++                limits.append(name)
+         return result,limits
+ 
+-    def send(self, requested, observation, *, allowed_measured_lead=None):
++    def send(self, requested, observation, *, allowed_measured_lead=None, manual_reference=None):
+         if not self.started: raise RuntimeError('Hardware source is not started')
+         start_ns = time.monotonic_ns()
+         state_timestamp = observation['state_timestamp_ns']
+@@ -467,7 +489,7 @@ class HardwareSource:
+         if state_age > 500_000_000:
+             raise RuntimeError('State слишком старый для движения (>500ms), нужна новая observation')
+         safe,limited = self._safe_targets(requested,observation['observation.state'],start_ns,
+-                                          allowed_measured_lead=allowed_measured_lead)
++                                          allowed_measured_lead=allowed_measured_lead,manual_reference=manual_reference)
+         bus = self.buses['follower']
+         raw_by_id = bus._unnormalize({bus.motors[n].id:v for n,v in safe.items()})
+         raw = {name:raw_by_id[bus.motors[name].id] for name in JOINTS}
+@@ -477,6 +499,7 @@ class HardwareSource:
+         actual_by_id = bus._normalize(raw_by_id)
+         actual = [float(actual_by_id[bus.motors[name].id]) for name in JOINTS]
+         self.last_command_ns = end_ns
++        if manual_reference is not None:self.last_manual_target=list(actual)
+         if self.teleoperate or allowed_measured_lead is not None:self.last_teleop_target=list(actual)
+         return {'action':actual,'action_raw_ticks':[raw[n] for n in JOINTS],
+                 'action_timestamp_ns':end_ns,'action_send_start_ns':start_ns,'action_send_end_ns':end_ns,
 diff --git a/src/so101_lab/lab_finish.py b/src/so101_lab/lab_finish.py
 new file mode 100644
 index 0000000..87651df
@@ -365,14 +507,21 @@ index 0000000..6d2257e
 +            await self.app(scope,receive,send)
 diff --git a/src/so101_lab/lab_manual.py b/src/so101_lab/lab_manual.py
 new file mode 100644
-index 0000000..17d733e
+index 0000000..e9edac0
 --- /dev/null
 +++ b/src/so101_lab/lab_manual.py
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,50 @@
 +"""Loopback manual transport shares the existing controller lock and lease."""
 +from fastapi import HTTPException, Request
 +from . import lab_lease
 +from .manual import ManualSource, capabilities
++
++
++def prepare_motor_api():
++    """Resolve native motor imports before serving; construction and hardware stay explicit."""
++    from lerobot.motors import Motor, MotorCalibration, MotorNormMode
++    from lerobot.motors.feetech import FeetechMotorsBus
++    return {'motor_api_prepared':True,'hardware_opened_by_preparation':False}
 +
 +
 +def active_source(manager, teleoperation):
@@ -386,6 +535,7 @@ index 0000000..17d733e
 +
 +
 +def install(app, manager, teleoperation, generation, controller_lock, start_guard):
++    prepared = prepare_motor_api()
 +    @app.get('/api/lab/manual/capabilities')
 +    def read_capabilities():
 +        try:
@@ -393,7 +543,7 @@ index 0000000..17d733e
 +            status = teleoperation().status() if teleoperation() else {}
 +            recording = manager().status() if manager() else {}
 +            mode = recording.get('settings',{}).get('input_mode') if recording.get('active') else status.get('input_mode')
-+            return {**result,'input_mode':mode,'hardware_stop_generation':generation()}
++            return {**result,**prepared,'input_mode':mode,'hardware_stop_generation':generation()}
 +        except (OSError,ValueError,KeyError) as error:
 +            raise HTTPException(409,str(error)) from error
 +
@@ -460,10 +610,10 @@ index 0000000..7abaaf8
 +    return active
 diff --git a/src/so101_lab/manual.py b/src/so101_lab/manual.py
 new file mode 100644
-index 0000000..5b96c78
+index 0000000..eaee941
 --- /dev/null
 +++ b/src/so101_lab/manual.py
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,186 @@
 +"""Follower-only human input through the calibrated native hardware owner."""
 +import math
 +import threading
@@ -510,6 +660,9 @@ index 0000000..5b96c78
 +        self.velocities = {}
 +        self.precision = True
 +        self.stop_requested = None
++        self.targets = {}
++        self.directions = {}
++        self.references = {}
 +
 +    @property
 +    def cameras(self):
@@ -520,13 +673,17 @@ index 0000000..5b96c78
 +        self.clear()
 +        result = self.hardware.start(explicit_user_start=explicit_user_start, stop=stop)
 +        return {**result, 'input_mode':'manual', 'teleoperation_profile':None,
-+                'manual_profile':'fresh measured joint jog; bounded native send',
++                'manual_profile':'fractional joint target integration; fresh measured lead and native send bounds',
 +                'human_interventions':'per-frame manual_input and input_sequence'}
 +
 +    def clear(self):
 +        with self.lock:
 +            self.velocities = {}
 +            self.received = None
++            self.targets = {}
++            self.directions = {}
++            self.references = {}
++            self.hardware.last_manual_target = None
 +
 +    def accept(self, packet, now=None):
 +        now = time.monotonic() if now is None else now
@@ -546,35 +703,81 @@ index 0000000..5b96c78
 +        with self.lock:
 +            if sequence <= self.sequence:
 +                raise ValueError('Stale manual input sequence')
++            if self.received is None or not 0 <= now-self.received <= INPUT_TTL or self.precision != packet['precision']:
++                self.targets.clear()
++                self.directions.clear()
++                self.references.clear()
++            for name in JOINTS:
++                previous,current = self.velocities.get(name,0.),values.get(name,0.)
++                if not current or previous*current < 0:
++                    self.targets.pop(name,None)
++                    self.references.pop(name,None)
 +            self.sequence, self.received = sequence, issued
 +            self.velocities, self.precision = dict(values), packet['precision']
 +        return {'accepted':True, 'sequence':sequence, 'input_mode':'manual', 'input_ttl_s':INPUT_TTL}
++
++    def joint_target(self, name, measured, velocity, dt, precision):
++        low, high, unit = joint_limits(self.hardware.calibration,name)
++        direction = (velocity>0)-(velocity<0)
++        previous_direction = self.directions.get(name,0)
++        self.directions[name] = direction
++        if not direction:
++            self.targets.pop(name,None)
++            self.references.pop(name,None)
++            return max(low,min(high,measured))
++        lead = self.cfg['max_gripper_step'] if name=='gripper' else self.cfg['max_step_degrees']
++        speed = min(30.,self.cfg['max_gripper_step']*self.cfg['fps']) if name=='gripper' else min(30.,self.cfg['max_speed_degrees_s'])
++        reversing = previous_direction != 0 and previous_direction != direction
++        if reversing:self.references.pop(name,None)
++        previous = self.targets.get(name,measured)
++        reference = max(previous,measured) if direction>0 else min(previous,measured)
++        delta = velocity*min(lead,speed*dt)*(.25 if precision else 1.)
++        desired = measured if reversing else reference+delta
++        target = max(low,min(high,max(measured-lead,min(measured+lead,desired))))
++        self.targets[name] = target
++        return target
 +
 +    def desired(self, observation, now):
 +        with self.lock:
 +            live = self.received is not None and 0 <= now-self.received <= INPUT_TTL
 +            values = dict(self.velocities) if live else {}
 +            precision, sequence = self.precision, self.sequence
-+        dt = min(.05, max(0., now-(self.hardware.last_command_ns or int(now*1e9))/1e9))
-+        targets = []
-+        for name, measured in zip(JOINTS, observation['observation.state']):
-+            low, high, unit = joint_limits(self.hardware.calibration, name)
-+            speed = min(30., self.cfg['max_speed_degrees_s'])
-+            speed = min(30., self.cfg['max_gripper_step']*self.cfg['fps']) if name == 'gripper' else speed
-+            delta = values.get(name,0.)*speed*dt*(.25 if precision else 1.)
-+            targets.append(max(low,min(high,measured+delta)))
++            dt = min(.05,max(0.,now-(self.hardware.last_command_ns or int(now*1e9))/1e9))
++            targets = [self.joint_target(name,measured,values.get(name,0.),dt,precision)
++                       for name,measured in zip(JOINTS,observation['observation.state'])]
++            if not live:
++                self.targets.clear()
++                self.directions.clear()
++                self.references.clear()
 +        return targets, {'velocities':values,'precision':precision,'input_sequence':sequence,
-+                         'input_expired':not live,'intervention':any(values.values())}
++                         'input_expired':not live,'intervention':any(values.values()),
++                         'target_integration':'fractional; bounded lead from each fresh measured state'}
++
++    def apply(self, targets, observation, input_state, stopped):
++        with self.lock:
++            now = time.monotonic()
++            if input_state['input_sequence'] != self.sequence or self.received is None or not 0<=now-self.received<=INPUT_TTL:
++                targets,input_state = self.desired(observation,now)
++            if stopped and stopped():
++                self.clear()
++                raise InterruptedError('Manual control stopped before send')
++            values = input_state['velocities']
++            reference = [self.references.get(name) if values.get(name,0.) else None for name in JOINTS]
++            action = self.hardware.send(targets,observation,manual_reference=reference)
++            self.references = {name:value for name,value in zip(JOINTS,action['action']) if values.get(name,0.)}
++            return action,input_state,targets
 +
 +    def sample(self, frame_id, *, stop=None, require_images=True):
 +        stopped = stop or self.stop_requested
 +        if stopped and stopped():
++            self.clear()
 +            raise InterruptedError('Manual control stopped before observation')
 +        observation = self.hardware.observe(require_images=require_images)
 +        targets, input_state = self.desired(observation,time.monotonic())
 +        if stopped and stopped():
++            self.clear()
 +            raise InterruptedError('Manual control stopped before send')
-+        action = self.hardware.send(targets,observation)
++        action,input_state,targets = self.apply(targets,observation,input_state,stopped)
 +        return {**observation,**action,'frame_id':frame_id,'input_mode':'manual',
 +                'manual_input':input_state,'teleoperation_phase':'manual',
 +                'tracking_error':[a-b for a,b in zip(targets,observation['observation.state'])]}
@@ -749,7 +952,7 @@ index 0000000..5ef6395
 +            validate_row(path,dataset,metadata,json.loads(line),cameras,contract,state,allow_test_data)
 +    return result_for(path,metadata,digest,state)
 diff --git a/src/so101_lab/recording.py b/src/so101_lab/recording.py
-index 8dac7c6..b1e822e 100644
+index 8dac7c6..e56f518 100644
 --- a/src/so101_lab/recording.py
 +++ b/src/so101_lab/recording.py
 @@ -20,7 +20,8 @@ from concurrent.futures import ThreadPoolExecutor
@@ -873,7 +1076,71 @@ index 8dac7c6..b1e822e 100644
  
  
  def finalize_dataset_path(dataset_path, allow_test_data=False, progress=None, stop=None):
-@@ -673,7 +574,9 @@ class RecordingManager:
+@@ -220,21 +121,40 @@ def finalize_dataset_path(dataset_path, allow_test_data=False, progress=None, st
+         if report['quarantine_episodes']: report['warnings'].append('Quarantine сохранён и исключён из train')
+         if dataset.get('source')=='synthetic_test': report['warnings'].append('Технические данные: аппаратная работоспособность и успех политики не проверены')
+         if len(report['episodes'])<3: report['warnings'].append('Меньше трёх эпизодов: полноценные train/validation/test могут быть недоступны')
+-        members=sorted((ep['episode_id'],ep['frames_sha256']) for ep in report['episodes'])
+-        digest=hashlib.sha256(json.dumps(members,separators=(',',':')).encode()).hexdigest()
+-        if dataset.get('dataset_sha256')!=digest: report['errors'].append('Dataset membership hash не совпадает с metadata')
+-        report.update(status='invalid' if report['errors'] else 'valid',finalized=not report['errors'],
+-                      training_eligible=not report['errors'] and dataset.get('source')=='hardware',
+-                      dataset_sha256=digest,dataset_version=dataset.get('version'))
+-        report_path=path/'validation/raw-validation.json'
+-        atomic_json(report_path,report)
+-        dataset['finalization']={'status':report['status'],'checked_at':report['checked_at'],
+-                                 'dataset_version':dataset.get('version'),'dataset_sha256':digest,
+-                                 'report_path':'validation/raw-validation.json','software_only':True,
+-                                 'training_eligible':report['training_eligible']}
+-        dataset['lifecycle_status']='finalized' if report['finalized'] else 'validation_failed'
+-        atomic_json(path/'dataset.json',dataset)
+-        return report
++        return _finish_raw_validation(path,dataset,report)
++
++
++
++def technical_recording_metadata(settings):
++    if settings.get('recording_protocol')!='technical_hardware_check':
++        return {}
++    authorized = settings.get('user_attended_authorization')
++    return {'data_kind':'technical_hardware_check','recording_actor':settings.get('recording_actor'),
++            'user_attended_authorization':authorized if isinstance(authorized,bool) else None,
++            'training_demonstration':False}
++
++
++def _finish_raw_validation(path, dataset, report):
++    members=sorted((ep['episode_id'],ep['frames_sha256']) for ep in report['episodes'])
++    digest=hashlib.sha256(json.dumps(members,separators=(',',':')).encode()).hexdigest()
++    if dataset.get('dataset_sha256')!=digest:
++        report['errors'].append('Dataset membership hash не совпадает с metadata')
++    classification=technical_recording_metadata(dataset.get('settings',{}))
++    report.update(status='invalid' if report['errors'] else 'valid',finalized=not report['errors'],
++                  training_eligible=not report['errors'] and dataset.get('source')=='hardware' and not classification,
++                  dataset_sha256=digest,dataset_version=dataset.get('version'),**classification)
++    if classification:
++        report['training_exclusion_reason']='technical_hardware_check recordings are not training demonstrations'
++    atomic_json(path/'validation/raw-validation.json',report)
++    dataset['finalization']={'status':report['status'],'checked_at':report['checked_at'],
++                             'dataset_version':dataset.get('version'),'dataset_sha256':digest,
++                             'report_path':'validation/raw-validation.json','software_only':True,
++                             'training_eligible':report['training_eligible']}
++    if classification:
++        dataset['finalization'].update(classification,training_exclusion_reason=report['training_exclusion_reason'])
++    dataset['lifecycle_status']='finalized' if report['finalized'] else 'validation_failed'
++    atomic_json(path/'dataset.json',dataset)
++    return report
+ 
+ 
+ class SyntheticSource:
+@@ -507,6 +427,7 @@ class RecordingManager:
+                 'created_at':utcnow(),'sessions':[],'joints':list(JOINTS),'units':['degrees']*5+['percent_calibrated_range'],
+                 'calibration':calibration,'camera_mode':camera_mode,'cameras':list(CAMERA_MODES[camera_mode]),
+                 'target_episodes':target_episodes,'settings':settings,'version':0,'episodes':0,'test_only':source=='synthetic_test'}
++        meta.update(technical_recording_metadata(settings))
+         atomic_json(path/'dataset.json',meta)
+         (path/'episodes').mkdir(); (path/'quarantine').mkdir()
+         return self.dataset_info(dataset_id)
+@@ -673,7 +594,10 @@ class RecordingManager:
                      'calibration':dataset['calibration'],'operator_labels':{},'scan_history_available':False,
                      'recording_protocol':dataset.get('settings',{}).get('recording_protocol','standard'),
                      'smooth_recording_actions':bool(cfg.get('smooth_recording_actions',False)),
@@ -881,6 +1148,7 @@ index 8dac7c6..b1e822e 100644
 +                    'max_speed_degrees_s':float(cfg.get('max_speed_degrees_s',45.)),
 +                    'input_mode':cfg.get('input_mode','leader'),
 +                    'interventions':'per-frame manual_input' if cfg.get('input_mode')=='manual' else 'leader demonstration'}
++        metadata.update(technical_recording_metadata(dataset.get('settings',{})))
          writer = EpisodeWriter(path,metadata,on_preview=self._preview)
          self.writer = writer
          self._update(state='recording',episode_id=episode_id,frames_written=0,frames_enqueued=0,episode_start_monotonic_ns=time.monotonic_ns())
