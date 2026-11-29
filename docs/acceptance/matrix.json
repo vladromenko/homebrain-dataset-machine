@@ -79,6 +79,12 @@
       "status": "in-progress",
       "evidence": "Existing assistant, memory, voice and native camera/resource owners retained.",
       "remaining": "Grounded current next-task answers, actual voice/device and capture/viewer responsiveness checks remain open."
+    },
+    {
+      "id": "individual_so101_simulation_recording",
+      "status": "simulation-verified",
+      "evidence": "Common66ce2c3/native65603d0: +1.3978deg shoulder-pan keyboard before and -1.2000deg touch during record;181frames, official native save/readback and actual play/pause/state/action/reload. Same owner; codex_agent/TECHNICAL/unknown outcome/excluded from training. See integration verification individual-sim-recording-acceptance.json.",
+      "remaining": "STOP during recording and other controls/robots, shared writer and physical SO101 acceptance remain separate."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"

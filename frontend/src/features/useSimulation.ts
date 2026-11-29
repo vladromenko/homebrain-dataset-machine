@@ -10,7 +10,7 @@ export function useSimulation(robot: string, kind: string) {
 }
 
 class SimulationControl {
-  owner = `homebrain-sim-${crypto.randomUUID()}`; owned = false; active = false; closed = false;
+  owner = `homebrain-sim-${crypto.randomUUID()}`; owned = false; active = false; closed = true;
   target: {current:number[]|null} = {current:null}; holding = {current:false}; state:any = null; sequence = 0; inputGeneration = 0;
   show = (_value:any) => {}; fail = (_value:string) => {}; busy = (_value:boolean) => {};
   constructor(public robot:string, public kind:string) {}
@@ -34,7 +34,7 @@ class SimulationControl {
     try {
       let value;
       if (name==='start') {
-        this.closed=false; await this.call('start'); await this.call('claim'); this.owned=true;
+        await this.call('start'); this.closed=false; await this.call('claim'); this.owned=true;
         value=await this.call(this.kind==='individual'?'profile':'select', this.kind==='individual'
           ? {profile:this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`} : {agent:this.robot});
       } else if (name==='pause') {value=await this.call('release'); this.owned=false;}
@@ -64,8 +64,8 @@ class SimulationControl {
     const generation=this.inputGeneration;
     try {
       const value=await this.call(input?(this.kind==='individual'?'input':'target'):'heartbeat',values);
-      if(!input||generation===this.inputGeneration)this.accept(value);
-    } catch(failure) {if(!input||generation===this.inputGeneration)throw failure;}
+      if(generation===this.inputGeneration)this.accept(value);
+    } catch(failure) {if(generation===this.inputGeneration)throw failure;}
   }
   install(show:any, fail:any, busy:any) {
     this.show=show; this.fail=fail; this.busy=busy; this.active=true;

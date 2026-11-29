@@ -12,6 +12,7 @@ function controller() {
   const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
   vm.runInNewContext(compiled,{exports,crypto:{randomUUID},require:name=>name==='react'?{}:{api,lab:'/api/lab/v1'}});
   const value=new exports.SimulationControl('so101','individual');value.active=true;value.owned=true;
+  value.closed=false;
   value.state={owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:10};
   value.target.current=[1,0,0,0,0,0];value.holding.current=true;
   return {value,calls};
@@ -46,4 +47,35 @@ test('a delayed read cannot reopen a closed simulation',async()=>{
   const {value,calls}=controller();value.owned=false;let shown=false;value.show=()=>{shown=true;};
   const pending=value.poll();value.closed=true;calls[0].resolve({owner:null,snapshot_monotonic_ns:30});await pending;
   assert.equal(shown,false);
+});
+
+test('an old heartbeat failure cannot release a freshly reclaimed controller',async()=>{
+  const {value,calls}=controller();value.holding.current=false;
+  const pending=value.poll();value.clear();value.state={...value.state,input_epoch:'fresh-claim'};
+  calls[0].reject(Error('Old lease expired'));await pending;assert(value.owned);
+});
+
+test('an unopened viewer does not repeatedly query an absent native process',async()=>{
+  const {value,calls}=controller(),fresh=new value.constructor('tank','individual');fresh.active=true;
+  assert(fresh.closed);await fresh.poll();await fresh.poll();assert.equal(calls.length,0);
+});
+
+function inputControls() {
+  const handlers={},exports={},keys={current:new Set()};
+  const source=fs.readFileSync(new URL('../src/features/SimulationInput.tsx',import.meta.url),'utf8')+'\nexport {installInput};';
+  const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+  const doc={hidden:false,activeElement:null,querySelector:()=>null,addEventListener:(name,fn)=>{handlers[name]=fn;},removeEventListener:()=>{}};
+  vm.runInNewContext(compiled,{exports,require:()=>({}),document:doc,window:{addEventListener:()=>{},removeEventListener:()=>{}},setInterval:()=>1,clearInterval:()=>{}});
+  const sim={owned:true,neutral:()=>{},command:name=>{if(name==='pause')sim.owned=false;}},live={current:{sim,robot:'tank',joint:0}};
+  const cleanup=exports.installInput(live,keys,()=>{});
+  const event=(code,repeat=false)=>({code,repeat,preventDefault:()=>{}});
+  return {handlers,keys,sim,cleanup,event};
+}
+
+test('OS key repeat after STOP and a new claim cannot resume a held direction',()=>{
+  const {handlers,keys,sim,cleanup,event}=inputControls();
+  handlers.keydown(event('KeyW'));assert(keys.current.has('KeyW'));
+  handlers.keydown(event('Escape'));assert(!sim.owned);assert.equal(keys.current.size,0);
+  sim.owned=true;handlers.keydown(event('KeyW',true));assert.equal(keys.current.size,0);
+  handlers.keyup(event('KeyW'));handlers.keydown(event('KeyW'));assert(keys.current.has('KeyW'));cleanup();
 });

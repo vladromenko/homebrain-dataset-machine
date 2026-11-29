@@ -28,7 +28,7 @@ function installInput(live:any,keys:any,setJoint:any) {
   const release=()=>{keys.current.clear();live.current.sim.neutral();};
   const blocked=()=>document.activeElement?.closest('input,select,textarea,[contenteditable=true],.assistant-slot')||document.querySelector('[role=dialog]');
   const down=(event:KeyboardEvent)=>{
-    const value=live.current;if(!value.sim.owned||blocked()||event.metaKey||event.ctrlKey||event.altKey)return;
+    const value=live.current;if(!value.sim.owned||blocked()||event.repeat||event.metaKey||event.ctrlKey||event.altKey)return;
     if(event.code==='Escape'){event.preventDefault();keys.current.clear();value.sim.command('pause');}
     else if(/^Digit[1-6]$/.test(event.code)){event.preventDefault();release();setJoint(Number(event.code.slice(-1))-1);}
     else if(['Minus','Equal','BracketLeft','BracketRight','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE'].includes(event.code)) {
