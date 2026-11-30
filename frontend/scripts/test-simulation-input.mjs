@@ -10,9 +10,9 @@ function controller(kind='individual') {
   const api=(path,body)=>new Promise((resolve,reject)=>calls.push({path,body,resolve,reject}));
   const source=fs.readFileSync(new URL('../src/features/useSimulation.ts',import.meta.url),'utf8')+'\nexport {SimulationControl};';
   const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
-  vm.runInNewContext(compiled,{exports,crypto:{randomUUID},require:name=>name==='react'?{}:{api,lab:'/api/lab/v1'}});
+  vm.runInNewContext(compiled,{exports,crypto:{randomUUID},document:{hidden:false,hasFocus:()=>true},require:name=>name==='react'?{}:{api,lab:'/api/lab/v1'}});
   const value=new exports.SimulationControl('so101',kind);value.active=true;value.owned=true;
-  value.closed=false;
+  value.closed=false;value.isViewerReady=()=>false;value.viewerReady=async()=>value.state?.world_id;
   value.state={owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:10};
   value.target.current=[1,0,0,0,0,0];value.holding.current=true;
   return {value,calls};
@@ -152,15 +152,24 @@ test('typing focus clears keyboard holds before focus can return to a robot butt
 });
 
 
-test('startup retains the chosen interaction mode across an old native status response',async()=>{
-  const {value,calls}=controller();value.interactionMode='playground_v1';
-  const pending=value.command('start');calls[0].resolve({});await new Promise(setImmediate);
+async function prepareStart(value,calls) {
+  const pending=value.command('start');calls[0].resolve({input_epoch:'opened',world_id:'world-open'});await new Promise(setImmediate);
   value.accept({owner:null,interaction_mode:'bounded_task_v1',snapshot_monotonic_ns:20});
-  calls[1].resolve({owner:value.owner});await new Promise(setImmediate);
-  assert.equal(calls[2].body.arguments.interaction_mode,'playground_v1');
-  calls[2].resolve({owner:value.owner,interaction_mode:'playground_v1',snapshot_monotonic_ns:30});await pending;
-  assert.equal(value.interactionMode,'playground_v1');assert.equal(value.holding.current,false);
+  calls[1].resolve({owner:value.owner});await new Promise(setImmediate);calls[2].resolve({owner:value.owner});await new Promise(setImmediate);
+  const prepared={owner:null,world_id:'world-ready',input_epoch:'prepared',view_preparation_id:value.owner+':'+value.startRequest,
+    view_preparation_owner:value.owner,interaction_mode:'playground_v1',snapshot_monotonic_ns:30};
+  calls[3].resolve(prepared);await new Promise(setImmediate);return {pending,prepared};
+}
+
+test('startup retains the chosen mode and claims only after the native view is ready',async()=>{
+  const {value,calls}=controller();value.interactionMode='playground_v1';const {pending,prepared}=await prepareStart(value,calls);
+  assert.equal(calls[3].body.arguments.interaction_mode,'playground_v1');assert.equal(calls[3].body.arguments.view_only,true);
+  calls[4].resolve({...prepared,snapshot_monotonic_ns:40});await new Promise(setImmediate);
+  assert.equal(calls[5].body.arguments.expected_view_id,prepared.view_preparation_id);
+  calls[5].resolve({...prepared,owner:value.owner,input_epoch:'fresh-control',snapshot_monotonic_ns:50});assert.equal(await pending,true);
+  assert.equal(value.interactionMode,'playground_v1');assert.equal(value.holding.current,false);assert(value.owned);
 });
+
 
 
 test('shared neutral retains ownership and uses the native hold rather than whole-world STOP',async()=>{
@@ -179,4 +188,25 @@ test('shared keyboard targets use ownership epochs and fresh native snapshots',a
 test('failed close reports failure so a world switch retains its current native owner context',async()=>{
   const {value,calls}=controller(),pending=value.command('close');calls[0].reject(Error('Native close unacknowledged'));
   assert.equal(await pending,false);assert(value.closed);
+});
+
+
+test('an old unowned GET failure cannot release a newly claimed controller',async()=>{
+  const {value,calls}=controller();value.owned=false;const pending=value.poll();value.clear();value.owned=true;
+  calls[0].reject(Error('Old process unavailable'));await pending;assert(value.owned);
+});
+
+test('long model loading holds no input and waits for the native renderer before fresh claim',async()=>{
+  const {value,calls}=controller();let ready;value.viewerReady=()=>new Promise(resolve=>{ready=resolve;});
+  const {pending,prepared}=await prepareStart(value,calls);assert.equal(calls.length,4);assert(!value.owned);assert.equal(value.target.current,null);
+  ready('world-ready');await new Promise(setImmediate);calls[4].resolve({...prepared,snapshot_monotonic_ns:40});await new Promise(setImmediate);
+  calls[5].resolve({...prepared,owner:value.owner,input_epoch:'fresh-after-render',snapshot_monotonic_ns:50});assert.equal(await pending,true);
+  assert(value.owned);assert.equal(value.holding.current,false);
+});
+
+test('STOP during model loading cancels the pending fresh claim and releases passive preparation',async()=>{
+  const {value,calls}=controller();let ready;value.viewerReady=()=>new Promise(resolve=>{ready=resolve;});
+  const {pending}=await prepareStart(value,calls);value.stop();ready('world-ready');await new Promise(setImmediate);
+  assert.equal(await pending,false);assert(!value.owned);assert.equal(calls.filter(row=>row.body?.command==='claim').length,1);
+  assert(calls.some(row=>row.body?.command==='release'));for(const call of calls.filter(row=>row.body?.command==='release'))call.resolve({owner:null});
 });

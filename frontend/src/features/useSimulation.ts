@@ -13,6 +13,7 @@ class SimulationControl {
   owner = `homebrain-sim-${crypto.randomUUID()}`; owned = false; active = false; closed = true;
   target: {current:number[]|null} = {current:null}; holding = {current:false}; state:any = null; sequence = 0; inputGeneration = 0;
   interactionMode='playground_v1';
+  starting=false;startRequest=0;
   show = (_value:any) => {}; fail = (_value:string) => {}; busy = (_value:boolean) => {};
   constructor(public robot:string, public kind:string) {
     try {const saved=localStorage.getItem('homebrain.simulation.mode.v1.'+robot);
@@ -28,7 +29,7 @@ class SimulationControl {
     if (this.state?.input_epoch && value.input_epoch !== this.state.input_epoch) this.clear();
     if(value.interaction_mode)this.interactionMode=value.interaction_mode;
     this.state=value; this.show(value);
-    if (this.owned && value.owner !== this.owner) {this.owned=false; this.clear();}
+    if (this.owned && value.owner !== this.owner) {this.owned=false;this.clear();}
   }
   clear() {this.inputGeneration++; this.holding.current=false; this.target.current=null;}
   setTarget(index:number, value:number, initial:number[]) {
@@ -36,46 +37,87 @@ class SimulationControl {
   }
   async command(name:string, values:any = {}) {
     this.busy(true); this.fail('');
-    const interactionMode=this.interactionMode;
     if (['scene','select','reset','restore','close','start','pause','mode'].includes(name)) this.clear();
+    if(['pause','close'].includes(name))this.startRequest++;
     if(name==='pause')this.owned=false;
     if(name==='close'){this.closed=true;this.owned=false;this.show({...this.state,viewer_closing:true});}
     try {
       let value;
-      if (name==='start') {
-        await this.call('start'); this.closed=false; await this.call('claim'); this.owned=true;
-        value=await this.call(this.kind==='individual'?'profile':'select', this.kind==='individual'
-          ? {profile:this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`,interaction_mode:interactionMode} : {agent:this.robot,interaction_mode:interactionMode});
-      } else if (name==='pause') {value=await this.call('release'); this.owned=false;}
+      if (name==='start') value=await this.start();
+      else if (name==='pause') {value=await this.call('release'); this.owned=false;}
       else value=await this.call(name,{seed:0,...values});
       if(name==='mode')try{localStorage.setItem('homebrain.simulation.mode.v1.'+this.robot,value.interaction_mode);}catch{}
       if (name==='close') {this.closed=true; this.owned=false; this.state=null; this.show(null);}
       else this.accept(value);
       return true;
     } catch (failure) {if(this.active){
+      if(name==='start')this.stop();
       if(name==='close')this.show({...this.state,viewer_closed:true});
       this.fail(simulationFailure(failure));
     }return false;}
-    finally {if(this.active) this.busy(false);}
+    finally {if(name==='start')this.starting=false;if(this.active) this.busy(false);}
+  }
+  async start() {
+    const request=++this.startRequest,interactionMode=this.interactionMode;this.starting=true;this.closed=true;
+    const opened=await this.call('start');if(request!==this.startRequest||!this.active)throw Error('Simulation start cancelled');
+    const profile=this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`;
+    const passive=!this.isViewerReady(opened.world_id)||(this.kind==='individual'&&opened.profile!==profile);
+    const view=`${this.owner}:${request}`;
+    await this.call('claim',{expected_input_epoch:opened.input_epoch});this.clear();this.owned=true;
+    await this.call('neutral');
+    const values={interaction_mode:interactionMode,...(this.kind==='individual'?{profile}:{agent:this.robot}),
+      ...(passive?{view_only:true,view_preparation_id:view}:{})};
+    const prepared=await this.call(this.kind==='individual'?'profile':'select',values);
+    if(request!==this.startRequest||!this.active)throw Error('Simulation start cancelled');
+    this.closed=false;this.accept(prepared);
+    const world=await this.viewerReady(request);
+    if(request!==this.startRequest)throw Error('Simulation start cancelled');
+    const snapshot=await api(`${lab}/simulation/${this.kind}`);
+    if(request!==this.startRequest||snapshot.world_id!==world)throw Error('Simulation world changed while loading; select Take robot control again');
+    if(passive&&snapshot.view_preparation_id!==view)throw Error('Simulation view preparation was stopped; select Take robot control again');
+    if(!passive&&snapshot.owner!==this.owner&&(snapshot.owner!==null||snapshot.stop_reason!=='operator_heartbeat_expired'))
+      throw Error('Simulation was stopped or changed owner; select Take robot control again');
+    if(document.hidden||!document.hasFocus())throw Error('Return to the simulation and select Take robot control');
+    const value=await this.call('claim',{expected_input_epoch:snapshot.input_epoch,...(passive?{expected_view_id:view}:{})});
+    if(request!==this.startRequest||!this.active||this.closed||document.hidden||!document.hasFocus()){
+      await this.call('release').catch(()=>{});throw Error('Simulation start cancelled');
+    }
+    this.clear();this.owned=true;this.fail('');return value;
+  }
+  isViewerReady(world:string) {
+    const frame=document.querySelector<HTMLIFrameElement>('iframe[title="Native MuJoCo interactive 3D viewer"]');
+    return frame?.dataset.worldId===(world||'')&&!!(frame.contentWindow as any)?.__homebrainNativeViewer?.readySent;
+  }
+  async viewerReady(request:number) {
+    const end=Date.now()+180000;
+    while(this.active&&!this.closed&&request===this.startRequest&&Date.now()<end){
+      if(!this.state?.requested_profile&&!this.state?.requested_scene&&this.isViewerReady(this.state?.world_id))return this.state?.world_id;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    throw Error('Native simulation view did not become ready; held inputs remain cleared');
   }
   async neutral() {
     this.clear();
-    if (!this.owned) return;
+    if (!this.owned||this.starting) return;
     const generation=this.inputGeneration;
     try {this.accept(await this.call('neutral'));}
     catch (failure) {if(this.owned&&generation===this.inputGeneration){this.stop();if(this.active)this.fail(simulationFailure(failure));}}
   }
   stop() {
-    this.clear();
-    if(this.owned) {this.owned=false; this.call('release').catch(()=>{});}
+    const release=this.owned||this.starting;
+    this.startRequest++;this.clear();
+    if(release) {this.owned=false; this.call('release').catch(()=>{});}
   }
   async poll() {
     if(this.closed) return;
-    if(!this.owned) return this.accept(await api(`${lab}/simulation/${this.kind}`));
+    const generation=this.inputGeneration;
+    if(!this.owned){
+      try{const value=await api(`${lab}/simulation/${this.kind}`);if(generation===this.inputGeneration)this.accept(value);}
+      catch(failure){if(generation===this.inputGeneration)throw failure;}return;
+    }
     const input=this.holding.current && this.target.current;
     const values=input?{target:this.target.current,input_epoch:this.state?.input_epoch,
       sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns}:{};
-    const generation=this.inputGeneration;
     try {
       const value=await this.call(input?'input':'heartbeat',values);
       if(generation===this.inputGeneration)this.accept(value);
@@ -93,7 +135,10 @@ function installSimulation(control:SimulationControl) {
     if(document.hidden || !document.hasFocus() || inFlight) return;
     inFlight=true;
     try {await control.poll();}
-    catch(failure) {if(control.active && control.owned) {control.stop(); control.fail(simulationFailure(failure));}}
+    catch(failure) {
+      if(control.starting&&String(failure).includes('Управление остановлено')){control.owned=false;control.clear();}
+      else if(control.active&&control.owned){control.stop();control.fail(simulationFailure(failure));}
+    }
     finally {inFlight=false;}
   }, 400);
   const stop=()=>control.stop(),removeFocus=installSimulationFocus(control);

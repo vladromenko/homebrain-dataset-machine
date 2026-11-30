@@ -7,7 +7,7 @@ export function SimulationInput({sim,robot}:any) {
   useEffect(()=>installInput(live,keys,setJoint),[robot]);
   useEffect(()=>{keys.current.clear();sim.holding.current=false;sim.target.current=null;},[sim.state?.input_epoch,sim.owned]);
   const channels=sim.state?.control_schema?.channels||[],arm=channels.length===6;
-  if(!sim.owned||!channels.length||sim.state?.requested_profile)return null;
+  if(!sim.owned||sim.busy||!channels.length||sim.state?.requested_profile)return null;
   const press=(key:string)=>keys.current.add(key),release=()=>{keys.current.clear();sim.neutral();};
   const buttons=arm?[['Minus','−'],['Equal','+'],['BracketLeft','Close gripper'],['BracketRight','Open gripper']]
     :[['KeyW','Forward'],['KeyS','Backward'],['KeyA','Turn left'],['KeyD','Turn right'],...(robot==='rosmaster'?[['KeyQ','Strafe left'],['KeyE','Strafe right']]:[])];
@@ -27,7 +27,7 @@ function installInput(live:any,keys:any,setJoint:any) {
   const release=()=>{keys.current.clear();live.current.sim.neutral();};
   const blocked=()=>document.activeElement?.closest('input,select,textarea,[contenteditable=true],.assistant-slot')||document.querySelector('[role=dialog]');
   const down=(event:KeyboardEvent)=>{
-    const value=live.current;if(!value.sim.owned||blocked()||event.repeat||event.metaKey||event.ctrlKey||event.altKey)return;
+    const value=live.current;if(!value.sim.owned||value.sim.busy||blocked()||event.repeat||event.metaKey||event.ctrlKey||event.altKey)return;
     if(event.code==='Escape'){event.preventDefault();keys.current.clear();value.sim.command('pause');}
     else if(/^Digit[1-6]$/.test(event.code)){event.preventDefault();release();setJoint(Number(event.code.slice(-1))-1);}
     else if(['Minus','Equal','BracketLeft','BracketRight','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE'].includes(event.code)) {
@@ -39,7 +39,7 @@ function installInput(live:any,keys:any,setJoint:any) {
   const observer=new MutationObserver(focus);observer.observe(document.body,{childList:true,subtree:true});
   const timer=setInterval(()=>{
     const value=live.current;if(!keys.current.size)return;
-    if(!value.sim.owned||blocked()||document.hidden){release();return;}
+    if(!value.sim.owned||value.sim.busy||blocked()||document.hidden){release();return;}
     const target=targetFor(value,keys.current);
     if(target){value.sim.target.current=target;value.sim.holding.current=true;}
   },100);
