@@ -54,7 +54,7 @@
       "id": "private_room",
       "status": "simulation-verified",
       "evidence": "Native MuJoCo baseline/corrected-room sphere contacts verify floor,table support and closed door without modifying source assets. Both full mobile-arm fleet scenes advanced2s in native physics, with no initial room/robot contacts, finite state,16micrometre ROS base settling and zero Tank drift. Native top/inside/robot-eye views and segmentation recorded. Actual7bd739c/6ba60e3 shared My Room group179e6d34a58f40ab9476cd5d2b34d241 saved394frames/camera; all1182decoded,16measured controls and all3replays after reload. See my-room-current-acceptance.json.",
-      "remaining": "Geometry and camera registration remain provisional. Floor cameras show clutter but no task-cube pixels at the tested poses; scientific tabletop visibility and handover remain unverified. Current full-scene recording provenance is undergoing a separate native save/reopen check."
+      "remaining": "Physical scale, mounting and camera registration remain provisional. Floor cameras see clutter but no task-cube pixels at the tested poses; scientific tabletop visibility and handover remain unverified. The edited-scene check covers SO101 shoulder-pan in both directions and new save/reopen provenance, while the earlier16controls belong to the earlier empty arrangement."
     },
     {
       "id": "sensor_rviz",
@@ -132,7 +132,13 @@
       "id": "private_arrangement_editor",
       "status": "simulation-verified",
       "evidence": "Actual ce04880/native4836433 editor created photograph-visible unmeasured backpack, drying rack, entrance box and cable restricted zone. Stale second-tab save returned409, source files/baseline stayed identical, open world stayed frozen until explicit paused reload, same-world Tank selection survived STOP/reclaim, unsaved cancellation and actual cold-open/reload persisted4objects.390px viewport had no dialog overflow. Native full world neutral stepping stayed finite for2s with no initial robot/room contacts. See my-room-arrangement-current-acceptance.json.",
-      "remaining": "Source geometry remains provisional. Actual device touch, physical registration and learning readiness are separate. A full recording browser harness exited143 during capture; native lease expiry stopped and saved group25abdd7e6f2746febd054b4976e308c5,318frames/camera, retained as TECHNICAL. Exit origin unconfirmed; no operator/hardware fault attribution. New native96a0400 freezes the full scene manifest in each stream and group; actual capture qualification pending."
+      "remaining": "Dimensions/poses remain simulation assumptions. Native full-scene provenance and a fresh short save/reopen now passed separately. Actual device touch and physical/scientific alignment remain unverified."
+    },
+    {
+      "id": "edited_room_recording_provenance",
+      "status": "simulation-verified",
+      "evidence": "Actual92ac285/native96a0400 group e0b8c3a2589a41feb019a39f5140d164 saved30frames per robot at20FPS, all90decoded, identical timestamps and all3actual camera replays after reload. SO101 shoulder-pan measured+0.39994/-2.45181degrees in SIM; release, pre-record STOP, camera navigation and native finish retained the writer. Exact full world/room manifest is frozen in group and all native streams, outside policy samples. Original baseline/source files remain identical. All actors Codex/TECHNICAL/unknown outcome/trainingfalse. Prior client-interrupted group25abdd7e6f2746febd054b4976e308c5 authoritatively saved318frames/camera,all954decoded and all3replayed after reload. See my-room-current-scene-provenance.json and my-room-current-acceptance.json.",
+      "remaining": "No physical movement or research/training success is qualified. Tank camera is correctly unchanged during the short inactive check. Earlier318frame browser exit143 origin remains unconfirmed and is retained; no human-abort/hardware-fault attribution."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
