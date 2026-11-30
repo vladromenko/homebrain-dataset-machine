@@ -60,11 +60,11 @@ function InteractionMode({sim}:any) {
 
 function SceneChoice({sim}:any) {
   const labels:Record<string,string>={workshop:'Workshop',storage:'Storage',inspection:'Inspection'};
-  return <label>Scene<select aria-label="Simulation scene" value={sim.state?.requested_scene||sim.state?.scene||'workshop'} disabled={sim.busy||!sim.owned||!!sim.state?.requested_scene}
+  return <><label>Scene<select aria-label="Simulation scene" value={sim.state?.requested_scene||sim.state?.scene||'workshop'} disabled={sim.busy||!sim.owned||!!sim.state?.requested_scene}
     onChange={event=>sim.command('scene',{scene:event.target.value})}>
     {Object.entries(sim.state?.scenes||{}).map(([name,row]:any)=><option key={name} value={name} disabled={!row.available}>
       {labels[name]||row.label}{row.available?'':` · ${row.reason}`}</option>)}
-  </select></label>;
+  </select></label>{sim.state?.scene?.startsWith('my-room-')&&<p className="muted">My Room uses reconstructed dimensions. Robot mounting poses and camera registration are provisional.</p>}</>;
 }
 
 function SimulationActions({sim, kind}: any) {

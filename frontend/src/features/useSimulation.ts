@@ -118,7 +118,8 @@ class SimulationControl {
     }
     const input=this.holding.current && this.target.current;
     try {
-      if(input&&!await this.refreshInput(generation))return;
+      // Native ownership can expire while the browser initializes a replacement 3D world.
+      if(!await this.refreshInput(generation,!!input))return;
       const values=input?{target:this.freshTarget(),input_epoch:this.state?.input_epoch,
         sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns,
         ...(this.inputChannels.current?{active_channels:this.inputChannels.current}:{})}:{};
@@ -137,11 +138,11 @@ class SimulationControl {
     this.fail('Held simulation input expired and was cleared. Press the control again.');
     return true;
   }
-  async refreshInput(generation:number) {
+  async refreshInput(generation:number,requireHeld=true) {
     const value=await api(`${lab}/simulation/${this.kind}`);
     if(generation!==this.inputGeneration)return false;
     this.accept(value);
-    return generation===this.inputGeneration&&this.owned&&this.holding.current&&!!this.target.current;
+    return generation===this.inputGeneration&&this.owned&&(!requireHeld||(this.holding.current&&!!this.target.current));
   }
   freshTarget() {
     const target=this.target.current||[],state=this.state;

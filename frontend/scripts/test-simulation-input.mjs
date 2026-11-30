@@ -55,6 +55,35 @@ test('an old heartbeat failure cannot release a freshly reclaimed controller',as
   calls[0].reject(Error('Old lease expired'));await pending;assert(value.owned);
 });
 
+for(const kind of ['individual','shared'])test(`${kind}: expired native ownership is read before an obsolete heartbeat can be sent`,async()=>{
+  const {value,calls}=controller(kind);value.holding.current=false;value.target.current=null;
+  const pending=value.poll();assert.equal(calls[0].body,undefined);
+  calls[0].resolve({owner:null,input_epoch:'native-owner-expired',snapshot_monotonic_ns:20,paused:true,stop_reason:'operator_heartbeat_expired'});
+  await pending;assert.equal(calls.length,1);assert(!value.owned);assert.equal(value.target.current,null);
+});
+
+test('a fresh same-owner read keeps the writer and sends only its heartbeat',async()=>{
+  const {value,calls}=controller();value.holding.current=false;value.target.current=null;
+  const pending=value.poll();calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:20,recording:true});
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(calls[1].body.command,'heartbeat');
+  calls[1].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:30,recording:true});await pending;
+  assert(value.owned);assert(value.state.recording);assert.equal(value.target.current,null);
+});
+
+test('STOP during the fresh heartbeat read prevents any later keepalive or reactivation',async()=>{
+  const {value,calls}=controller();value.holding.current=false;
+  const pending=value.poll(),stopped=value.command('pause');
+  calls[1].resolve({owner:null,input_epoch:'native-stopped',snapshot_monotonic_ns:30,paused:true});await stopped;
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:20});await pending;
+  assert.equal(calls.length,2);assert.equal(calls[1].body.command,'release');assert(!value.owned);assert(value.state.paused);
+});
+
+test('a native hold epoch update clears obsolete targets without dropping the same recording owner',async()=>{
+  const {value,calls}=controller('shared');value.holding.current=false;
+  const pending=value.poll();calls[0].resolve({owner:value.owner,input_epoch:'native-hold',snapshot_monotonic_ns:20,recording:true});await pending;
+  assert.equal(calls.length,1);assert(value.owned);assert(value.state.recording);assert.equal(value.target.current,null);
+});
+
 test('an unopened viewer does not repeatedly query an absent native process',async()=>{
   const {value,calls}=controller(),fresh=new value.constructor('tank','individual');fresh.active=true;
   assert(fresh.closed);await fresh.poll();await fresh.poll();assert.equal(calls.length,0);
