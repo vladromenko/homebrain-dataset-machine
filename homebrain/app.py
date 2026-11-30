@@ -494,6 +494,8 @@ install_browser_auth(app,browser_auth)
 app.include_router(lab_router(lab,TOKEN,browser_auth))
 from .lab.rviz.api import install as install_rviz
 install_rviz(app,lab,TOKEN,browser_auth)
+from .lab.room_arrangement import install as install_room_arrangement
+install_room_arrangement(app,lab)
 install_agents(app,agent_runtime,adapters)
 from .voice_api import install as install_voice
 install_voice(app,local_voice)

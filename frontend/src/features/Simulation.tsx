@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { useSimulation } from './useSimulation';
 import { SimulationRecording } from './SimulationRecording';
 import { SimulationInput } from './SimulationInput';
+import { RoomArrangement } from './RoomArrangement';
 
 export function Simulation({robot}: {robot: string}) {
   const [kind, setKind] = useState('individual');
@@ -20,7 +21,7 @@ export function Simulation({robot}: {robot: string}) {
         <option value="individual">Individual robot</option><option value="shared">Shared world</option>
       </select></div>
     <h2>Native MuJoCo · {activeRobot(state,kind,robot).toUpperCase()}</h2>
-    {state&&activeRobot(state,kind,robot)!==robot&&<p>{state.requested_profile?'Loading the native robot model…':`Select Take robot control to choose ${robot.toUpperCase()}.`}</p>}
+    {kind==='individual'&&state&&activeRobot(state,kind,robot)!==robot&&<p>{state.requested_profile?'Loading the native robot model…':`Select Take robot control to choose ${robot.toUpperCase()}.`}</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
     {kind==='shared'&&<SceneChoice sim={sim}/>}
     <InteractionMode sim={sim}/>
@@ -64,7 +65,8 @@ function SceneChoice({sim}:any) {
     onChange={event=>sim.command('scene',{scene:event.target.value})}>
     {Object.entries(sim.state?.scenes||{}).map(([name,row]:any)=><option key={name} value={name} disabled={!row.available}>
       {labels[name]||row.label}{row.available?'':` · ${row.reason}`}</option>)}
-  </select></label>{sim.state?.scene?.startsWith('my-room-')&&<p className="muted">My Room uses reconstructed dimensions. Robot mounting poses and camera registration are provisional.</p>}</>;
+  </select></label>{sim.state?.scene?.startsWith('my-room-')&&<p className="muted">My Room uses reconstructed dimensions. Robot mounting poses and camera registration are provisional.</p>}
+    {sim.state&&<RoomArrangement sim={sim}/>}</>;
 }
 
 function SimulationActions({sim, kind}: any) {

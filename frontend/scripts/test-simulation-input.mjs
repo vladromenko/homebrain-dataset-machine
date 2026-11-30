@@ -392,10 +392,12 @@ test('scene preparation cannot proceed after its fresh owner read reports native
 
 test('explicit Take robot control consumes the same pages prepared scene identity',async()=>{
   const {value,calls}=controller('shared');value.isViewerReady=()=>true;
+  value.state={...value.state,world_id:'room-world',selected:'tank'};
   const pending=value.command('start');calls[0].resolve({owner:null,input_epoch:'prepared-room',world_id:'room-world',view_preparation_id:'room-view',view_preparation_owner:value.owner});await queued();
   assert.equal(calls[1].body.arguments.expected_view_id,'room-view');
   calls[1].resolve({owner:value.owner,input_epoch:'claimed-room'});await queued();
   calls[2].resolve({owner:value.owner,input_epoch:'neutral-room'});await queued();
+  assert.equal(calls[3].body.arguments.agent,'tank','Reclaim must retain the selected robot in the same shared world');
   calls[3].resolve({owner:value.owner,input_epoch:'selected-room',world_id:'room-world',snapshot_monotonic_ns:40,paused:true});await queued();
   assert.equal(calls[4].body,undefined);calls[4].resolve({owner:value.owner,input_epoch:'selected-room',world_id:'room-world',snapshot_monotonic_ns:50,paused:true});await queued();
   calls[5].resolve({owner:value.owner,input_epoch:'selected-room',world_id:'room-world',snapshot_monotonic_ns:60,paused:true});

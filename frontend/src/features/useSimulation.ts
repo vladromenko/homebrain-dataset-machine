@@ -70,7 +70,8 @@ class SimulationControl {
     await this.call('claim',{expected_input_epoch:opened.input_epoch,
       ...(opened.view_preparation_owner===this.owner?{expected_view_id:opened.view_preparation_id}:{})});this.clear();this.owned=true;
     await this.call('neutral');
-    const values={interaction_mode:interactionMode,...(this.kind==='individual'?{profile}:{agent:this.robot}),
+    const agent=this.state?.world_id===opened.world_id&&this.state?.selected?this.state.selected:this.robot;
+    const values={interaction_mode:interactionMode,...(this.kind==='individual'?{profile}:{agent}),
       ...(passive?{view_only:true,view_preparation_id:view}:{})};
     const prepared=await this.call(this.kind==='individual'?'profile':'select',values);
     if(request!==this.startRequest||!this.active)throw Error('Simulation start cancelled');
