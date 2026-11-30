@@ -295,3 +295,34 @@ test('the issue-time measurement applies the same two-degree bound before postin
   await new Promise(setImmediate);assert.equal(calls[1].body.arguments.target[0],8);
   calls[1].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:50});await pending;
 });
+
+
+async function rejectedExpiredInput(value,calls) {
+  const pending=value.poll();
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:20});await new Promise(setImmediate);
+  calls[1].reject(Error('Obsolete input ownership; press a control again'));await new Promise(setImmediate);
+  return {pending};
+}
+
+test('input expiry racing a submitted command clears targets without dropping its recording owner',async()=>{
+  const {value,calls}=controller(),errors=[];value.fail=message=>errors.push(message);
+  const {pending}=await rejectedExpiredInput(value,calls);
+  calls[2].resolve({owner:value.owner,input_epoch:'native-expired',snapshot_monotonic_ns:40,
+    input_receipt:{reason:'input_expired'},recording:true});await pending;
+  assert(value.owned);assert(value.state.recording);assert(!value.holding.current);assert.equal(value.target.current,null);
+  assert.equal(calls.length,3);assert(errors[0].includes('expired'));assert(!calls.some(call=>call.body?.command==='release'));
+});
+
+test('an actual owner change is not treated as a recoverable held-input expiry',async()=>{
+  const {value,calls}=controller(),{pending}=await rejectedExpiredInput(value,calls);
+  calls[2].resolve({owner:'different-page',input_epoch:'different-owner',snapshot_monotonic_ns:40,
+    input_receipt:{reason:'input_expired'}});await assert.rejects(pending,/Obsolete input ownership/);
+});
+
+test('STOP while reconciling input expiry cannot restore the old writer or targets',async()=>{
+  const {value,calls}=controller(),{pending}=await rejectedExpiredInput(value,calls);value.stop();
+  calls[2].resolve({owner:value.owner,input_epoch:'native-expired',snapshot_monotonic_ns:40,
+    input_receipt:{reason:'input_expired'},recording:true});await pending;
+  assert(!value.owned);assert.equal(value.target.current,null);assert.equal(value.state.input_epoch,'before-release');
+  calls[3].resolve({owner:null});
+});

@@ -124,7 +124,18 @@ class SimulationControl {
         ...(this.inputChannels.current?{active_channels:this.inputChannels.current}:{})}:{};
       const value=await this.call(input?'input':'heartbeat',values);
       if(generation===this.inputGeneration)this.accept(value);
-    } catch(failure) {if(generation===this.inputGeneration)throw failure;}
+    } catch(failure) {
+      if(generation===this.inputGeneration&&!await this.recoverInputExpiry(failure,generation))throw failure;
+    }
+  }
+  async recoverInputExpiry(failure:unknown,generation:number) {
+    if(!String(failure).includes('Obsolete input ownership'))return false;
+    const value=await api(`${lab}/simulation/${this.kind}`);
+    if(generation!==this.inputGeneration)return true;
+    if(value.owner!==this.owner||value.input_epoch===this.state?.input_epoch||value.input_receipt?.reason!=='input_expired')return false;
+    this.accept(value);
+    this.fail('Held simulation input expired and was cleared. Press the control again.');
+    return true;
   }
   async refreshInput(generation:number) {
     const value=await api(`${lab}/simulation/${this.kind}`);
