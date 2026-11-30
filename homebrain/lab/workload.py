@@ -60,9 +60,9 @@ async def inspect(lab):
             'native_readback_errors':[{'owner':owner,'path':path,'error':error} for (owner,path),error in zip(routes,errors) if error]}
 
 
-async def yield_inference(lab):
+async def yield_inference(lab, native_transition=True):
     from ..process import stop, identity
-    lab.journal.profile('native_compute_grace',{'until':time.time()+30})
+    if native_transition:lab.journal.profile('native_compute_grace',{'until':time.time()+30})
     await asyncio.to_thread(stop,lab.config,'perception')
     await asyncio.to_thread(stop,lab.config,'model')
     if identity(Path(lab.config['runtime'])/'model.json'):

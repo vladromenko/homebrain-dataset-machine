@@ -1,0 +1,19 @@
+# Native RViz observation adapter
+
+The Homebrain `Open RViz` action uses actual RViz2, the existing read-only Explorer ROS bus and standard noVNC. It does not acquire a robot, camera or motor controller. Native capture and original dashboards remain authoritative.
+
+`lock.json` pins the installed derived image, its original local base image, RViz source and host remote-view packages. `package-versions.tsv` records the complete derived-image package set. The Dockerfile installs RViz and its software OpenGL dependencies only into the derived image. It does not upgrade the live ROS hub, Studio, Explorer or their Python environments. Runtime uses the exact offline image ID; there is no automatic pull or package installation. To reproduce it, first verify that local `explorer3-ros2-hub:jazzy` has the pinned base ID, build this Dockerfile, and compare the original base layers and package receipt before qualifying a replacement image.
+
+The preset derives its layout from [RViz14.1.24 default.rviz](https://github.com/ros2/rviz/blob/14.1.24/rviz_common/default.rviz), retained under `RVIZ-LICENSE`. Only camera navigation, selection, focus and measurement tools are configured. [noVNC1.3.0](https://github.com/novnc/noVNC/tree/v1.3.0) is supplied by the pinned system package with its original licenses and module files; the Homebrain wrapper uses its standard RFB client.
+
+The Tank preset reuses the same existing verified MentorPi T1 CAD cache as native MuJoCo. Its upstream revision is pinned; the manifest and every referenced file are checked before launch. This is an existing unattested CAD mirror, not measured dynamics or a newly qualified manipulator. No private room geometry or photographs are included here.
+
+Live observations use domain73 and the existing consumer FastDDS profile, with no duplicate fixed participant GUID. Tank shows its original fixed-link model, real planar scan, depth PointCloud2, RGB/depth and source TF. ROSMASTER shows its available RGB/depth/cloud streams. Missing/stale producer channels and separate unregistered TF roots remain explicit; no room map or inter-robot transform is invented. SO101 has no installed native ROS sensor producer and keeps its shared Studio camera route.
+
+A finalized native MCAP must have authoritative complete/readback status. Playback permits only explicit observation names and ROS types. It runs in isolated domain75 with `/clock`, `use_sim_time=true` and transient-local static TF. It never publishes actuator/service requests or replays into live domain73. Original captures remain unchanged and technical data remain training ineligible.
+
+Homebrain's existing process manager owns one viewer adapter. It launches a private X67 display with a private cookie, no device mounts, only the X67 socket, a read-only/capability-dropped container, 1CPU/1GiB maximum and 2FPS rendering. Existing native8GiB memory admission is preserved; another1GiB must be available before opening. The existing governor closes the optional viewer on training or native reserve pressure. Inference is yielded through its existing manager without impersonating a native controller handover. The exact owned container is identified by its random session label and image before cleanup. A disconnected viewer times out after90s; reopening does not acquire control.
+
+VNC5907 and noVNC6087 listen only on127.0.0.1. Homebrain authenticates assets and RFB with the existing browser session, trusted host, exact Origin, expiry and viewer session identity; paths cannot target arbitrary hosts/files. The public route is the same authenticated `/lab/rviz/` on the existing Mac tunnel or TLS entry. Internal viewer ports are not a user entry.
+
+Actual live/replay/reload/close browser evidence is recorded separately from software boundary tests. Isolated simulated ROS publication and recording-under-load qualification retain their own acceptance scopes.

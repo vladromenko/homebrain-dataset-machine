@@ -50,3 +50,5 @@ class Governor:
             if Path(args[0]).exists():
                 if await self.pool.text(configuration,args):self.state = "Local CPU fallback available"
         if not managed:self.state=self.config.get('inference_unavailable_reason','Owned model management is disabled; native guidance remains available')
+        viewer=getattr(getattr(self,'lab',None),'rviz',None)
+        if viewer:await viewer.observe(load)

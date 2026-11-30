@@ -11,6 +11,7 @@ import { api, lab } from '@/lib/api';
 import { blocksNewControl, prepareControl } from './controlSession';
 import {ObservationCapture} from './ObservationCapture';
 import {ReplayCatalog} from './ReplayViewer';
+import {RvizViewer} from './RvizViewer';
 
 export function RobotViews({overview, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,clearControl,controlActions,view}: any) {
   const robot = view?.robot_id || 'so101';
@@ -91,7 +92,7 @@ function Sensors({robot, capability,charging}: any) {
     return () => clearInterval(timer);
   }, []);
   const observed = hub?.data?.robots?.[robot];
-  return <div className="sensor-grid">{robot!=='so101'&&<><ObservationCapture charging={charging}/><ReplayCatalog/></>}<LidarReadings robot={robot}/><Card className="settings-card"><h2>Sensor & model provenance</h2>
+  return <div className="sensor-grid"><Card className="settings-card"><h2>Native sensor workspace</h2><RvizViewer robot={robot}/></Card>{robot!=='so101'&&<><ObservationCapture charging={charging}/><ReplayCatalog/></>}<LidarReadings robot={robot}/><Card className="settings-card"><h2>Sensor & model provenance</h2>
     {capability?.cameras.map((camera: any) => <p key={camera.role}><strong>{camera.role}</strong> · {camera.source} ·
       {camera.age_ms == null ? ' Freshness readback required' : ` ${Math.round(camera.age_ms)} ms`}</p>)}
     <p>World transform: unknown until measured calibration is supplied.</p>

@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { api, lab } from '@/lib/api';
+import {RvizViewer} from './RvizViewer';
 const WebViewer = lazy(() => import('@rerun-io/web-viewer-react'));
 
 export function ReplayCatalog() {
@@ -20,6 +21,7 @@ export function ReplayCatalog() {
       <div><h3>{record.kind}</h3><p>{record.id} · {record.requested_seconds} s · {record.phase}</p>
         <p>Diagnostic evidence · training ineligible · native coordinate frames</p></div>
       <Button variant="outline" disabled={record.phase !== 'complete'} onClick={() => setSelected(record.id)}>Open replay</Button>
+      {record.phase==='complete'&&<RvizViewer captureId={record.id}/>}
     </Card>)}</div>
     <Dialog open={!!selected} onOpenChange={value => {if (!value) setSelected(null);}}>
       <DialogContent className="replay-dialog"><DialogHeader><DialogTitle>Native sensor replay</DialogTitle></DialogHeader>

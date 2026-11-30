@@ -104,6 +104,7 @@ async def lifespan(app):
     lab_recovery = asyncio.create_task(lab.recover())
     local_voice.restore()
     yield
+    await lab.rviz.close('homebrain_shutdown')
     local_voice.shutdown()
     await agent_runtime.close()
     vision.enabled = False
@@ -209,7 +210,7 @@ async def guard(request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     from .lab.simulation_viewer import ISOLATION
     response.headers.update(ISOLATION)
-    if not request.url.path.startswith('/lab/viewer/'):
+    if not request.url.path.startswith(('/lab/viewer/','/lab/rviz/')):
         response.headers["Content-Security-Policy"] = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'none'"
     return response
 
@@ -491,6 +492,8 @@ def export_memory():
 app.mount("/static",StaticFiles(directory=ROOT/"homebrain/static"),name="static")
 install_browser_auth(app,browser_auth)
 app.include_router(lab_router(lab,TOKEN,browser_auth))
+from .lab.rviz.api import install as install_rviz
+install_rviz(app,lab,TOKEN,browser_auth)
 install_agents(app,agent_runtime,adapters)
 from .voice_api import install as install_voice
 install_voice(app,local_voice)

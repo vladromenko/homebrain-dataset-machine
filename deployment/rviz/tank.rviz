@@ -1,0 +1,124 @@
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+- Class: rviz_common/Views
+  Name: Views
+- Class: rviz_common/Time
+  Name: Time
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Class: rviz_default_plugins/RobotModel
+    Name: Tank installed CAD
+    Enabled: true
+    Description Source: File
+    Description File: /view/tank.urdf
+    TF Prefix: tank
+    Alpha: 0.7
+    Visual Enabled: true
+    Collision Enabled: false
+  - Class: rviz_default_plugins/LaserScan
+    Name: Tank live planar lidar
+    Enabled: true
+    Topic:
+      Value: /explorer3/robots/tank/scan
+      Depth: 3
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Style: Points
+    Size (Pixels): 3
+    Decay Time: 0.7
+    Color Transformer: FlatColor
+    Color: 80; 230; 160
+    Position Transformer: XYZ
+  - Class: rviz_default_plugins/PointCloud2
+    Name: Tank depth cloud
+    Enabled: true
+    Topic:
+      Value: /explorer3/robots/tank/cloud_display
+      Depth: 3
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Style: Points
+    Size (Pixels): 2
+    Decay Time: 0.7
+    Color Transformer: AxisColor
+    Position Transformer: XYZ
+  - Class: rviz_default_plugins/TF
+    Name: Tank source TF
+    Enabled: true
+    Frames:
+      All Enabled: false
+      tank/base_footprint:
+        Value: true
+      tank/base_link:
+        Value: true
+      tank/lidar_frame:
+        Value: true
+      tank/depth_cam:
+        Value: true
+      tank/depth_camera_link:
+        Value: true
+      tank/rgb_camera_link:
+        Value: true
+      tank/imu_link:
+        Value: true
+    Show Names: false
+    Marker Scale: 0.15
+  - Class: rviz_default_plugins/Image
+    Name: Tank RGB
+    Enabled: true
+    Topic:
+      Value: /explorer3/robots/tank/rgb
+      Depth: 3
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Transport Hint: raw
+  - Class: rviz_default_plugins/Image
+    Name: Tank depth
+    Enabled: true
+    Topic:
+      Value: /explorer3/robots/tank/depth
+      Depth: 3
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+      Durability Policy: Volatile
+    Transport Hint: raw
+  Enabled: true
+  Global Options:
+    Fixed Frame: tank/base_footprint
+    Background Color: 30; 36; 42
+    Frame Rate: 2
+  Name: root
+  Tools:
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  - Class: rviz_default_plugins/FocusCamera
+  - Class: rviz_default_plugins/Measure
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 3.0
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0
+      Name: Current View
+      Near Clip Distance: 0.01
+      Pitch: 0.85
+      Target Frame: <Fixed Frame>
+      Value: Orbit (rviz)
+      Yaw: 0.8
+    Saved: null
+Window Geometry:
+  Width: 1280
+  Height: 800
+  X: 0
+  Y: 0
+  Hide Left Dock: false
+  Hide Right Dock: false
+  QMainWindow State: 000000ff00000000fd00000004000000000000013c0000025ffc0200000008fb0000001200530065006c0065006300740069006f006e00000001e10000009b0000006400fffffffb0000001e0054006f006f006c002000500072006f007000650072007400690065007302000001ed000001df00000185000000a3fb000000120056006900650077007300200054006f006f02000001df000002110000018500000122fb000000200054006f006f006c002000500072006f0070006500720074006900650073003203000002880000011d000002210000017afb000000100044006900730070006c00610079007301000000410000025f000000dd00fffffffb0000002000730065006c0065006300740069006f006e00200062007500660066006500720200000138000000aa0000023a00000294fb00000014005700690064006500530074006500720065006f02000000e6000000d2000003ee0000030bfb0000000c004b0069006e0065006300740200000186000001060000030c00000261000000010000010f0000025ffc0200000003fb0000001e0054006f006f006c002000500072006f00700065007200740069006500730100000041000000780000000000000000fb0000000a0056006900650077007301000000410000025f000000b000fffffffb0000001200530065006c0065006300740069006f006e010000025a000000b200000000000000000000000200000490000000a9fc0100000001fb0000000a00560069006500770073030000004e00000080000002e10000019700000003000004420000003efc0100000002fb0000000800540069006d00650100000000000004420000028900fffffffb0000000800540069006d00650100000000000004500000000000000000000001eb0000025f00000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
