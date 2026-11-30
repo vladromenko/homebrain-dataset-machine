@@ -1,0 +1,64 @@
+Prior synchronous journal call: expected regression test failure
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______ test_sqlite_intent_wait_yields_and_still_precedes_native_effect ________
+
+tmp_path = PosixPath('/tmp/pytest-of-jetsonnx/pytest-18/test_sqlite_intent_wait_yields0')
+
+    def test_sqlite_intent_wait_yields_and_still_precedes_native_effect(tmp_path):
+        journal=Journal(tmp_path/'lab.sqlite');locked=threading.Event();release=threading.Event();calls=[]
+        writer=threading.Thread(target=hold_writer,args=(journal.path,locked,release));writer.start()
+        async def native(*args):
+            assert journal.events()[-1]['kind']=='simulation_intent'
+            calls.append(args)
+            return {'owner':'test','paused':True}
+        app=FastAPI();install(app,SimpleNamespace(journal=journal,native=SimpleNamespace(request=native)))
+        @app.get('/health')
+        async def health():return {'ready':True}
+        async def exercise():
+            assert await asyncio.to_thread(locked.wait,1)
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app),base_url='http://test') as client:
+                started=time.monotonic()
+                pending=asyncio.create_task(client.post('/api/lab/v1/simulation/shared',json={'command':'heartbeat','arguments':{'operator':'test'}}))
+                try:
+                    await asyncio.sleep(.03)
+                    response=await asyncio.wait_for(client.get('/health'),.2)
+                    assert response.status_code==200 and time.monotonic()-started<.3
+                    assert not calls and not pending.done()
+                finally:release.set()
+                assert (await pending).status_code==200
+>       try:asyncio.run(exercise())
+            ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_simulation_journal_scheduling.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def exercise():
+        assert await asyncio.to_thread(locked.wait,1)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app),base_url='http://test') as client:
+            started=time.monotonic()
+            pending=asyncio.create_task(client.post('/api/lab/v1/simulation/shared',json={'command':'heartbeat','arguments':{'operator':'test'}}))
+            try:
+                await asyncio.sleep(.03)
+                response=await asyncio.wait_for(client.get('/health'),.2)
+>               assert response.status_code==200 and time.monotonic()-started<.3
+E               assert (200 == 200 and (11335.336352488 - 11333.294918738) < 0.3)
+E                +  where 200 = <Response [200 OK]>.status_code
+E                +  and   11335.336352488 = <built-in function monotonic>()
+E                +    where <built-in function monotonic> = time.monotonic
+
+tests/test_simulation_journal_scheduling.py:39: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_simulation_journal_scheduling.py::test_sqlite_intent_wait_yields_and_still_precedes_native_effect
+1 failed in 2.75s
+

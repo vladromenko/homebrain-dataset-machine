@@ -1,0 +1,1094 @@
+{
+  "schema": "homebrain.acceptance.common-journal.v1",
+  "checked_at": 1796052647.5035203,
+  "status": "CONFIRMED_BLOCKING_JOURNAL_FIX_AWAITS_DEPLOYED_RETEST",
+  "installed_common": "647704eb4a7c5cf43c7d5be45ae5bd3c1605fa2d",
+  "native_adapter": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
+  "physical_motion_verified": false,
+  "scope": "Isolated shared SIM; read-only physical generations unchanged",
+  "raw_report": "outputs/verification/shared-mobile-arm-recording-2026-11-30T15-27-39.433Z/report.json",
+  "raw_report_sha256": "23a85a94b1e07c0226d289053c1d4319302d9da96135c3eb46b77ca26f284080",
+  "heartbeat_expiry": {
+    "path": "/api/lab/v1/simulation/shared",
+    "method": "POST",
+    "command": "heartbeat",
+    "started_ms": 1796052536894,
+    "status": 409,
+    "finished_ms": 1796052539126,
+    "duration_ms": 2232,
+    "timing": {
+      "startTime": 1796052536896.191,
+      "domainLookupStart": -1,
+      "domainLookupEnd": -1,
+      "connectStart": -1,
+      "secureConnectionStart": -1,
+      "connectEnd": -1,
+      "requestStart": 0.512,
+      "responseStart": 2191.131,
+      "responseEnd": 2199.663
+    }
+  },
+  "main_thread_samples_during_heartbeat": [
+    {
+      "wall_ms": 1796052536949,
+      "pid": 114157,
+      "stack": [
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 33,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 29,
+          "function": "main"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 229,
+          "function": "run_module"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 88,
+          "function": "_run_code"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/__main__.py",
+          "line": 4,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1653,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1560,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1414,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 911,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 423,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 593,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/server.py",
+          "line": 67,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 194,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 118,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py",
+          "line": 327,
+          "function": "_run_coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/base.py",
+          "line": 144,
+          "function": "coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py",
+          "line": 63,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py",
+          "line": 18,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 716,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 736,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 290,
+          "function": "handle"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 125,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 111,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 391,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 290,
+          "function": "run_endpoint_function"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/observations.py",
+          "line": 42,
+          "function": "simulation_action"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/journal.py",
+          "line": 82,
+          "function": "event"
+        }
+      ]
+    },
+    {
+      "wall_ms": 1796052537050,
+      "pid": 114157,
+      "stack": [
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 33,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 29,
+          "function": "main"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 229,
+          "function": "run_module"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 88,
+          "function": "_run_code"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/__main__.py",
+          "line": 4,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1653,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1560,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1414,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 911,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 423,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 593,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/server.py",
+          "line": 67,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 194,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 118,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py",
+          "line": 327,
+          "function": "_run_coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/base.py",
+          "line": 144,
+          "function": "coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py",
+          "line": 63,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py",
+          "line": 18,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 716,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 736,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 290,
+          "function": "handle"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 125,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 111,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 391,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 290,
+          "function": "run_endpoint_function"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/observations.py",
+          "line": 42,
+          "function": "simulation_action"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/journal.py",
+          "line": 82,
+          "function": "event"
+        }
+      ]
+    },
+    {
+      "wall_ms": 1796052537151,
+      "pid": 114157,
+      "stack": [
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 33,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 29,
+          "function": "main"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 229,
+          "function": "run_module"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 88,
+          "function": "_run_code"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/__main__.py",
+          "line": 4,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1653,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1560,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1414,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 911,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 423,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 593,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/server.py",
+          "line": 67,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 194,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 118,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py",
+          "line": 327,
+          "function": "_run_coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/base.py",
+          "line": 144,
+          "function": "coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py",
+          "line": 63,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py",
+          "line": 18,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 716,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 736,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 290,
+          "function": "handle"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 125,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 111,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 391,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 290,
+          "function": "run_endpoint_function"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/observations.py",
+          "line": 42,
+          "function": "simulation_action"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/journal.py",
+          "line": 82,
+          "function": "event"
+        }
+      ]
+    },
+    {
+      "wall_ms": 1796052537251,
+      "pid": 114157,
+      "stack": [
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 33,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 29,
+          "function": "main"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 229,
+          "function": "run_module"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 88,
+          "function": "_run_code"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/__main__.py",
+          "line": 4,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1653,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1560,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1414,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 911,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 423,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 593,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/server.py",
+          "line": 67,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 194,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 118,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py",
+          "line": 327,
+          "function": "_run_coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/base.py",
+          "line": 144,
+          "function": "coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py",
+          "line": 63,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py",
+          "line": 18,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 716,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 736,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 290,
+          "function": "handle"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 125,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 111,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 391,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 290,
+          "function": "run_endpoint_function"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/observations.py",
+          "line": 42,
+          "function": "simulation_action"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/journal.py",
+          "line": 82,
+          "function": "event"
+        }
+      ]
+    },
+    {
+      "wall_ms": 1796052537352,
+      "pid": 114157,
+      "stack": [
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 33,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 29,
+          "function": "main"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 229,
+          "function": "run_module"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 88,
+          "function": "_run_code"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/__main__.py",
+          "line": 4,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1653,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1560,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1414,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 911,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 423,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 593,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/server.py",
+          "line": 67,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 194,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 118,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py",
+          "line": 327,
+          "function": "_run_coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/base.py",
+          "line": 144,
+          "function": "coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py",
+          "line": 63,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py",
+          "line": 18,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 716,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 736,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 290,
+          "function": "handle"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 125,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 111,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 391,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 290,
+          "function": "run_endpoint_function"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/observations.py",
+          "line": 42,
+          "function": "simulation_action"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/journal.py",
+          "line": 82,
+          "function": "event"
+        }
+      ]
+    },
+    {
+      "wall_ms": 1796052537453,
+      "pid": 114157,
+      "stack": [
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 33,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 29,
+          "function": "main"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 229,
+          "function": "run_module"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 88,
+          "function": "_run_code"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/__main__.py",
+          "line": 4,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1653,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1560,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1414,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 911,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 423,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 593,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/server.py",
+          "line": 67,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 194,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 118,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py",
+          "line": 327,
+          "function": "_run_coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/base.py",
+          "line": 144,
+          "function": "coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py",
+          "line": 63,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py",
+          "line": 18,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 716,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 736,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 290,
+          "function": "handle"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 125,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 111,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 391,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 290,
+          "function": "run_endpoint_function"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/observations.py",
+          "line": 42,
+          "function": "simulation_action"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/journal.py",
+          "line": 82,
+          "function": "event"
+        }
+      ]
+    },
+    {
+      "wall_ms": 1796052537554,
+      "pid": 114157,
+      "stack": [
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 33,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Documents/Codex/2026-11-29/files-pasted-by-the-user-homebrain/work/observe-common-stacks.py",
+          "line": 29,
+          "function": "main"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 229,
+          "function": "run_module"
+        },
+        {
+          "file": "<frozen runpy>",
+          "line": 88,
+          "function": "_run_code"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/__main__.py",
+          "line": 4,
+          "function": "<module>"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1653,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1560,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 1414,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/click/core.py",
+          "line": 911,
+          "function": "invoke"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 423,
+          "function": "main"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/main.py",
+          "line": 593,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/uvicorn/server.py",
+          "line": 67,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 194,
+          "function": "run"
+        },
+        {
+          "file": "/usr/lib/python3.12/asyncio/runners.py",
+          "line": 118,
+          "function": "run"
+        },
+        {
+          "file": "/home/jetsonnx/Projects/explorer-4.0/.venv/lib/python3.12/site-packages/anyio/_core/_tasks.py",
+          "line": 327,
+          "function": "_run_coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/base.py",
+          "line": 144,
+          "function": "coro"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py",
+          "line": 63,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py",
+          "line": 18,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 716,
+          "function": "__call__"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 736,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/routing.py",
+          "line": 290,
+          "function": "handle"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 125,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py",
+          "line": 42,
+          "function": "wrapped_app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 111,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 391,
+          "function": "app"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/.venv/lib/python3.12/site-packages/fastapi/routing.py",
+          "line": 290,
+          "function": "run_endpoint_function"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/observations.py",
+          "line": 42,
+          "function": "simulation_action"
+        },
+        {
+          "file": "/home/jetsonnx/.local/share/homebrain-lab/releases/647704e/homebrain/lab/journal.py",
+          "line": 82,
+          "function": "event"
+        }
+      ]
+    }
+  ],
+  "minimum_contiguous_sampled_journal_block_ms": 605,
+  "observed_failure": "AssertionError [ERR_ASSERTION]: MCAP did not observe the current native camera recording",
+  "fix": "Await durable simulation intent in asyncio.to_thread before native request; retain intent-before-effect ordering, limits and ownership expiry",
+  "remaining": "Actual shared recorded-control, MCAP source-reference and visible viewer-close route must pass on installed fix; broader10.54s stall is preserved and not yet attributed conclusively."
+}
