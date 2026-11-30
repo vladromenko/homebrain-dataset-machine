@@ -144,7 +144,7 @@
       "id": "so101_stationary_current_images",
       "status": "stationary-hardware-verified",
       "evidence": "Read-only existing Studio owner at2026-11-30T07:08:03Z, camera-only/torque-disabled, no control/writer and unchanged stop generation. Both streams fresh and frame counters advancing. Top mean luminance76.95/255,median91; wrist20.82,median22. Previous extreme darkness is historical. Existing driver startup readbacks are not current V4L2 control measurements. See so101-stationary-image-2026-11-30T07-08-03Z/report.json.",
-      "remaining": "Wrist remains dim. Native framing/camera registration and current manual/leader/Smart hardware control remain unqualified. No attendance or free workspace is inferred from images. Old persisted C920 darkness warning was identified alongside current brightness77.4/darkfalse; narrow advisory reconciliation has322software tests and needs actual deployed UI verification."
+      "remaining": "Wrist remains dim. Native framing/camera registration and current manual/leader/Smart hardware control remain unqualified. No attendance or free workspace is inferred from images. Actual f85bc06 browser verified one current reference-recheck warning, no obsolete darkness claim, no control/writer/torque change and geometry still invalid. See camera-advisory-2026-11-30T07-13-17.056Z/report.json."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
