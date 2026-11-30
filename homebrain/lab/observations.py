@@ -1,4 +1,4 @@
-"""Read-only native observations and explicitly separate simulation commands."""
+"""Native observations, explicit camera connection and separate simulation commands."""
 import asyncio
 import time
 import httpx
@@ -18,6 +18,8 @@ def install(api, lab):
     install_capture(api, lab)
     from .lidar import install as install_lidar
     install_lidar(api, lab)
+    from .studio_preview import install as install_preview
+    install_preview(api,lab)
     @api.get('/api/lab/v1/sensors')
     async def sensors():
         value = await lab.native.observed('explorer', '/api/fleet/live')

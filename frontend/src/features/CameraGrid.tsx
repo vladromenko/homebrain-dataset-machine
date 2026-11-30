@@ -2,6 +2,7 @@ import { useEffect,useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { CameraTile } from '@/components/CameraTile';
 import {selectCamera} from '@/lib/viewFrames';
+import {StudioPreview} from './StudioPreview';
 
 function identity(source: string, fallback: string) {
   if (!source.includes('/')) return { robot:fallback,role:source };
@@ -16,5 +17,6 @@ export function CameraGrid({ session, task }: any) {
   const group = chosen || (mobilePhase ? 'witness' : 'arm');
   const visible = multiple ? sources.filter((source: any) => group === 'arm' ? source.robot==='so101' : source.robot!=='so101') : sources;
   useEffect(()=>{if(visible[0])selectCamera(visible[0].robot,visible[0].role);},[group,session.task_id]);
-  return <section>{multiple && <div className="camera-view-tabs"><Button size="sm" variant={group==='arm' ? 'secondary':'ghost'} onClick={() => setChosen('arm')}>Arm views</Button><Button size="sm" variant={group==='witness' ? 'secondary':'ghost'} onClick={() => setChosen('witness')}>Witness views</Button><span>Preview selection never changes recording inputs.</span></div>}<div className="camera-grid">{visible.map((source: any) => <CameraTile key={source.robot+'/'+source.role} robot={source.robot} role={source.role} recordingState={session.recording.state || session.recording.phase || "not recording"}/>)}</div></section>;
+  return <section>{visible.some((source:any)=>source.robot==='so101')&&<StudioPreview recording={session.robot_id==='so101'&&session.recording.active}/>}
+    {multiple && <div className="camera-view-tabs"><Button size="sm" variant={group==='arm' ? 'secondary':'ghost'} onClick={() => setChosen('arm')}>Arm views</Button><Button size="sm" variant={group==='witness' ? 'secondary':'ghost'} onClick={() => setChosen('witness')}>Witness views</Button><span>Preview selection never changes recording inputs.</span></div>}<div className="camera-grid">{visible.map((source: any) => <CameraTile key={source.robot+'/'+source.role} robot={source.robot} role={source.role} recordingState={session.recording.state || session.recording.phase || "not recording"}/>)}</div></section>;
 }
