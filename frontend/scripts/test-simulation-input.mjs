@@ -181,8 +181,11 @@ test('shared neutral retains ownership and uses the native hold rather than whol
 
 test('shared keyboard targets use ownership epochs and fresh native snapshots',async()=>{
   const {value,calls}=controller('shared'),pending=value.poll();
-  assert.equal(calls[0].body.command,'input');assert.equal(calls[0].body.arguments.input_epoch,'before-release');
-  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:20});await pending;
+  assert.equal(calls[0].body,undefined);
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:20});await new Promise(setImmediate);
+  assert.equal(calls[1].body.command,'input');assert.equal(calls[1].body.arguments.input_epoch,'before-release');
+  assert.equal(calls[1].body.arguments.snapshot_monotonic_ns,20);
+  calls[1].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:30});await pending;
 });
 
 test('failed close reports failure so a world switch retains its current native owner context',async()=>{
@@ -265,7 +268,30 @@ test('base-only input retains native latched arm goals when measured pose has se
 
 test('active channels travel with the protected input and are cleared by a release generation',async()=>{
   const {value,calls}=controller();value.inputChannels.current=[0,3];const pending=value.poll();
-  assert.deepEqual(calls[0].body.arguments.active_channels,[0,3]);value.clear();
-  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:30});await pending;
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:20});await new Promise(setImmediate);
+  assert.deepEqual(calls[1].body.arguments.active_channels,[0,3]);value.clear();
+  calls[1].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:30});await pending;
   assert.equal(value.inputChannels.current,null);assert.equal(value.target.current,null);
+});
+
+test('STOP during the issue-time state refresh cannot send a delayed target',async()=>{
+  const {value,calls}=controller(),pending=value.poll();value.stop();
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:40});await pending;
+  assert.equal(calls.length,2);assert.equal(calls[1].body.command,'release');assert(!value.owned);
+  calls[1].resolve({owner:null});
+});
+
+test('a native input expiry clears held input while retaining the recording owner',async()=>{
+  const {value,calls}=controller(),pending=value.poll();
+  calls[0].resolve({owner:value.owner,input_epoch:'native-expired',recording:true,snapshot_monotonic_ns:40});await pending;
+  assert.equal(calls.length,1);assert(value.owned);assert(value.state.recording);
+  assert.equal(value.target.current,null);assert.equal(value.holding.current,false);
+});
+
+test('the issue-time measurement applies the same two-degree bound before posting a target',async()=>{
+  const {value,calls}=controller(),pending=value.poll();
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:40,
+    observation:[10,0,0,0,0,0],limits:[[-100,-100,-100,-100,-100,-100],[100,100,100,100,100,100]]});
+  await new Promise(setImmediate);assert.equal(calls[1].body.arguments.target[0],8);
+  calls[1].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:50});await pending;
 });

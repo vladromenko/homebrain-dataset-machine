@@ -117,13 +117,29 @@ class SimulationControl {
       catch(failure){if(generation===this.inputGeneration)throw failure;}return;
     }
     const input=this.holding.current && this.target.current;
-    const values=input?{target:this.target.current,input_epoch:this.state?.input_epoch,
-      sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns,
-      ...(this.inputChannels.current?{active_channels:this.inputChannels.current}:{})}:{};
     try {
+      if(input&&!await this.refreshInput(generation))return;
+      const values=input?{target:this.freshTarget(),input_epoch:this.state?.input_epoch,
+        sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns,
+        ...(this.inputChannels.current?{active_channels:this.inputChannels.current}:{})}:{};
       const value=await this.call(input?'input':'heartbeat',values);
       if(generation===this.inputGeneration)this.accept(value);
     } catch(failure) {if(generation===this.inputGeneration)throw failure;}
+  }
+  async refreshInput(generation:number) {
+    const value=await api(`${lab}/simulation/${this.kind}`);
+    if(generation!==this.inputGeneration)return false;
+    this.accept(value);
+    return generation===this.inputGeneration&&this.owned&&this.holding.current&&!!this.target.current;
+  }
+  freshTarget() {
+    const target=this.target.current||[],state=this.state;
+    const arm=state?.control_schema?.layout?.arm_channels||(target.length===6?[0,1,2,3,4,5]:[]);
+    return target.map((value,index)=>{
+      const measured=state?.observation?.[index];
+      const bounded=arm.includes(index)&&typeof measured==='number'?Math.max(measured-2,Math.min(measured+2,value)):value;
+      return state?.limits?Math.max(state.limits[0][index],Math.min(state.limits[1][index],bounded)):bounded;
+    });
   }
   install(show:any, fail:any, busy:any) {
     this.show=show; this.fail=fail; this.busy=busy; this.active=true;
