@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "2bc660d4350ce3c934f61db4656908f2b7d18416",
+  "installed_native_explorer": "f6ab9aabb9c0e737298a0924befa42741a948f37",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -152,7 +152,7 @@
       "evidence": [
         "outputs/verification/sim-ros-dds-current-acceptance.json"
       ],
-      "remaining": "Diagnostic 2 Hz sensors only. Deployed RViz and SIM MCAP need their independent acceptance; no physical motion or clock alignment claim."
+      "remaining": "Diagnostic2Hz cap only; shared native SIM MCAP/RViz has independent evidence. Individual contexts, raw physical scanner rates and physical clock alignment remain separate."
     },
     {
       "id": "simulated_native_rviz",
@@ -160,18 +160,27 @@
       "evidence": [
         "outputs/verification/sim-rviz-current-acceptance.json"
       ],
-      "remaining": "Shared My Room selected SO101 and control/record under RViz verified. Separate candidate robot visuals rendered for all3. Individual contexts and native SIM MCAP require their own acceptance; diagnostic2Hz cap, physical calibration and heavy AI concurrency remain unqualified."
+      "remaining": "Shared My Room selected models and saved SIM MCAP replay have scoped evidence. Individual contexts, camera startup latency, physical registration and heavy AI concurrency remain unqualified."
+    },
+    {
+      "id": "simulated_sensor_mcap",
+      "status": "simulation-verified",
+      "evidence": [
+        "outputs/verification/sim-mcap-current-acceptance.json",
+        "outputs/verification/sim-mcap-producer-close-current-acceptance.json"
+      ],
+      "remaining": "Shared My Room normal/explicit producer-close saves and actual replay passed. Diagnostic gaps up to2.977s retain Needs review. Individual contexts, abrupt producer death/world-timeline replacement and standalone complete-scene provenance remain separate; no physical or training qualification."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)",
   "source_checkpoint": {
-    "status": "WIP_NOT_INSTALLED",
+    "status": "DEPLOYED_PAIR_SCOPED_SIM_MCAP_VERIFIED",
     "native_source": "f6ab9aabb9c0e737298a0924befa42741a948f37",
-    "installed_common": "dfb2f71282eb39cae1ab3a4b1dff4d2a44775f06",
-    "installed_native": "2bc660d4350ce3c934f61db4656908f2b7d18416",
+    "installed_common": "5cc6ce74d24b5ed627cc77b7ca38c49d085bd9ef",
+    "installed_native": "f6ab9aabb9c0e737298a0924befa42741a948f37",
     "common_tests": 335,
     "native_capture_tests": 16,
     "affected_sdk_tests": 33,
-    "remaining": "Actual native SIM MCAP save/reload/RViz, individual contexts, producer/timeline recovery and source/episode correlation are not established by offline fixtures."
+    "remaining": "Actual shared MCAP/native episode correlation, authoritative save, explicit producer close with retained camera writer and saved RViz replay passed. Individual contexts, abrupt producer death/world-timeline replacement and standalone complete-scene MCAP provenance remain separate. Source publication is checked by a separate remote-head receipt."
   }
 }
