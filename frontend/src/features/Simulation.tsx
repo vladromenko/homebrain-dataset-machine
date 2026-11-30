@@ -28,7 +28,7 @@ export function Simulation({robot}: {robot: string}) {
         {kind==='individual'?<SimulationInput sim={sim} robot={robot}/>:<Targets sim={sim} kind={kind} robot={robot}/>}
       </div></div>
     {(sim.error||state?.error) && <p role="alert">{sim.error||state.error}</p>}
-    <p className="muted">Control releases on focus loss. Open simulation again to reclaim it. Simulated evidence is separate from physical data.</p>
+    <p className="muted">Camera navigation and typing release held input. Leaving or hiding the browser releases control; select Take robot control to reclaim it. Simulated evidence is separate from physical data.</p>
   </Card>;
 }
 

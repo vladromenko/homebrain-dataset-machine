@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "65603d07d9c0f7d1fb4540a046b86899c39f0052",
+  "installed_native_explorer": "498b7d6aaf01294369b61577d2180305efbd4f84",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -47,14 +47,14 @@
     {
       "id": "simulation_controls",
       "status": "in-progress",
-      "evidence": "Native82f5692: explicit simulation actor/source, ownership epochs, fresh state and sequence checks, native neutral hold, read-only episode receipts.106 isolated worker/transport/model checks;4 playback checks;3 actual official-writer synthetic regressions on isolated external storage passed. Common named individual controls and replay pending deployed qualification.",
-      "remaining": "Named keyboard/touch, open-ended playground, versioned mobile ROSMASTER arm/base and shared interactive writer pending."
+      "evidence": "Common1292b1d/native25d8aab: actual individual SO101 shoulder-pan keyboard/pointer, neutral, camera/chat focus retaining writer, playground beyond native deadline,620-frame official save/reload/playback. Native498b7d6:123 affected software cases and actual saved620-frame native dataset recovery twice without a writer or catalog growth. See individual-sim-playground-recording-acceptance.json.",
+      "remaining": "Other named joints, mobile profiles, versioned mobile ROSMASTER arm/base and shared interactive recording remain unqualified."
     },
     {
       "id": "private_room",
       "status": "simulation-verified",
-      "evidence": "Actual4c82ada browser: My Room baseline and all3robots visible at initial framing; parsed native model plus46freshpostparse state packets; orbit/zoom changes14.6%nonHUDpixels while physics time/observations and hardware controller state remain unchanged. Native top/inside and3robot-eye images rendered at time0. Personal assets stay local.",
-      "remaining": "Photo-corrected/editable scene runtime and collision tests remain; clutter overlay still empty and physical registration provisional. Headless SwiftShader model initialization took about65s; Mac/device performance unqualified."
+      "evidence": "Actual9c36c9f/native65603d0 browser: My Room baseline and all3robots visible; real model plus22freshpostparse packets; camera changes23.698%pixels; worldtime0,observations and physical generations unchanged. Native top/inside and3robot-eye images rendered at time0. Private assets remain local.",
+      "remaining": "Photo-corrected/editable scene runtime and collisions remain; clutter overlay empty, physical registration provisional. Headless282MiB model initialization about161s; actual Mac/device performance unqualified."
     },
     {
       "id": "sensor_rviz",
@@ -83,7 +83,7 @@
     {
       "id": "individual_so101_simulation_recording",
       "status": "simulation-verified",
-      "evidence": "Common66ce2c3/native65603d0: +1.3978deg shoulder-pan keyboard before and -1.2000deg touch during record;181frames, official native save/readback and actual play/pause/state/action/reload. Same owner; codex_agent/TECHNICAL/unknown outcome/excluded from training. See integration verification individual-sim-recording-acceptance.json. Common9e0db98 episode29b1c5c300664381a386fafd43f0b18a: STOP while held, native save and actual play/pause/reload; fresh owner plus OS key repeat cannot resume physics. STOP acknowledgement has unchanged measured state/frame counter afterwards. See individual-sim-stop-recording-acceptance.json.",
+      "evidence": "Common1292b1d/native25d8aab episode7821a640f6c24a00aa00ceaae9401ead: keyboard shoulder-pan+1.7978deg before record,pointer-1.5761deg during; camera navigation clears held input and retains owner/recording, assistant typing retains owner; world reaches25s beyond native task deadline.620frames all decoded,111distinct; native save/readback and actual play/pause/catalog/reload. Actorcodex_agent,TECHNICAL,taskunknown,excluded. Actual recovery on498b7d6 reused same native ID,unchanged dataset and catalog count. Earlier STOP-held/OSrepeat proof remains scoped to common9e0db98/native656. See individual-sim-playground-recording-acceptance.json.",
       "remaining": "Other joints and robot profiles, shared recording and physical SO101 acceptance remain separate. Headless SwiftShader 3D teardown/navigation exceeded15s; actual Mac performance is unqualified."
     }
   ],
