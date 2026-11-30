@@ -12,6 +12,7 @@ import { LidarReadings } from './LidarReadings';
 import {InputMode,useInputMode} from './So101Control';
 import {RecordingDataset} from './RecordingDataset';
 import {StudioPreview} from './StudioPreview';
+import {TankPreview} from './TankPreview';
 
 export function RobotControl({robot, session, retain, task, actions, openTask, control, onControlView,controlSession,retainControl,onView,controlActions,view,motionReason,onStationaryRecord}: any) {
   const current = session?.robot_id === robot && ['demonstrations','manual-control'].includes(session.project_id) ? session : null;
@@ -55,7 +56,7 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
 
 function ControlCamera({robot, session,onView,role = 'top'}: any) {
   function switchView(value:string) {onView?.({robot_id:robot,camera_role:value,route:'Robots',section:'control'});}
-  return <div className="operator-camera">{robot==='so101'&&<StudioPreview recording={session?.recording.active}/>}{robot === 'so101' && <div className="operator-camera-tabs">
+  return <div className="operator-camera">{robot==='so101'&&<StudioPreview recording={session?.recording.active}/>}{robot==='tank'&&<TankPreview/>}{robot === 'so101' && <div className="operator-camera-tabs">
     <Button variant={role === 'top' ? 'secondary' : 'ghost'} onClick={() => switchView('top')}>Workspace camera</Button>
     <Button variant={role === 'wrist' ? 'secondary' : 'ghost'} onClick={() => switchView('wrist')}>Gripper camera</Button>
   </div>}<CameraTile key={`${robot}/${role}`} robot={robot} role={robot === 'so101' ? role : 'front'} refreshMs={200}
