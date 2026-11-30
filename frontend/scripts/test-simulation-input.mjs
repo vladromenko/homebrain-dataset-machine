@@ -65,11 +65,11 @@ function inputControls() {
   const source=fs.readFileSync(new URL('../src/features/SimulationInput.tsx',import.meta.url),'utf8')+'\nexport {installInput};';
   const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   const doc={hidden:false,activeElement:null,querySelector:()=>null,addEventListener:(name,fn)=>{handlers[name]=fn;},removeEventListener:()=>{}};
-  vm.runInNewContext(compiled,{exports,require:()=>({}),document:doc,window:{addEventListener:()=>{},removeEventListener:()=>{}},setInterval:()=>1,clearInterval:()=>{}});
+  vm.runInNewContext(compiled,{exports,require:()=>({}),document:doc,window:{addEventListener:()=>{},removeEventListener:()=>{}},setInterval:()=>1,clearInterval:()=>{},MutationObserver:class{observe(){}disconnect(){}}});
   const sim={owned:true,neutral:()=>{},command:name=>{if(name==='pause')sim.owned=false;}},live={current:{sim,robot:'tank',joint:0}};
   const cleanup=exports.installInput(live,keys,()=>{});
   const event=(code,repeat=false)=>({code,repeat,preventDefault:()=>{}});
-  return {handlers,keys,sim,cleanup,event};
+  return {handlers,keys,sim,cleanup,event,doc};
 }
 
 test('OS key repeat after STOP and a new claim cannot resume a held direction',()=>{
@@ -109,4 +109,55 @@ test('STOP prevents further local targets before native acknowledgement arrives'
   assert(!value.owned);assert(!value.holding.current);assert.equal(value.target.current,null);
   calls[0].resolve({owner:null,paused:true,input_epoch:'stopped',snapshot_monotonic_ns:30});await stopping;
   assert.equal(value.state.owner,null);
+});
+
+function focusControls() {
+  const handlers={},exports={},calls={clear:0,neutral:0,stop:0};let timer,mutation,focused=true,blocked=false;
+  const source=fs.readFileSync(new URL('../src/features/useSimulation.ts',import.meta.url),'utf8')+'\nexport {installSimulationFocus};';
+  const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+  const doc={hidden:false,body:{},hasFocus:()=>focused,activeElement:{closest:()=>blocked},querySelector:()=>null,
+    addEventListener:(name,fn)=>{handlers[name]=fn;},removeEventListener:()=>{}};
+  const win={addEventListener:(name,fn)=>{handlers[name]=fn;},removeEventListener:()=>{}};
+  vm.runInNewContext(compiled,{exports,require:()=>({}),document:doc,window:win,
+    setTimeout:fn=>{timer=fn;return 1;},clearTimeout:()=>{timer=null;},
+    MutationObserver:class{constructor(fn){mutation=fn;}observe(){}disconnect(){}}});
+  const cleanup=exports.installSimulationFocus(Object.fromEntries(Object.keys(calls).map(name=>[name,()=>{calls[name]++;}])));
+  return {calls,handlers,doc,cleanup,mutation:()=>mutation(),flush:()=>timer?.(),
+    focus:value=>{focused=value;},block:value=>{blocked=value;}};
+}
+
+test('native camera focus clears held input while retaining the simulation writer owner',()=>{
+  const f=focusControls();f.handlers.blur();assert.equal(f.calls.clear,1);f.flush();
+  assert.equal(f.calls.neutral,1);assert.equal(f.calls.stop,0);f.cleanup();
+});
+
+test('leaving the browser still releases the simulation owner',()=>{
+  const f=focusControls();f.focus(false);f.handlers.blur();f.flush();
+  assert.equal(f.calls.stop,1);assert.equal(f.calls.neutral,0);f.cleanup();
+});
+
+test('chat and dialog DOM updates neutralize once per focus transition without ending capture',()=>{
+  const f=focusControls();f.block(true);f.handlers.focusin();f.mutation();f.mutation();
+  assert.equal(f.calls.neutral,1);assert.equal(f.calls.stop,0);
+  f.block(false);f.handlers.focusin();f.block(true);f.mutation();assert.equal(f.calls.neutral,2);f.cleanup();
+});
+
+test('hidden pages stop even if their DOM still reports focus',()=>{
+  const f=focusControls();f.doc.hidden=true;f.handlers.visibilitychange();assert.equal(f.calls.stop,1);f.cleanup();
+});
+
+test('typing focus clears keyboard holds before focus can return to a robot button',()=>{
+  const f=inputControls();f.handlers.keydown(f.event('KeyW'));assert(f.keys.current.size);
+  f.doc.activeElement={closest:()=>true};f.handlers.focusin();assert.equal(f.keys.current.size,0);f.cleanup();
+});
+
+
+test('startup retains the chosen interaction mode across an old native status response',async()=>{
+  const {value,calls}=controller();value.interactionMode='playground_v1';
+  const pending=value.command('start');calls[0].resolve({});await new Promise(setImmediate);
+  value.accept({owner:null,interaction_mode:'bounded_task_v1',snapshot_monotonic_ns:20});
+  calls[1].resolve({owner:value.owner});await new Promise(setImmediate);
+  assert.equal(calls[2].body.arguments.interaction_mode,'playground_v1');
+  calls[2].resolve({owner:value.owner,interaction_mode:'playground_v1',snapshot_monotonic_ns:30});await pending;
+  assert.equal(value.interactionMode,'playground_v1');assert.equal(value.holding.current,false);
 });

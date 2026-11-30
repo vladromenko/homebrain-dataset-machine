@@ -35,14 +35,16 @@ function installInput(live:any,keys:any,setJoint:any) {
     }
   };
   const up=(event:KeyboardEvent)=>{if(keys.current.has(event.code)){keys.current.delete(event.code);if(!keys.current.size)release();}};
+  const focus=()=>{if(blocked()&&keys.current.size)release();};
+  const observer=new MutationObserver(focus);observer.observe(document.body,{childList:true,subtree:true});
   const timer=setInterval(()=>{
     const value=live.current;if(!keys.current.size)return;
     if(!value.sim.owned||blocked()||document.hidden){release();return;}
     const target=targetFor(value,keys.current);
     if(target){value.sim.target.current=target;value.sim.holding.current=true;}
   },100);
-  document.addEventListener('keydown',down);document.addEventListener('keyup',up);window.addEventListener('blur',release);
-  return ()=>{clearInterval(timer);document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',release);release();};
+  document.addEventListener('focusin',focus);document.addEventListener('keydown',down);document.addEventListener('keyup',up);window.addEventListener('blur',release);
+  return ()=>{clearInterval(timer);observer.disconnect();document.removeEventListener('focusin',focus);document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',release);release();};
 }
 
 function targetFor({sim,robot,joint}:any,keys:Set<string>) {

@@ -19,6 +19,7 @@ export function Simulation({robot}: {robot: string}) {
     {state&&activeRobot(state,kind,robot)!==robot&&<p>{state.requested_profile?'Loading the native robot model…':`Select Take robot control to choose ${robot.toUpperCase()}.`}</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
     {kind==='shared'&&<SceneChoice sim={sim}/>}
+    {kind==='individual'&&<InteractionMode sim={sim}/>}
     <SimulationActions sim={sim} kind={kind}/>
     <div className="simulation-layout"><div className="simulation-view"><NativeWorld state={state} kind={kind}/></div>
       <div className="simulation-tools">
@@ -42,6 +43,14 @@ function NativeWorld({state,kind}:any) {
 function activeRobot(state:any,kind:string,fallback:string) {
   if(kind==='shared')return state?.selected||fallback;
   return ['so101','rosmaster','tank'].find(name=>state?.profile?.startsWith(name))||fallback;
+}
+
+function InteractionMode({sim}:any) {
+  return <label>Interaction<select aria-label="Simulation interaction" value={sim.state?.interaction_mode||'playground_v1'}
+    disabled={!sim.owned||sim.busy||!!sim.state?.requested_profile}
+    onChange={event=>sim.command('mode',{interaction_mode:event.target.value})}>
+    <option value="playground_v1">Open-ended playground</option><option value="bounded_task_v1">Bounded task episode</option>
+  </select></label>;
 }
 
 function SceneChoice({sim}:any) {

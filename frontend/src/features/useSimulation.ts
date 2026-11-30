@@ -12,8 +12,13 @@ export function useSimulation(robot: string, kind: string) {
 class SimulationControl {
   owner = `homebrain-sim-${crypto.randomUUID()}`; owned = false; active = false; closed = true;
   target: {current:number[]|null} = {current:null}; holding = {current:false}; state:any = null; sequence = 0; inputGeneration = 0;
+  interactionMode='playground_v1';
   show = (_value:any) => {}; fail = (_value:string) => {}; busy = (_value:boolean) => {};
-  constructor(public robot:string, public kind:string) {}
+  constructor(public robot:string, public kind:string) {
+    try {const saved=localStorage.getItem('homebrain.simulation.mode.v1.'+robot);
+      if(saved==='playground_v1'||saved==='bounded_task_v1')this.interactionMode=saved;
+    }catch{}
+  }
   call(command:string, values:any = {}) {
     return api(`${lab}/simulation/${this.kind}`, {command, arguments:{operator:this.owner, ...values}});
   }
@@ -21,6 +26,7 @@ class SimulationControl {
     if (!this.active || this.closed) return;
     if (value.snapshot_monotonic_ns && this.state?.snapshot_monotonic_ns > value.snapshot_monotonic_ns) return;
     if (this.state?.input_epoch && value.input_epoch !== this.state.input_epoch) this.clear();
+    if(value.interaction_mode)this.interactionMode=value.interaction_mode;
     this.state=value; this.show(value);
     if (this.owned && value.owner !== this.owner) {this.owned=false; this.clear();}
   }
@@ -30,7 +36,8 @@ class SimulationControl {
   }
   async command(name:string, values:any = {}) {
     this.busy(true); this.fail('');
-    if (['scene','select','reset','restore','close','start','pause'].includes(name)) this.clear();
+    const interactionMode=this.interactionMode;
+    if (['scene','select','reset','restore','close','start','pause','mode'].includes(name)) this.clear();
     if(name==='pause')this.owned=false;
     if(name==='close'){this.closed=true;this.owned=false;this.show({...this.state,viewer_closing:true});}
     try {
@@ -38,9 +45,10 @@ class SimulationControl {
       if (name==='start') {
         await this.call('start'); this.closed=false; await this.call('claim'); this.owned=true;
         value=await this.call(this.kind==='individual'?'profile':'select', this.kind==='individual'
-          ? {profile:this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`} : {agent:this.robot});
+          ? {profile:this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`,interaction_mode:interactionMode} : {agent:this.robot});
       } else if (name==='pause') {value=await this.call('release'); this.owned=false;}
       else value=await this.call(name,{seed:0,...values});
+      if(name==='mode')try{localStorage.setItem('homebrain.simulation.mode.v1.'+this.robot,value.interaction_mode);}catch{}
       if (name==='close') {this.closed=true; this.owned=false; this.state=null; this.show(null);}
       else this.accept(value);
     } catch (failure) {if(this.active){
@@ -87,15 +95,30 @@ function installSimulation(control:SimulationControl) {
     catch(failure) {if(control.active && control.owned) {control.stop(); control.fail(simulationFailure(failure));}}
     finally {inFlight=false;}
   }, 400);
-  const stop=()=>control.stop(), visibility=()=>{if(document.hidden) stop();};
-  const focus=()=>{if(document.activeElement?.closest('.assistant-slot') || document.querySelector('[role=dialog]')) stop();};
-  const observer=new MutationObserver(focus); observer.observe(document.body,{childList:true,subtree:true});
-  document.addEventListener('focusin',focus); window.addEventListener('homebrain-stop-simulation',stop);
-  window.addEventListener('blur',stop); document.addEventListener('visibilitychange',visibility);
+  const stop=()=>control.stop(),removeFocus=installSimulationFocus(control);
+  window.addEventListener('homebrain-stop-simulation',stop);
   return ()=>{
-    control.active=false; clearInterval(timer); observer.disconnect(); stop(); document.removeEventListener('focusin',focus);
-    window.removeEventListener('homebrain-stop-simulation',stop); window.removeEventListener('blur',stop);
-    document.removeEventListener('visibilitychange',visibility);
+    control.active=false; clearInterval(timer); removeFocus(); stop();
+    window.removeEventListener('homebrain-stop-simulation',stop);
+  };
+}
+
+function installSimulationFocus(control:SimulationControl) {
+  let blocked=false,blurTimer:ReturnType<typeof setTimeout>|undefined;
+  const focus=()=>{
+    const next=!!(document.activeElement?.closest('input,select,textarea,[contenteditable=true],.assistant-slot')||document.querySelector('[role=dialog]'));
+    if(next&&!blocked)void control.neutral();blocked=next;
+  };
+  const blur=()=>{
+    control.clear();clearTimeout(blurTimer);
+    blurTimer=setTimeout(()=>{if(document.hidden||!document.hasFocus())control.stop();else void control.neutral();},0);
+  };
+  const visibility=()=>{if(document.hidden)control.stop();};
+  const observer=new MutationObserver(focus);observer.observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('focusin',focus);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);
+  return ()=>{
+    clearTimeout(blurTimer);observer.disconnect();document.removeEventListener('focusin',focus);
+    window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);
   };
 }
 
