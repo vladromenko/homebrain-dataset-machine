@@ -39,10 +39,12 @@ class Manager:
             from ..workload import inspect, yield_inference
             load=await inspect(self.lab)
             if load['profile'] in ('Training','Native unavailable','Native transition'):
-                raise ValueError('RViz waits for native training/transition to finish and sensor ownership to be readable')
+                detail=json.dumps(load['native_readback_errors']) if load['native_readback_errors'] else load['profile']
+                raise ValueError('Native reservation is protected: '+detail+'. Retry RViz when the native station is ready.')
             await yield_inference(self.lab,native_transition=False)
-            if psutil.virtual_memory().available/2**30 < self.lab.config['min_available_gb']+1:
-                raise ValueError('RViz needs 1 GiB above the existing native memory reservation; recording keeps priority')
+            available=psutil.virtual_memory().available/2**30
+            if available < self.lab.config['min_available_gb']+1:
+                raise ValueError(f'RViz needs 1 GiB above the native {self.lab.config["min_available_gb"]} GiB reserve; available {available:.2f} GiB. Close an unused viewer or wait, then Retry RViz.')
             await asyncio.to_thread(self.prepare,robot_id,identifier)
             await asyncio.to_thread(process.start,'rviz',[sys.executable,'-m','homebrain.lab.rviz.session',str(self.folder/'request.json')],self.lab.config)
             self.touch();return self.status()

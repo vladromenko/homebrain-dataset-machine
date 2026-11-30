@@ -27,7 +27,7 @@ export function RvizViewer({robot='tank',captureId}:{robot?:string,captureId?:st
       <DialogHeader><DialogTitle>{captureId?'REPLAY':'LIVE'} · {robot.toUpperCase()} · native RViz</DialogTitle></DialogHeader>
       <p>Observation only. Orbit, pan and zoom in RViz. Robot controls remain in Homebrain.</p>
       <p className="muted">Native robot frames are unregistered to the room and each other. Unavailable streams remain unavailable; no map is assumed.</p>
-      {error?<p role="alert">{error}</p>:state?.state==='running'?<iframe src="/lab/rviz/" title="Native RViz sensor viewer" style={{width:'100%',height:'66vh',minHeight:320,border:0}}/>:
+      {error?<div><p role="alert">{error}</p><Button onClick={begin}>Retry RViz</Button></div>:state?.state==='running'?<iframe src="/lab/rviz/" title="Native RViz sensor viewer" style={{width:'100%',height:'66vh',minHeight:320,border:0}}/>:
         <p role="status">{state?.state==='failed'||state?.state==='interrupted'||state?.state==='closed'?state.message||state.reason:'Starting native RViz…'}</p>}
       <Button variant="outline" onClick={close}>Close RViz</Button>
     </DialogContent></Dialog></>;
