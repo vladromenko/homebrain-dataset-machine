@@ -33,7 +33,7 @@ class Session:
             raise ValueError('Remote-view packages differ from the qualified lock; no automatic upgrade attempted')
         inspected=json.loads(subprocess.check_output(['docker','image','inspect',self.request['lock']['image']],timeout=8))[0]
         if inspected['Id']!=self.request['lock']['image']:raise ValueError('The pinned offline RViz image is unavailable')
-        if not self.request.get('simulation'):
+        if not (self.request.get('simulation') or self.request.get('simulation_replay')):
             configuration(self.folder,self.request['robot_id'])
             self.request['cad']=robot(Path(self.request['data']),self.folder,self.request['lock'])
         for name in ('fastdds-reader.xml','replay-qos.yaml'):(self.folder/name).write_bytes((ASSETS/name).read_bytes())

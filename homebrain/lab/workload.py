@@ -19,6 +19,12 @@ def active_job(job):
     return bool(job) and (not isinstance(job,dict) or job.get('state',job.get('status','running')) in LIVE_JOBS)
 
 
+def simulation_capture(fleet):
+    active=fleet.get('active')
+    row=next((item for item in fleet.get('records',[]) if item.get('id')==active),{})
+    return bool(active and row.get('domain')=='SIM' and row.get('kind')=='diagnostic_sim_rosbag')
+
+
 def activity(studio,explorer,ros,fleet):
     session=explorer.get('session',{})
     recording=studio.get('recording',{})
@@ -27,7 +33,7 @@ def activity(studio,explorer,ros,fleet):
     return {'studio':bool(recording.get('active')),'so101_control':bool(teleoperation.get('active')),
             'tank_recording':bool(session.get('recording')),'tank_control':bool(explorer.get('armed') or session.get('thread_active')),
             'rosmaster_recording':bool(ros_recording.get('thread_active')),
-            'rosmaster_control':bool(ros.get('armed')),'fleet':bool(fleet.get('active'))}
+            'rosmaster_control':bool(ros.get('armed')),'fleet':bool(fleet.get('active') and not simulation_capture(fleet))}
 
 
 def profile(lab,studio,explorer,recorders,errors):
@@ -52,9 +58,11 @@ async def inspect(lab):
     from .modality_profiles import identity,permissions
     configuration=identity(studio,explorer,recorders,lab.config)
     modalities=permissions(lab,selected_profile,configuration,available)
-    if any(errors):
+    simulated_capture=simulation_capture(fleet)
+    if any(errors) or simulated_capture:
         modalities.update({name:False for name in ('text','vision','asr','tts','indexing')})
     return {'profile': selected_profile, 'inference_permitted': modalities['text'],'modalities':modalities,'native_configuration_sha256':configuration,
+            'simulation_sensor_recording':simulated_capture,
             'available_gib': round(available, 2), 'reservation_gib': lab.config['min_available_gb'],
             'qualification': 'not_required' if selected_profile=='Idle' else 'modality_specific_attended_check_required',
             'native_readback_errors':[{'owner':owner,'path':path,'error':error} for (owner,path),error in zip(routes,errors) if error]}

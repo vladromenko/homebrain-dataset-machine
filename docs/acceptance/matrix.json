@@ -163,5 +163,15 @@
       "remaining": "Shared My Room selected SO101 and control/record under RViz verified. Separate candidate robot visuals rendered for all3. Individual contexts and native SIM MCAP require their own acceptance; diagnostic2Hz cap, physical calibration and heavy AI concurrency remain unqualified."
     }
   ],
-  "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
+  "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)",
+  "source_checkpoint": {
+    "status": "WIP_NOT_INSTALLED",
+    "native_source": "f6ab9aabb9c0e737298a0924befa42741a948f37",
+    "installed_common": "dfb2f71282eb39cae1ab3a4b1dff4d2a44775f06",
+    "installed_native": "2bc660d4350ce3c934f61db4656908f2b7d18416",
+    "common_tests": 335,
+    "native_capture_tests": 16,
+    "affected_sdk_tests": 33,
+    "remaining": "Actual native SIM MCAP save/reload/RViz, individual contexts, producer/timeline recovery and source/episode correlation are not established by offline fixtures."
+  }
 }

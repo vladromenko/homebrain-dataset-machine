@@ -7,6 +7,8 @@ import { SimulationRecording } from './SimulationRecording';
 import { SimulationInput } from './SimulationInput';
 import { RoomArrangement } from './RoomArrangement';
 import { RvizViewer } from './RvizViewer';
+import {ObservationCapture} from './ObservationCapture';
+import {ReplayCatalog} from './ReplayViewer';
 
 export function Simulation({robot}: {robot: string}) {
   const [kind, setKind] = useState('individual');
@@ -35,8 +37,16 @@ export function Simulation({robot}: {robot: string}) {
         <SimulationInput sim={sim} robot={activeRobot(state,kind,robot)}/>
       </div></div>
     {(sim.error||state?.error) && <p role="alert">{sim.error||state.error}</p>}
+    {state?.world_id&&!state.viewer_closed&&<SimulationSensors kind={kind} state={state}/>}
     <p className="muted">Camera navigation and typing release held input. Leaving or hiding the browser releases control; select Take robot control to reclaim it. Simulated evidence is separate from physical data.</p>
   </Card>;
+}
+
+function SimulationSensors({kind,state}:any) {
+  const [open,setOpen]=useState(false);
+  return <details onToggle={event=>setOpen(event.currentTarget.open)}><summary>Sensor MCAP · simulation diagnostics</summary>
+    {open&&<><ObservationCapture key={`${kind}:${state.world_id}:${state.timeline_id}`} simulation={{kind,world_id:state.world_id,timeline_id:state.timeline_id}}/><ReplayCatalog/></>}
+  </details>;
 }
 
 function NativeWorld({state,kind}:any) {

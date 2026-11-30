@@ -50,6 +50,7 @@ def reserve(config,simulation):
 
 def must_yield(state,load):
     if load['profile']=='Training':return True
-    if state.get('domain')=='SIM' and load['profile']!='Idle':return True
-    required=2. if state.get('domain')=='SIM' else load['reservation_gib']
+    simulated=state.get('domain')=='SIM' or bool(state.get('simulation_replay'))
+    if simulated and load['profile']!='Idle':return True
+    required=2. if simulated else load['reservation_gib']
     return load['available_gib']<required

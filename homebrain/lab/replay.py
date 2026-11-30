@@ -75,8 +75,9 @@ def install(api, lab):
     @api.get('/api/lab/v1/replays')
     async def catalog():
         native = await lab.native.request('explorer', '/api/fleet/captures')
-        keys = ('id', 'phase', 'created_at', 'kind', 'training_eligible', 'requested_seconds','quality')
-        return {'captures': [{key: row.get(key) for key in keys} for row in native['records']]}
+        keys = ('id', 'phase', 'created_at', 'kind', 'domain', 'training_eligible', 'requested_seconds','recording_actor','quality')
+        return {'captures': [{**{key: row.get(key) for key in keys},
+            'simulation':{key:row.get('sim_observation_context',{}).get(key) for key in ('kind','world_id','timeline_id','robots')} if row.get('domain')=='SIM' else None} for row in native['records']]}
 
     @api.post('/api/lab/v1/replays/{identifier}')
     async def derive(identifier: str):

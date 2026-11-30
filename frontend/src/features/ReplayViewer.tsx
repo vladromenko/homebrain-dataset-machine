@@ -19,10 +19,10 @@ export function ReplayCatalog() {
   return <>
     <div className="list-heading"><h2>Sensor archives & 3D replay</h2><span>Native MCAP · observation evidence</span></div>
     <div className="task-list">{records.map(record => <Card className="task-row" key={record.id}>
-      <div><h3>{record.kind}</h3><p>{record.id} · {record.requested_seconds} s · {record.phase}</p>
+      <div><h3>{record.domain||'REAL'} · {record.kind}</h3><p>{record.id} · {record.requested_seconds} s · {record.phase}</p>
         <p>Diagnostic evidence · training ineligible · native coordinate frames</p><CaptureQuality quality={record.quality} phase={record.phase}/></div>
-      <Button variant="outline" disabled={record.phase !== 'complete'} onClick={() => setSelected(record.id)}>Open replay</Button>
-      {record.phase==='complete'&&<RvizViewer captureId={record.id}/>}
+      {record.domain!=='SIM'&&<Button variant="outline" disabled={record.phase !== 'complete'} onClick={() => setSelected(record.id)}>Open replay</Button>}
+      {record.phase==='complete'&&<SavedRviz record={record}/>}
     </Card>)}</div>
     <Dialog open={!!selected} onOpenChange={value => {if (!value) setSelected(null);}}>
       <DialogContent className="replay-dialog"><DialogHeader><DialogTitle>Native sensor replay</DialogTitle></DialogHeader>
@@ -30,6 +30,13 @@ export function ReplayCatalog() {
       </DialogContent>
     </Dialog>
   </>;
+}
+
+function SavedRviz({record}:any) {
+  const [robot,setRobot]=useState(record.simulation?.robots?.[0]||'tank');
+  return <div>{record.domain==='SIM'&&<label>Robot<select aria-label="MCAP replay robot" value={robot} onChange={event=>setRobot(event.target.value)}>
+    {(record.simulation?.robots||[]).map((name:string)=><option key={name} value={name}>{name.toUpperCase()}</option>)}
+  </select></label>}<RvizViewer robot={robot} captureId={record.id} simulationReplay={record.domain==='SIM'}/></div>;
 }
 
 function Replay({identifier}: {identifier: string}) {

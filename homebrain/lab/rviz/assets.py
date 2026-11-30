@@ -27,11 +27,14 @@ def capture(data, identifier):
     if bag.is_symlink() or not bag.resolve().is_relative_to(folder.resolve()):raise ValueError('Invalid bag path')
     metadata=yaml.safe_load((bag/'metadata.yaml').read_text())['rosbag2_bagfile_information']
     topics=[row['topic_metadata'] for row in metadata['topics_with_message_count'] if row['message_count']]
-    if not topics or not all(observation_topic(row) for row in topics):
+    from . import sim_replay
+    context=manifest.get('sim_observation_context') if manifest.get('domain')=='SIM' else None
+    if not topics or not all(sim_replay.observation_topic(row,context) if context else observation_topic(row) for row in topics):
         raise ValueError('RViz replay accepts only native observation topics; actuator/service topics are forbidden')
     files=metadata['relative_file_paths']
     if not files or any(Path(name).name!=name or (bag/name).is_symlink() for name in files):
         raise ValueError('Invalid native bag storage files')
+    if context:sim_replay.verify_bag(bag,manifest,files)
     return str(bag),[row['name'] for row in topics]
 
 

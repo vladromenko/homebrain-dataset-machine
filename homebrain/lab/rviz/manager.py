@@ -8,7 +8,7 @@ from pathlib import Path
 import psutil
 from ... import process
 from .assets import ASSETS, capture
-from . import sim_assets,sim_runtime
+from . import sim_assets,sim_runtime,sim_replay
 
 
 class Manager:
@@ -40,13 +40,15 @@ class Manager:
                 self.touch();return current
             from ..workload import inspect, yield_inference
             load=await inspect(self.lab)
-            if simulation_kind and load['profile']!='Idle':raise ValueError('Simulation RViz yields to physical control, recording and native transitions. Retry when the station is idle.')
+            saved=sim_replay.manifest(Path(self.lab.config['native_data_root']),identifier) if identifier else None
+            simulation_scope=bool(simulation_kind or saved)
+            if simulation_scope and load['profile']!='Idle':raise ValueError('Simulation RViz yields to physical control, recording and native transitions. Retry when the station is idle.')
             if load['profile'] in ('Training','Native unavailable','Native transition'):
                 detail=json.dumps(load['native_readback_errors']) if load['native_readback_errors'] else load['profile']
                 raise ValueError('Native reservation is protected: '+detail+'. Retry RViz when the native station is ready.')
             await yield_inference(self.lab,native_transition=False)
             available=psutil.virtual_memory().available/2**30
-            reserve=sim_runtime.reserve(self.lab.config,simulation_kind)
+            reserve=sim_runtime.reserve(self.lab.config,simulation_scope)
             budget=1.5 if simulation_kind else 1.
             if available < reserve+budget:
                 raise ValueError(f'RViz needs {budget:g} GiB above its {reserve:g} GiB buffer; available {available:.2f} GiB. Close an unused viewer or wait, then Retry RViz.')
@@ -56,8 +58,9 @@ class Manager:
 
     def prepare(self, robot_id, identifier, simulation_kind=None, world_id=None, timeline_id=None):
         if simulation_kind and identifier:raise ValueError('Select one observation source')
-        if robot_id not in (('so101','tank','rosmaster') if simulation_kind else ('tank','rosmaster')):raise ValueError('No native SO101 ROS sensor producer is installed; use its shared Studio cameras')
         data=Path(self.lab.config['native_data_root']).resolve()
+        saved=sim_replay.manifest(data,identifier) if identifier else None
+        if robot_id not in (('so101','tank','rosmaster') if simulation_kind or saved else ('tank','rosmaster')):raise ValueError('No native SO101 ROS sensor producer is installed; use its shared Studio cameras')
         bag,topics=capture(data,identifier) if identifier else (None,[])
         request={'robot_id':robot_id,'capture_id':identifier,'bag':bag,'topics':topics,
             'data':str(data),'folder':str(self.folder),'session_id':uuid.uuid4().hex,
@@ -65,10 +68,12 @@ class Manager:
         if simulation_kind:
             request['native_sim_root']=sim_runtime.source(self.lab.config)
             request['simulation']=sim_assets.prepare(self.folder,simulation_kind,world_id,timeline_id,robot_id)
+        if saved:request['simulation_replay']=sim_replay.prepare(self.folder,data,saved,robot_id)
         (self.folder/'request.json').write_text(json.dumps(request))
         self.write({'state':'starting','robot_id':robot_id,'capture_id':identifier,
             'domain':'SIM' if simulation_kind else 'REPLAY' if identifier else 'LIVE','ros_domain':74 if simulation_kind else 75 if identifier else 73,
-            'simulation':request.get('simulation'),'use_sim_time':bool(identifier or simulation_kind),'opened_at':time.time(),'session_id':request['session_id']})
+            'simulation':request.get('simulation'),'simulation_replay':request.get('simulation_replay'),
+            'use_sim_time':bool(identifier or simulation_kind),'opened_at':time.time(),'session_id':request['session_id']})
 
     def write(self, state):
         (self.folder/'status.json').write_text(json.dumps(state))

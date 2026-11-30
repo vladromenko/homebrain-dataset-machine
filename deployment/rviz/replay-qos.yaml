@@ -3,3 +3,53 @@
   durability: transient_local
   history: keep_last
   depth: 1
+/homebrain_sim/shared/so101/rgb_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/shared/rosmaster/rgb_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/shared/rosmaster/depth_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/shared/tank/rgb_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/shared/tank/depth_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/individual/so101/rgb_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/individual/rosmaster/rgb_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/individual/rosmaster/depth_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/individual/tank/rgb_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/homebrain_sim/individual/tank/depth_info:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
