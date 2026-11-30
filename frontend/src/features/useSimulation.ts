@@ -45,23 +45,24 @@ class SimulationControl {
       if (name==='start') {
         await this.call('start'); this.closed=false; await this.call('claim'); this.owned=true;
         value=await this.call(this.kind==='individual'?'profile':'select', this.kind==='individual'
-          ? {profile:this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`,interaction_mode:interactionMode} : {agent:this.robot});
+          ? {profile:this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`,interaction_mode:interactionMode} : {agent:this.robot,interaction_mode:interactionMode});
       } else if (name==='pause') {value=await this.call('release'); this.owned=false;}
       else value=await this.call(name,{seed:0,...values});
       if(name==='mode')try{localStorage.setItem('homebrain.simulation.mode.v1.'+this.robot,value.interaction_mode);}catch{}
       if (name==='close') {this.closed=true; this.owned=false; this.state=null; this.show(null);}
       else this.accept(value);
+      return true;
     } catch (failure) {if(this.active){
       if(name==='close')this.show({...this.state,viewer_closed:true});
       this.fail(simulationFailure(failure));
-    }}
+    }return false;}
     finally {if(this.active) this.busy(false);}
   }
   async neutral() {
     this.clear();
     if (!this.owned) return;
     const generation=this.inputGeneration;
-    try {this.accept(await this.call(this.kind==='individual'?'neutral':'pause'));}
+    try {this.accept(await this.call('neutral'));}
     catch (failure) {if(this.owned&&generation===this.inputGeneration){this.stop();if(this.active)this.fail(simulationFailure(failure));}}
   }
   stop() {
@@ -76,7 +77,7 @@ class SimulationControl {
       sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns}:{};
     const generation=this.inputGeneration;
     try {
-      const value=await this.call(input?(this.kind==='individual'?'input':'target'):'heartbeat',values);
+      const value=await this.call(input?'input':'heartbeat',values);
       if(generation===this.inputGeneration)this.accept(value);
     } catch(failure) {if(generation===this.inputGeneration)throw failure;}
   }

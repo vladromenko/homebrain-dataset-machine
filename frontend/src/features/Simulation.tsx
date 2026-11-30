@@ -10,22 +10,26 @@ export function Simulation({robot}: {robot: string}) {
   const [kind, setKind] = useState('individual');
   const sim = useSimulation(robot, kind);
   const state = sim.state;
+  async function switchWorld(next:string) {
+    if(state&&!await sim.command('close'))return;
+    setKind(next);
+  }
   return <Card className="settings-card simulation">
     <div className="list-heading"><Badge variant="secondary">SIMULATION ONLY</Badge>
-      <select value={kind} onChange={event => setKind(event.target.value)} aria-label="Simulation world">
+      <select value={kind} disabled={sim.busy||state?.recording||state?.finalizing} onChange={event => switchWorld(event.target.value)} aria-label="Simulation world">
         <option value="individual">Individual robot</option><option value="shared">Shared world</option>
       </select></div>
     <h2>Native MuJoCo · {activeRobot(state,kind,robot).toUpperCase()}</h2>
     {state&&activeRobot(state,kind,robot)!==robot&&<p>{state.requested_profile?'Loading the native robot model…':`Select Take robot control to choose ${robot.toUpperCase()}.`}</p>}
     <p>Robot control uses the controls below. Camera navigation in the native 3D viewer changes only your view. Dynamics are not hardware calibrated.</p>
     {kind==='shared'&&<SceneChoice sim={sim}/>}
-    {kind==='individual'&&<InteractionMode sim={sim}/>}
+    <InteractionMode sim={sim}/>
+    {kind==='shared'&&<SharedRobotChoice sim={sim}/>}
     <SimulationActions sim={sim} kind={kind}/>
     <div className="simulation-layout"><div className="simulation-view"><NativeWorld state={state} kind={kind}/></div>
       <div className="simulation-tools">
-        {kind==='individual'&&<SimulationRecording sim={sim}/>}
-        {kind==='shared'&&<p>Interactive shared-world recording is not available yet.</p>}
-        {kind==='individual'?<SimulationInput sim={sim} robot={robot}/>:<Targets sim={sim} kind={kind} robot={robot}/>}
+        <SimulationRecording sim={sim}/>
+        <SimulationInput sim={sim} robot={activeRobot(state,kind,robot)}/>
       </div></div>
     {(sim.error||state?.error) && <p role="alert">{sim.error||state.error}</p>}
     <p className="muted">Camera navigation and typing release held input. Leaving or hiding the browser releases control; select Take robot control to reclaim it. Simulated evidence is separate from physical data.</p>
@@ -47,7 +51,7 @@ function activeRobot(state:any,kind:string,fallback:string) {
 
 function InteractionMode({sim}:any) {
   return <label>Interaction<select aria-label="Simulation interaction" value={sim.state?.interaction_mode||'playground_v1'}
-    disabled={!sim.owned||sim.busy||!!sim.state?.requested_profile}
+    disabled={!sim.owned||sim.busy||!!(sim.state?.requested_profile||sim.state?.requested_scene)}
     onChange={event=>sim.command('mode',{interaction_mode:event.target.value})}>
     <option value="playground_v1">Open-ended playground</option><option value="bounded_task_v1">Bounded task episode</option>
   </select></label>;
@@ -73,21 +77,10 @@ function SimulationActions({sim, kind}: any) {
     </Button>)}</div></>;
 }
 
-function Targets({sim, kind, robot}: any) {
-  const state = sim.state;
-  const view = kind === 'individual' ? state : state?.world?.robots?.[robot];
-  const limits = view?.limits;
-  if (!limits || !sim.owned || state?.requested_profile || state?.requested_scene || activeRobot(state,kind,robot)!==robot) return null;
-  const initial = kind === 'individual' ? state.target : robot === 'so101' ? view.observation : limits[0].map(() => 0);
-  return <div className="sim-targets"><h3>Manual model targets</h3>
-    <p>Adjust a channel and hold Apply targets.</p>
-    {limits[0].map((low: number, index: number) => <label key={index}>Channel {index + 1}
-      <input type="range" min={low} max={limits[1][index]} step={(limits[1][index] - low) / 200}
-        defaultValue={initial?.[index] ?? 0} onChange={event => sim.setTarget(index, Number(event.target.value), initial)}/>
-    </label>)}
-    <Button onPointerDown={() => {sim.target.current ||= initial; sim.holding.current = true;}}
-      onPointerUp={()=>sim.neutral()} onPointerCancel={()=>sim.neutral()} onPointerLeave={()=>sim.neutral()}>
-      Hold to apply targets
-    </Button>
-  </div>;
+function SharedRobotChoice({sim}:any) {
+  return <label>Robot<select aria-label="Shared simulation robot" value={sim.state?.selected||'so101'}
+    disabled={!sim.owned||sim.busy||!!sim.state?.requested_scene}
+    onChange={event=>sim.command('select',{agent:event.target.value})}>
+    {['so101','rosmaster','tank'].map(name=><option key={name} value={name}>{name.toUpperCase()}</option>)}
+  </select></label>;
 }

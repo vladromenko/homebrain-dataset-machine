@@ -28,6 +28,19 @@ def test_routes_use_fixed_native_receipts_and_bounded_windows():
     assert native.request.await_count==count
 
 
+def test_shared_group_routes_are_read_only_native_identities():
+    native=SimpleNamespace(request=AsyncMock(return_value={'records':[],'read_only':True}))
+    app=FastAPI();playback.install(app,SimpleNamespace(native=native));client=TestClient(app);ident='b'*32
+    assert client.get('/api/lab/v1/explorer-shared-episodes').status_code==200
+    native.request.assert_awaited_with('explorer','/api/lab/shared-episodes')
+    assert client.get('/api/lab/v1/explorer-shared-episodes/'+ident).status_code==200
+    native.request.assert_awaited_with('explorer','/api/lab/shared-episodes/'+ident)
+    count=native.request.await_count
+    assert client.get('/api/lab/v1/explorer-shared-episodes/not-an-id').status_code==404
+    assert client.post('/api/lab/v1/explorer-shared-episodes/'+ident,json={}).status_code==405
+    assert native.request.await_count==count
+
+
 def test_video_range_is_preserved_and_stream_closed_without_whole_video_buffering():
     async def run():
         class RangeStream(httpx.AsyncByteStream):

@@ -1469,6 +1469,9 @@ th,td {
 .simulation-tools .robot-tabs {gap:6px;margin:12px 0;}
 .simulation-tools button {min-height:40px;}
 .simulation-tools h3 {margin:10px 0;}
+.shared-episode {overflow-wrap:anywhere;}
+.shared-episode>div {min-width:0;width:100%;}
+.shared-episode .robot-tabs {flex-wrap:wrap;}
 @media(max-width:950px) {
  .simulation-layout {grid-template-columns:1fr;}
  .simulation-view iframe {height:min(45vh,420px)!important;min-height:240px!important;}

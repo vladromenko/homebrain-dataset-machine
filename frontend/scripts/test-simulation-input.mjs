@@ -5,13 +5,13 @@ import vm from 'node:vm';
 import {randomUUID} from 'node:crypto';
 import ts from 'typescript';
 
-function controller() {
+function controller(kind='individual') {
   const calls=[],exports={};
   const api=(path,body)=>new Promise((resolve,reject)=>calls.push({path,body,resolve,reject}));
   const source=fs.readFileSync(new URL('../src/features/useSimulation.ts',import.meta.url),'utf8')+'\nexport {SimulationControl};';
   const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
   vm.runInNewContext(compiled,{exports,crypto:{randomUUID},require:name=>name==='react'?{}:{api,lab:'/api/lab/v1'}});
-  const value=new exports.SimulationControl('so101','individual');value.active=true;value.owned=true;
+  const value=new exports.SimulationControl('so101',kind);value.active=true;value.owned=true;
   value.closed=false;
   value.state={owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:10};
   value.target.current=[1,0,0,0,0,0];value.holding.current=true;
@@ -160,4 +160,23 @@ test('startup retains the chosen interaction mode across an old native status re
   assert.equal(calls[2].body.arguments.interaction_mode,'playground_v1');
   calls[2].resolve({owner:value.owner,interaction_mode:'playground_v1',snapshot_monotonic_ns:30});await pending;
   assert.equal(value.interactionMode,'playground_v1');assert.equal(value.holding.current,false);
+});
+
+
+test('shared neutral retains ownership and uses the native hold rather than whole-world STOP',async()=>{
+  const {value,calls}=controller('shared'),pending=value.neutral();
+  assert.equal(calls[0].body.command,'neutral');assert(value.owned);assert.equal(value.holding.current,false);
+  calls[0].resolve({owner:value.owner,input_epoch:'shared-held-cleared',snapshot_monotonic_ns:20});await pending;
+  assert(value.owned);assert.equal(value.state.input_epoch,'shared-held-cleared');
+});
+
+test('shared keyboard targets use ownership epochs and fresh native snapshots',async()=>{
+  const {value,calls}=controller('shared'),pending=value.poll();
+  assert.equal(calls[0].body.command,'input');assert.equal(calls[0].body.arguments.input_epoch,'before-release');
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:20});await pending;
+});
+
+test('failed close reports failure so a world switch retains its current native owner context',async()=>{
+  const {value,calls}=controller(),pending=value.command('close');calls[0].reject(Error('Native close unacknowledged'));
+  assert.equal(await pending,false);assert(value.closed);
 });

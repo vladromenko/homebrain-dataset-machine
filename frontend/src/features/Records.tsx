@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ProjectJobs } from './ProjectJobs';
 import { ObservationCapture } from './ObservationCapture';
 import { EpisodePlayback } from './EpisodePlayback';
+import { SharedRecordings } from './SharedEpisodes';
 import { ReplayCatalog } from './ReplayViewer';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -22,7 +23,7 @@ export function Records({kind, overview}: any) {
     <p className="muted">Native identifiers and artifacts stay in their original stores.</p>
     {error && <p role="alert">{error}</p>}
     {kind === 'Jobs' ? <><Jobs jobs={jobs}/><ProjectJobs/></> : <>
-      <Datasets datasets={studio.datasets || []}/><ExplorerEpisodes episodes={explorer.episodes || []}/><ObservationCapture/><ReplayCatalog/>
+      <Datasets datasets={studio.datasets || []}/><SharedRecordings/><ExplorerEpisodes episodes={explorer.episodes || []}/><ObservationCapture/><ReplayCatalog/>
     </>}
   </div>;
 }
@@ -83,7 +84,7 @@ function ExplorerEpisodes({episodes}: any) {
 }
 
 function episodeDomain(profile: string) {
-  if (profile?.endsWith('_sim')) return 'SIMULATION';
+  if (profile?.endsWith('_sim')||profile?.endsWith('_sim_shared_interactive_v1')) return 'SIMULATION';
   if (/^(so101_pick_place|tank_dock|rosmaster_dock|rosmaster_pick_place)(_rgbd_lidar)?$/.test(profile)) return 'PHYSICAL';
   return 'NATIVE · DOMAIN UNKNOWN';
 }

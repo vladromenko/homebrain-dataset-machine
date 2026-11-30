@@ -36,6 +36,12 @@ async def video(lab,ident,request):
 
 
 def install(api,lab):
+    @api.get('/api/lab/v1/explorer-shared-episodes')
+    async def shared_groups():return await native(lab,'/api/lab/shared-episodes')
+
+    @api.get('/api/lab/v1/explorer-shared-episodes/{ident}')
+    async def shared_group(ident:str):return await native(lab,'/api/lab/shared-episodes/'+identity(ident))
+
     @api.get('/api/lab/v1/explorer-episodes/{ident}')
     async def receipt(ident:str):return await native(lab,'/api/lab/episodes/'+identity(ident))
 

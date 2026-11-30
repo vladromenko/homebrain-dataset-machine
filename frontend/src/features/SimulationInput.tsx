@@ -11,7 +11,7 @@ export function SimulationInput({sim,robot}:any) {
   const press=(key:string)=>keys.current.add(key),release=()=>{keys.current.clear();sim.neutral();};
   const buttons=arm?[['Minus','−'],['Equal','+'],['BracketLeft','Close gripper'],['BracketRight','Open gripper']]
     :[['KeyW','Forward'],['KeyS','Backward'],['KeyA','Turn left'],['KeyD','Turn right'],...(robot==='rosmaster'?[['KeyQ','Strafe left'],['KeyE','Strafe right']]:[])];
-  return <div className="simulation-input"><h3>Robot control · {robot.toUpperCase()}</h3>
+  return <div className="simulation-input"><h3>Robot control · {robot.toUpperCase()}{arm&&robot==='rosmaster'?' arm':''}</h3>
     {arm&&<label>Selected joint<select aria-label="Simulation selected joint" value={joint} onChange={event=>{release();setJoint(Number(event.target.value));event.currentTarget.blur();}}>
       {channels.map((name:string,index:number)=><option key={name} value={index}>{index+1} · {name.replaceAll('_',' ')}</option>)}
     </select></label>}
