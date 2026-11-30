@@ -75,7 +75,7 @@ def install(api, lab):
     @api.get('/api/lab/v1/replays')
     async def catalog():
         native = await lab.native.request('explorer', '/api/fleet/captures')
-        keys = ('id', 'phase', 'created_at', 'kind', 'training_eligible', 'requested_seconds')
+        keys = ('id', 'phase', 'created_at', 'kind', 'training_eligible', 'requested_seconds','quality')
         return {'captures': [{key: row.get(key) for key in keys} for row in native['records']]}
 
     @api.post('/api/lab/v1/replays/{identifier}')
