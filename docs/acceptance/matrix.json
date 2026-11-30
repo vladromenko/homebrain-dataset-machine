@@ -153,6 +153,14 @@
         "outputs/verification/sim-ros-dds-current-acceptance.json"
       ],
       "remaining": "Diagnostic 2 Hz sensors only. Deployed RViz and SIM MCAP need their independent acceptance; no physical motion or clock alignment claim."
+    },
+    {
+      "id": "simulated_native_rviz",
+      "status": "simulation_verified",
+      "evidence": [
+        "outputs/verification/sim-rviz-current-acceptance.json"
+      ],
+      "remaining": "Shared My Room selected SO101 and control/record under RViz verified. Separate candidate robot visuals rendered for all3. Individual contexts and native SIM MCAP require their own acceptance; diagnostic2Hz cap, physical calibration and heavy AI concurrency remain unqualified."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
