@@ -6,6 +6,7 @@ import { useSimulation } from './useSimulation';
 import { SimulationRecording } from './SimulationRecording';
 import { SimulationInput } from './SimulationInput';
 import { RoomArrangement } from './RoomArrangement';
+import { RvizViewer } from './RvizViewer';
 
 export function Simulation({robot}: {robot: string}) {
   const [kind, setKind] = useState('individual');
@@ -27,6 +28,7 @@ export function Simulation({robot}: {robot: string}) {
     <InteractionMode sim={sim}/>
     {kind==='shared'&&<SharedRobotChoice sim={sim}/>}
     <SimulationActions sim={sim} kind={kind}/>
+    {state?.world_id&&state?.timeline_id&&!state.viewer_closed&&!state.requested_scene&&!state.requested_profile&&<RvizViewer robot={activeRobot(state,kind,robot)} simulation={{kind,world_id:state.world_id,timeline_id:state.timeline_id}}/>}
     <div className="simulation-layout"><div className="simulation-view"><NativeWorld state={state} kind={kind}/></div>
       <div className="simulation-tools">
         <SimulationRecording sim={sim}/>

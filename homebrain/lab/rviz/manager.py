@@ -8,6 +8,7 @@ from pathlib import Path
 import psutil
 from ... import process
 from .assets import ASSETS, capture
+from . import sim_assets,sim_runtime
 
 
 class Manager:
@@ -29,37 +30,45 @@ class Manager:
         return {**state,'active':bool(active),'url':'/lab/rviz/','scope':'observation_only',
             'native_reservation_gib':self.lab.config['min_available_gb']}
 
-    async def open(self, robot_id, identifier=None):
+    async def open(self, robot_id, identifier=None, simulation_kind=None, world_id=None, timeline_id=None):
         async with self.lock:
             current=self.status()
             if current['active']:
-                if (current.get('robot_id'),current.get('capture_id'))!=(robot_id,identifier):
+                sim=current.get('simulation') or {}
+                if (current.get('robot_id'),current.get('capture_id'),sim.get('kind'),sim.get('world_id'),sim.get('timeline_id'))!=(robot_id,identifier,simulation_kind,world_id,timeline_id):
                     raise ValueError('Close the current RViz view before selecting another source')
                 self.touch();return current
             from ..workload import inspect, yield_inference
             load=await inspect(self.lab)
+            if simulation_kind and load['profile']!='Idle':raise ValueError('Simulation RViz yields to physical control, recording and native transitions. Retry when the station is idle.')
             if load['profile'] in ('Training','Native unavailable','Native transition'):
                 detail=json.dumps(load['native_readback_errors']) if load['native_readback_errors'] else load['profile']
                 raise ValueError('Native reservation is protected: '+detail+'. Retry RViz when the native station is ready.')
             await yield_inference(self.lab,native_transition=False)
             available=psutil.virtual_memory().available/2**30
-            if available < self.lab.config['min_available_gb']+1:
-                raise ValueError(f'RViz needs 1 GiB above the native {self.lab.config["min_available_gb"]} GiB reserve; available {available:.2f} GiB. Close an unused viewer or wait, then Retry RViz.')
-            await asyncio.to_thread(self.prepare,robot_id,identifier)
+            reserve=sim_runtime.reserve(self.lab.config,simulation_kind)
+            budget=1.5 if simulation_kind else 1.
+            if available < reserve+budget:
+                raise ValueError(f'RViz needs {budget:g} GiB above its {reserve:g} GiB buffer; available {available:.2f} GiB. Close an unused viewer or wait, then Retry RViz.')
+            await asyncio.to_thread(self.prepare,robot_id,identifier,simulation_kind,world_id,timeline_id)
             await asyncio.to_thread(process.start,'rviz',[sys.executable,'-m','homebrain.lab.rviz.session',str(self.folder/'request.json')],self.lab.config)
             self.touch();return self.status()
 
-    def prepare(self, robot_id, identifier):
-        if robot_id not in ('tank','rosmaster'):raise ValueError('No native SO101 ROS sensor producer is installed; use its shared Studio cameras')
+    def prepare(self, robot_id, identifier, simulation_kind=None, world_id=None, timeline_id=None):
+        if simulation_kind and identifier:raise ValueError('Select one observation source')
+        if robot_id not in (('so101','tank','rosmaster') if simulation_kind else ('tank','rosmaster')):raise ValueError('No native SO101 ROS sensor producer is installed; use its shared Studio cameras')
         data=Path(self.lab.config['native_data_root']).resolve()
         bag,topics=capture(data,identifier) if identifier else (None,[])
         request={'robot_id':robot_id,'capture_id':identifier,'bag':bag,'topics':topics,
             'data':str(data),'folder':str(self.folder),'session_id':uuid.uuid4().hex,
             'lock':json.loads((ASSETS/'lock.json').read_text())}
+        if simulation_kind:
+            request['native_sim_root']=sim_runtime.source(self.lab.config)
+            request['simulation']=sim_assets.prepare(self.folder,simulation_kind,world_id,timeline_id,robot_id)
         (self.folder/'request.json').write_text(json.dumps(request))
         self.write({'state':'starting','robot_id':robot_id,'capture_id':identifier,
-            'domain':'REPLAY' if identifier else 'LIVE','ros_domain':75 if identifier else 73,
-            'use_sim_time':bool(identifier),'opened_at':time.time(),'session_id':request['session_id']})
+            'domain':'SIM' if simulation_kind else 'REPLAY' if identifier else 'LIVE','ros_domain':74 if simulation_kind else 75 if identifier else 73,
+            'simulation':request.get('simulation'),'use_sim_time':bool(identifier or simulation_kind),'opened_at':time.time(),'session_id':request['session_id']})
 
     def write(self, state):
         (self.folder/'status.json').write_text(json.dumps(state))
@@ -71,5 +80,5 @@ class Manager:
             return self.status()
 
     async def observe(self, load):
-        if self.active() and (load['profile']=='Training' or load['available_gib']<load['reservation_gib']):
+        if self.active() and sim_runtime.must_yield(self.status(),load):
             await self.close('yielding_to_native_resources')

@@ -9,6 +9,7 @@ import sys
 import time
 from pathlib import Path
 from .assets import ASSETS, configuration, robot
+from . import sim_runtime
 
 
 class Session:
@@ -32,20 +33,22 @@ class Session:
             raise ValueError('Remote-view packages differ from the qualified lock; no automatic upgrade attempted')
         inspected=json.loads(subprocess.check_output(['docker','image','inspect',self.request['lock']['image']],timeout=8))[0]
         if inspected['Id']!=self.request['lock']['image']:raise ValueError('The pinned offline RViz image is unavailable')
-        configuration(self.folder,self.request['robot_id'])
-        self.request['cad']=robot(Path(self.request['data']),self.folder,self.request['lock'])
+        if not self.request.get('simulation'):
+            configuration(self.folder,self.request['robot_id'])
+            self.request['cad']=robot(Path(self.request['data']),self.folder,self.request['lock'])
         for name in ('fastdds-reader.xml','replay-qos.yaml'):(self.folder/name).write_bytes((ASSETS/name).read_bytes())
         runtime=self.folder/'runtime';runtime.mkdir(mode=0o700,exist_ok=True)
         auth=runtime/'Xauthority';auth.unlink(missing_ok=True);auth.touch(mode=0o600)
         subprocess.run(['xauth','-f',str(auth)],input='add :67 MIT-MAGIC-COOKIE-1 '+secrets.token_hex(16)+'\n',text=True,check=True,stdout=subprocess.DEVNULL)
         self.spawn('display',['nice','-n','10','Xvfb',':67','-screen','0','1280x800x24','-nolisten','tcp','-auth',str(auth),'-noreset'])
         time.sleep(.4)
+        if self.request.get('simulation'):sim_runtime.start(self)
         self.spawn('rviz',self.container_args())
         self.spawn('vnc',['nice','-n','10','x11vnc','-display',':67','-auth',str(auth),'-localhost','-listen','127.0.0.1','-no6','-forever','-shared','-nopw','-wait','100','-nosel','-noremote','-rfbport','5907'])
         self.spawn('websockify',['nice','-n','10','websockify','--web=/usr/share/novnc','127.0.0.1:6087','127.0.0.1:5907'])
 
     def container_args(self):
-        request=self.request;domain=request['lock']['replay_domain' if request['bag'] else 'live_domain']
+        request=self.request;domain=74 if request.get('simulation') else request['lock']['replay_domain' if request['bag'] else 'live_domain']
         args=['nice','-n','10','docker','run','--rm','--name',self.container,'--label','homebrain.rviz='+request['session_id'],
             '--network','host','--user',f'{os.getuid()}:{os.getgid()}','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
             '--cpus',request['lock']['cpu_limit'],'--memory',request['lock']['memory_limit'],'--pids-limit','128',
@@ -53,8 +56,8 @@ class Session:
             '-e','XAUTHORITY=/view/runtime/Xauthority','-e','FASTRTPS_DEFAULT_PROFILES_FILE=/view/fastdds-reader.xml',
             '--mount',f'type=bind,src={self.folder},dst=/view,readonly',
             '--mount','type=bind,src=/tmp/.X11-unix/X67,dst=/tmp/.X11-unix/X67,readonly',
-            '--mount',f"type=bind,src={request['cad']},dst=/assets/mentorpi_description,readonly",
             '--mount',f'type=bind,src={ASSETS / "container.py"},dst=/launch.py,readonly']
+        if request.get('cad'):args+=['--mount',f"type=bind,src={request['cad']},dst=/assets/mentorpi_description,readonly"]
         if request['bag']:args+=['--mount',f"type=bind,src={request['bag']},dst=/capture,readonly"]
         return args+[request['lock']['image'],'python3','/launch.py']
 
@@ -70,17 +73,20 @@ class Session:
         self.stopping=True
 
     def cleanup(self):
-        try:
-            value=json.loads(subprocess.check_output(['docker','inspect',self.container],stderr=subprocess.DEVNULL,timeout=3))[0]
-            if value['Config']['Labels'].get('homebrain.rviz')==self.request['session_id'] and value['Image']==self.request['lock']['image']:
-                subprocess.run(['docker','stop','--timeout','2',self.container],capture_output=True,timeout=4)
-        except (OSError,ValueError,subprocess.SubprocessError):pass
+        for name in (self.container,self.container+'-observer'):self.stop_container(name)
         for child in reversed(self.children):
             if child.poll() is None:child.terminate()
         deadline=time.monotonic()+2
         for child in self.children:
             try:child.wait(timeout=max(.01,deadline-time.monotonic()))
             except subprocess.TimeoutExpired:child.kill();child.wait(timeout=1)
+
+    def stop_container(self,name):
+        try:
+            value=json.loads(subprocess.check_output(['docker','inspect',name],stderr=subprocess.DEVNULL,timeout=3))[0]
+            if value['Config']['Labels'].get('homebrain.rviz')==self.request['session_id'] and value['Image']==self.request['lock']['image']:
+                subprocess.run(['docker','stop','--timeout','2',name],capture_output=True,timeout=4)
+        except (OSError,ValueError,subprocess.SubprocessError):pass
 
     def run(self):
         signal.signal(signal.SIGTERM,self.stop);signal.signal(signal.SIGINT,self.stop)

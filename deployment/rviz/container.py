@@ -12,7 +12,7 @@ def run():
             if child.poll() is None:child.terminate()
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
     try:
-        rviz=subprocess.Popen(['rviz2','-d','/view/view.rviz','--ros-args','-p','use_sim_time:='+str(bool(request['bag'])).lower()])
+        rviz=subprocess.Popen(['rviz2','-d','/view/view.rviz','--ros-args','-p','use_sim_time:='+str(bool(request['bag'] or request.get('simulation'))).lower()])
         children.append(rviz)
         if request['bag']:
             children.append(subprocess.Popen(['ros2','bag','play','/capture','--clock','20','--loop','--delay','2',

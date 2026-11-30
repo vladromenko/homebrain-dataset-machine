@@ -1,0 +1,12 @@
+{
+  "schema": "homebrain.sim-observer-lock.v1",
+  "native_revision": "2bc660d4350ce3c934f61db4656908f2b7d18416",
+  "files": {
+    "explorer4/sim/ros_observer.py": "6a6cfd7616cf95701654ab6d4de664c47c98c4315ac38729d01433833022194c",
+    "explorer4/sim/ros_observer_source.py": "dbfd4754232563fc58ae2b106abb46336c2f1d66e499c6376e973feb3d4e2d04",
+    "explorer4/sim/ros_messages.py": "7c7637420cbe3638ecc13642b22ea419252528aa3609bb225e47a22c2be48ae0",
+    "explorer4/sim/sensor_codec.py": "1f922f4c34c565a523bd67a6e86f8ac3f7bcf17052f746dfba953a5533e0e2b1",
+    "explorer4/sim/isolation.py": "a088a50c786850de86c42153b0c79e1f8e97b032caccfa5f5aa08881abbd68b8",
+    "explorer4/sensor_pages.py": "39f9baa1c712277f00e6cfad46e60789bba6cf07d539905b45a2594c71562083"
+  }
+}
