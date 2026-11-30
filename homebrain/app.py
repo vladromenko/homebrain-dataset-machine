@@ -49,6 +49,7 @@ media_lock = asyncio.Lock()
 governor = Governor(config,adapters["smart-swarm"],store)
 lab = Lab(config)
 from .browser_auth import BrowserAuth, install as install_browser_auth
+from .camera_advisory import REFERENCE_RECHECK,reconcile as reconcile_camera_advisories
 browser_auth = BrowserAuth(lab.journal, config, TOKEN)
 lab.vision = vision
 governor.lab = lab
@@ -173,17 +174,19 @@ async def monitor_events():
 
 
 def monitor_geometry(status,previous,revision):
+    reconcile_camera_advisories(events,status)
     if previous is not None and revision!=previous:
         from .memory_context import invalidate_device
         import uuid
         invalidate_device(store,config['camera_id'],'Workspace references changed')
         lab.journal.profile('camera_geometry',{'requires_recheck':True,'revision':revision,'change_id':uuid.uuid4().hex})
-        guidance='The C920 workspace references require recheck. '+status['scene'].get('guidance','Keep pickup, release and fixed references visible, then recheck the workspace.')
-        events.emit('viewpoint_changed',guidance,1)
+        guidance=REFERENCE_RECHECK
+        events.resolve('viewpoint_changed');events.emit('viewpoint_changed',guidance,1,0)
         local_voice.announce(guidance)
     if not store.state('active_session',False):return
-    if status['state']!='Ready':events.emit('camera_missing','The overview camera is unavailable. Visual guidance is suspended.',1)
-    else:events.resolve('camera_missing')
+    if status['state']!='Ready':
+        events.emit('camera_missing','The overview camera is unavailable. Visual guidance is suspended.',1)
+        return
     if status['scene'].get('quality',{}).get('dark'):
         alert=events.emit('dark_view',status['scene']['guidance'],2,90)
         if alert:local_voice.announce(alert['text'])

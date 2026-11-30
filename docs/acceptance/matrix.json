@@ -139,6 +139,12 @@
       "status": "simulation-verified",
       "evidence": "Actual92ac285/native96a0400 group e0b8c3a2589a41feb019a39f5140d164 saved30frames per robot at20FPS, all90decoded, identical timestamps and all3actual camera replays after reload. SO101 shoulder-pan measured+0.39994/-2.45181degrees in SIM; release, pre-record STOP, camera navigation and native finish retained the writer. Exact full world/room manifest is frozen in group and all native streams, outside policy samples. Original baseline/source files remain identical. All actors Codex/TECHNICAL/unknown outcome/trainingfalse. Prior client-interrupted group25abdd7e6f2746febd054b4976e308c5 authoritatively saved318frames/camera,all954decoded and all3replayed after reload. See my-room-current-scene-provenance.json and my-room-current-acceptance.json.",
       "remaining": "No physical movement or research/training success is qualified. Tank camera is correctly unchanged during the short inactive check. Earlier318frame browser exit143 origin remains unconfirmed and is retained; no human-abort/hardware-fault attribution."
+    },
+    {
+      "id": "so101_stationary_current_images",
+      "status": "stationary-hardware-verified",
+      "evidence": "Read-only existing Studio owner at2026-11-30T07:08:03Z, camera-only/torque-disabled, no control/writer and unchanged stop generation. Both streams fresh and frame counters advancing. Top mean luminance76.95/255,median91; wrist20.82,median22. Previous extreme darkness is historical. Existing driver startup readbacks are not current V4L2 control measurements. See so101-stationary-image-2026-11-30T07-08-03Z/report.json.",
+      "remaining": "Wrist remains dim. Native framing/camera registration and current manual/leader/Smart hardware control remain unqualified. No attendance or free workspace is inferred from images. Old persisted C920 darkness warning was identified alongside current brightness77.4/darkfalse; narrow advisory reconciliation has322software tests and needs actual deployed UI verification."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
