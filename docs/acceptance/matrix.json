@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "01ebb3c3af3369eb3bd832136e7c1d1b267cfb29",
+  "installed_native_explorer": "ac1eb80e8a8cd1d00d45f8e6f7e18e90a197366d",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
