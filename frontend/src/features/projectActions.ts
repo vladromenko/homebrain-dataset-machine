@@ -26,11 +26,16 @@ export function actionName(session:any,action:string) {
  return action==='finish_recording'&&interruptedTechnical(session)?'Retain interrupted attempt':names[action];
 }
 
+export function rawLeaderCollection(session:any,inputMode?:string) {
+ return session.project_state.operator?.task_kind==='component_pilot'
+  &&(inputMode||session.project_state.input_mode||'leader')==='leader';
+}
+
 export function blocked(session:any,action:string,values:any,busy:boolean,inputMode?:string) {
  const authority=session.project_state.operator?.phase_authority;
  if(busy||!action||session.pending_work.length>0&&action!=='reconcile')return 'Waiting for authoritative operation readback.';
  const qualification=session.project_state.input_mode_qualification?.[inputMode||session.project_state.input_mode||'leader'];
- if(action==='start'&&session.project_state.operator?.task_kind==='component_pilot'&&qualification?.current===false)
+ if(action==='start'&&session.project_state.operator?.task_kind==='component_pilot'&&qualification?.current===false&&!rawLeaderCollection(session,inputMode))
   return qualification.reason_code==='CURRENT_NATIVE_READBACK_REQUIRED'?
    'Studio needs a current native readback for this input mode. The saved calibration is retained. Open the attended station check.':
    qualification.reason||'Complete the current attended check for this input mode before preparing the attempt.';

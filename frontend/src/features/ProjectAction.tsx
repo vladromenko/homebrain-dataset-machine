@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
-import {available,blocked,actionName,argumentsFor} from './projectActions';
+import {available,blocked,actionName,argumentsFor,rawLeaderCollection} from './projectActions';
 import {ProtocolFields} from './ProjectProtocol';
 
 export function ProjectAction({session,busy,onAction,inputMode,onSelectTask}:any) {
@@ -25,6 +25,8 @@ export function ProjectAction({session,busy,onAction,inputMode,onSelectTask}:any
   <ProtocolFields {...{action,values,set,phase,session,sha,inputMode}}/>
   {action===preferred&&operator?.recommended_action?.prerequisites?.length>0&&<p>{operator.recommended_action.prerequisites.join(' · ')}</p>}
   {reason&&<p role="status">{reason}</p>}
+  {rawLeaderCollection(session,inputMode)&&qualification?.current===false&&
+   <p>Native leader recording is available. Scientific qualification is pending; the raw recording is ineligible for training.</p>}
   {action==='start'&&session.project_state.operator?.task_kind==='component_pilot'&&qualification?.current===false&&onSelectTask&&
    <Button variant="outline" disabled={busy} onClick={()=>onSelectTask('station-setup')}>Open station check</Button>}
   <Button disabled={!!reason} onClick={()=>onAction(action,argumentsFor(action,values,phase,sha,session,inputMode))}>
