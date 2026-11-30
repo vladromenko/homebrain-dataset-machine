@@ -60,7 +60,7 @@
       "id": "sensor_rviz",
       "status": "stationary-hardware-verified",
       "evidence": "Actual authenticated native RViz live Tank/ROSMASTER and original MCAP replay on8086752; actual saved captures5f5422dbe8e941f9b3d4a7de959217e0 andf8cf922faa5e4f08bc6ba69bf57caaaf reopened through deployed5138054 buttons after reload. Native original TF/CAD, planar scan, depth cloud and cameras reused. Both official readbacks matched saved counts, image payloads changed, timestamps never regressed. Live73/replay75 isolated. Existing8GiB reserve retained; measured minimum8.46GiB during save with RViz. See rviz-native-current-acceptance.json.",
-      "remaining": "Sparse diagnostic image cadence needs review; maximum Tank depth gap3.990s with viewer versus1.128s in later baseline, cause unproven. Automatic quality display, ROSMASTER stale producer, isolated simulated ROS sensors/clock and actual-device performance remain separate. No shared calibrated room map or physical movement qualification."
+      "remaining": "Sparse diagnostic image cadence needs review; maximum Tank depth gap3.990s with viewer versus1.128s in later baseline, cause unproven. ROSMASTER stale producer, isolated simulated ROS sensors/clock and actual-device performance remain separate. No shared calibrated room map or physical movement qualification."
     },
     {
       "id": "scenes",
@@ -115,6 +115,12 @@
       "status": "simulation-verified",
       "evidence": "Actual common9ea8ce8/native01ebb3c shared UI: STOP, Reset and Restore while held input and native capture ended separate groups b5258b4b84254a9eae08feea5891dac8(13frames/camera),8fb645205ece47d29e1b628094a9e1c7(18),4f78039c97fc4b599714e535f5a24d6e(29). All180 frames decoded. Final group and all native streams retained operator_stop/scene_reset/snapshot_restored respectively. Reset/restore changed timeline before clock reversal; old key repeat caused no further input. All nine actual camera replays passed after reload, with unchanged physical generations and technical training exclusion. See shared-recording-boundaries-acceptance.json.",
       "remaining": "Other scene/profile combinations, individual interruption and physical behavior remain separate. No motion, timing, calibration or numerical limits changed."
+    },
+    {
+      "id": "native_sensor_recording_quality",
+      "status": "stationary-hardware-verified",
+      "evidence": "Actual103ae07/nativeac1eb80 deployed UI: new stationary technical capturec8abcff516bb417bb8e4b6a2552d4ea5 saved with automatic native continuity receipt, reloaded in catalog and replayed in actual RViz. ROSMASTER depth1.931s gap is Needs review. Earlier5f5422dbe8e941f9b3d4a7de959217e0 has4.132s maximum receive/source gap and is Needs review; baselinef8cf922faa5e4f08bc6ba69bf57caaaf is Accepted technical. Post-save audits preserved exact original manifest and bag hashes. All remain training ineligible; physical generations unchanged. See native-sensor-quality-current-acceptance.json.",
+      "remaining": "Gaps are measured, not a proven camera/hardware or load diagnosis. Sensor cadence/transport repair and ROSMASTER stale producer remain separate. Historical captures without a receipt explicitly show Not checked."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
