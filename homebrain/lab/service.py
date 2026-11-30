@@ -206,7 +206,8 @@ class Lab:
         return await self.native.request('studio', '/api/lab/lease/stop', {'operation_id':operation})
 
     async def emergency_stop(self, robot):
-        self.journal.event(None, 'independent_stop_intent', 0, {'robot_id': robot})
-        result = await self.native.stop(robot)
-        self.journal.event(None, 'independent_stop_acknowledgement', 0, {'robot_id': robot, 'native': result})
-        return result
+        from .stop_audit import dispatch
+        if not hasattr(self,'workers'):self.workers=set()
+        task=asyncio.create_task(dispatch(self,robot))
+        self.workers.add(task);task.add_done_callback(self.workers.discard)
+        return await asyncio.shield(task)

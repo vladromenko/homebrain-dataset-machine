@@ -1,0 +1,146 @@
+Software-only fixture failures on the prior common STOP wrapper. No native hardware STOP or movement was issued. This is not physical stopping evidence.
+Warning: truncated output (original token count: 1890)
+Total output lines: 149
+
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+______ test_existing_native_stop_never_waits_for_a_common_journal_writer _______
+
+tmp_path = PosixPath('/tmp/pytest-of-jetsonnx/pytest-32/test_existing_native_stop_neve0')
+
+    def test_existing_native_stop_never_waits_for_a_common_journal_writer(tmp_path):
+        lab=Lab({'runtime':str(tmp_path)});native={'requested':True,'fixture':'no hardware'}
+        lab.native=SimpleNamespace(stop=AsyncMock(return_value=native))
+        locked=threading.Event();release=threading.Event()
+        writer=threading.Thread(target=hold_writer,args=(lab.journal.path,locked,release));writer.start()
+        async def exercise():
+            assert await asyncio.to_thread(locked.wait,1)
+            started=time.monotonic()
+            try:
+                assert await lab.emergency_stop('so101')==native
+                assert time.monotonic()-started<.3
+                assert not release.is_set()
+            finally:release.set()
+            await drain(lab)
+>       try:asyncio.run(exercise())
+            ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_stop_audit_priority.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def exercise():
+        assert await asyncio.to_thread(locked.wait,1)
+        started=time.monotonic()
+        try:
+            assert await lab.emergency_stop('so101')==native
+>           assert time.monotonic()-started<.3
+E           assert (15554.984701642 - 15552.925862229) < 0.3
+E            +  where 15554.984701642 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_stop_audit_priority.py:31: AssertionError
+___ test_page_cancellation_does_not_cancel_an_already_requested_native_stop ____
+
+tmp_path = PosixPath('/tmp/pytest-of-jetsonnx/pytest-32/test_page_cancellation_does_no0')
+
+    def test_page_cancellation_does_not_cancel_an_already_requested_native_stop(tmp_path):
+        lab=Lab({'runtime':str(tmp_path)})
+        async def exercise():
+            called=asyncio.Event();finish=asyncio.Event();completed=[]
+            async def native_stop(robot):
+                called.set();await finish.wait();completed.append(robot);return {'requested':True,'fixture':'no hardware'}
+            lab.native=SimpleNamespace(stop=native_stop)
+            caller=asyncio.create_task(lab.emergency_stop('so101'));await called.wait();caller.cancel()
+            with pytest.raises(asyncio.CancelledError):await caller
+            finish.set();await drain(lab);assert completed==['so101']
+>       asyncio.run(exercise())
+
+tests/test_stop_audit_priority.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_compl…90 tokens truncated…':True,'fixture':'no hardware'}
+        lab.native=SimpleNamespace(stop=native_stop)
+        caller=asyncio.create_task(lab.emergency_stop('so101'));await called.wait();caller.cancel()
+        with pytest.raises(asyncio.CancelledError):await caller
+>       finish.set();await drain(lab);assert completed==['so101']
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert [] == ['so101']
+E         
+E         Right contains one more item: 'so101'
+E         Use -v to get more diff
+
+tests/test_stop_audit_priority.py:49: AssertionError
+____ test_audit_failure_cannot_replace_the_authoritative_native_stop_result ____
+
+tmp_path = PosixPath('/tmp/pytest-of-jetsonnx/pytest-32/test_audit_failure_cannot_repl0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0xffff8295b2f0>
+
+    def test_audit_failure_cannot_replace_the_authoritative_native_stop_result(tmp_path,caplog):
+        lab=Lab({'runtime':str(tmp_path)});native={'requested':True,'fixture':'no hardware'}
+        lab.native=SimpleNamespace(stop=AsyncMock(return_value=native))
+        lab.journal.event=Mock(side_effect=sqlite3.OperationalError('fixture write unavailable'))
+        async def exercise():
+            assert await lab.emergency_stop('so101')==native
+            await drain(lab)
+>       asyncio.run(exercise());lab.native.stop.assert_awaited_once_with('so101')
+        ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_stop_audit_priority.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests/test_stop_audit_priority.py:58: in exercise
+    assert await lab.emergency_stop('so101')==native
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+homebrain/lab/service.py:209: in emergency_stop
+    self.journal.event(None, 'independent_stop_intent', 0, {'robot_id': robot})
+/usr/lib/python3.12/unittest/mock.py:1134: in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/unittest/mock.py:1138: in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Mock id='281472872841920'>
+args = (None, 'independent_stop_intent', 0, {'robot_id': 'so101'}), kwargs = {}
+
+    def _execute_mock_call(self, /, *args, **kwargs):
+        # separate from _increment_mock_call so that awaited functions are
+        # executed separately from their call, also AsyncMock overrides this method
+    
+        effect = self.side_effect
+        if effect is not None:
+            if _is_exception(effect):
+>               raise effect
+E               sqlite3.OperationalError: fixture write unavailable
+
+/usr/lib/python3.12/unittest/mock.py:1193: OperationalError
+=========================== short test summary info ============================
+FAILED tests/test_stop_audit_priority.py::test_existing_native_stop_never_waits_for_a_common_journal_writer
+FAILED tests/test_stop_audit_priority.py::test_page_cancellation_does_not_cancel_an_already_requested_native_stop
+FAILED tests/test_stop_audit_priority.py::test_audit_failure_cannot_replace_the_authoritative_native_stop_result
+3 failed in 2.93s
+
