@@ -90,13 +90,13 @@
       "id": "shared_simulation_recording",
       "status": "simulation-verified",
       "evidence": "Actual42bf6b3/D60 group ebf5c0ffe57b4dbfb31cc864d9822b41:382 frames per camera at20FPS, all1146 decoded with identical timestamps.16 measured UI checks, each sustained for at least0.25 simulation seconds: SO101 joint0, ROSMASTER base/arm0/gripper and Tank drive. Camera navigation, robot switching and one intentionally delayed command retained owner/world/timeline. Old key repeat did not resume input after expiry. Three native saves and actual replay after reload passed; physical generations unchanged. See shared-mobile-arm-recording-acceptance.json.",
-      "remaining": "Shared STOP during capture, reset/restore boundaries, all joint/touch paths, My Room capture/sensors and actual device performance remain separate."
+      "remaining": "Other shared scene profiles, all arm/touch variants, My Room capture/sensors and actual-device performance remain separate; Workshop STOP/reset/restore boundaries now have their own qualified evidence."
     },
     {
       "id": "shared_simulation_interrupt_recovery",
       "status": "simulation-verified",
       "evidence": "Current42bf6b3/D60 mobile-arm group e62eb0d6cede411f967bc6444d6f743f:19 synchronized frames per camera, all57 decoded. Only the exact owned virtual child received SIGKILL. Fresh paused world/iframe did not resume the old key. Native job50421beed08343b5afc8858420a47342 restored after reload, saved three streams and all three replayed. Raw tails and original manifests preserved; physical generations unchanged. See shared-nine-channel-crash-native-inspection.json.",
-      "remaining": "Individual interruption, abrupt host power loss and other scene/reset boundaries remain separate. Virtual recovery does not qualify physical recording."
+      "remaining": "Individual interruption, abrupt host power loss and other scene profiles remain separate. Workshop shared reset/restore boundaries are separately qualified. Virtual recovery does not qualify physical recording."
     },
     {
       "id": "rosmaster_mobile_arm_simulation",
@@ -112,9 +112,9 @@
     },
     {
       "id": "shared_simulation_recording_boundaries",
-      "status": "software-verified",
-      "evidence": "Native01ebb3c preserves the actual termination reason across shared native save/retry and passes scene_reset/snapshot_restored into the existing pause operation.42 affected worker/capture/recovery checks and15 API/receipt checks passed. Previously saved D60 group ebf5c0ffe57b4dbfb31cc864d9822b41 retained per-agent operator_finished but lost the final group reason; originals remain unchanged.",
-      "remaining": "Actual installed STOP/reset/restore while capturing, old-key fence, three native saves and reload/replay are pending. No motion, timing, controller or calibration limits changed."
+      "status": "simulation-verified",
+      "evidence": "Actual common9ea8ce8/native01ebb3c shared UI: STOP, Reset and Restore while held input and native capture ended separate groups b5258b4b84254a9eae08feea5891dac8(13frames/camera),8fb645205ece47d29e1b628094a9e1c7(18),4f78039c97fc4b599714e535f5a24d6e(29). All180 frames decoded. Final group and all native streams retained operator_stop/scene_reset/snapshot_restored respectively. Reset/restore changed timeline before clock reversal; old key repeat caused no further input. All nine actual camera replays passed after reload, with unchanged physical generations and technical training exclusion. See shared-recording-boundaries-acceptance.json.",
+      "remaining": "Other scene/profile combinations, individual interruption and physical behavior remain separate. No motion, timing, calibration or numerical limits changed."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
