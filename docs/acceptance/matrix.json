@@ -1,9 +1,9 @@
 {
   "schema": "homebrain.acceptance.v2",
   "status": "IN_PROGRESS",
-  "latest_scope": "Incident priority: native SO101 control and Smart Swarm collection through thin Homebrain adapters. Existing completed capabilities preserved; optional expansion frozen pending physical collection acceptance.",
+  "latest_scope": "Current narrowed task: verify original native robot controls through one Homebrain panel, preserve recovery interfaces and prepare first real Physical leader Smart Swarm recording. User present; mobiles explicitly unplugged. Physical checks sequential; agents software-only in parallel. No huge-goal resumption or optional scene/model/voice work.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
+  "installed_native_explorer": "87240ef8bd6d51ea1846b7a8fb452f008a068c1c",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -16,15 +16,15 @@
     },
     {
       "id": "so101_manual",
-      "status": "software-verified",
-      "evidence": "1070d3d fixes neutral target creep across TTL/accept;191 device/network-fenced SDK cases. Historical bounded responses retained.",
-      "remaining": "New revision needs attended measured checks; elbow near positive range boundary remains unqualified."
+      "status": "hardware-verified-scoped",
+      "evidence": "Ten remaining non-elbow controls both directions measured and STOP verified; constant neutral targets>=550ms. Native elbow shows small transient response with correct applied targets; no motor fault or complete tracking qualification.",
+      "remaining": "Elbow loaded/near-boundary tracking remains unqualified; native leader path retained independently."
     },
     {
       "id": "smart_recording",
-      "status": "genuinely-blocked",
-      "evidence": "467ec9f exposes precise current mode qualification. Interrupted50-frame evidence retained; registered replacement/reload verified. Actual explicit station capture cold-started only Studio camera preview on e3c1c22; both original top/wrist references captured, no torque/control/writer start or STOP-generation change. On6af3f99, common review played/paused/reloaded complete58-frame and quarantined19/50-frame native episodes with exact original PNG hashes, measured state/actions. The50-frame record belongs to the preserved interrupted Smart dataset. See studio-saved-current-acceptance.json and smart-native-preview-current.json.",
-      "remaining": "New hardware recording and native leader/manual controls still need fresh physical attendance. User currently confirms absence. Original50-frame Smart record remains incomplete, unknown outcome and training ineligible; review does not convert it into successful collection.",
+      "status": "hardware-verified-scoped",
+      "evidence": "Actual140-frame native technical recording ds_c7f2ad4347a844a6/ep_20261130T205941_d5928d0a4e,4.849s,Codex,unknown outcome,training excluded. Wrist/gripper input, writer-owner handover, release, authoritative save, original camera/state/action review and reload verified.",
+      "remaining": "First genuine human Physical leader recording must use its independent mode qualification; do not block it on new manual elbow. Direct review in project state review narrowly connected. Distributed stories follow first user save.",
       "retained_native_review": {
         "installed_common": "0a04e65ec6b13b712701ed30c3ecb50f66267bb2",
         "native_episode_id": "ep_20261129T211401_3b450f8015",
@@ -39,7 +39,8 @@
       "id": "charging_motion_policy",
       "status": "stationary-hardware-verified",
       "evidence": "Common730ad72/native5843ab7 installed; actual deployed ROSMASTER/Tank controls disabled; no actuator Start.",
-      "remaining": "Onboard resident lifecycle/raw DDS interlock is not universally updated. Physical motion deferred until unplugged release."
+      "remaining": "Onboard resident lifecycle/raw DDS interlock is not universally updated. Physical motion deferred until unplugged release.",
+      "current_state": "User explicitly confirms both mobile robots unplugged; local/native motion policy released, explicit native enable still required. No safety limits changed."
     },
     {
       "id": "stationary_recording",
@@ -591,11 +592,11 @@
     "status": "NATIVE_COLLECTION_PREPARATION_REVIEW_AND_UI_REJECTION_VERIFIED_HARDWARE_PENDING_ATTENDANCE",
     "native_source": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
     "installed_common": "0a04e65ec6b13b712701ed30c3ecb50f66267bb2",
-    "installed_native": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
+    "installed_native": "87240ef8bd6d51ea1846b7a8fb452f008a068c1c",
     "common_tests": 360,
     "native_capture_tests": 16,
     "affected_sdk_tests": 52,
-    "remaining": "User confirms no one is beside SO101. Original leader/wrist preparation, camera connection and recorded native frame review passed without controller/writer start;133files unchanged. The actual UI now shows terminal native rejections, and bounded journal contention no longer stalls action-intent waiting. STOP audit/cancellation safeguards have software-only proof. Fresh physical leader/manual/STOP and new Smart recording remain unqualified.",
+    "remaining": "Current first Physical leader user recording and measured mobile native controls. All controls must retain native mechanisms and unchanged watchdogs; no more attendance/charging questions while conditions remain current.",
     "smart_retained_episode_review": "deployment/acceptance/jetson/smart-retained-native-review-current.json"
   }
 }

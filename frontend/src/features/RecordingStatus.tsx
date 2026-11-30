@@ -14,7 +14,7 @@ export function RecordingStatus({ session }: any) {
 function savedStudioRecording(session:any) {
   const dataset=session.native_ids?.studio_dataset_id||session.native_ids?.dataset_id;
   const identifier=session.native_ids?.native_episode_id||session.native_ids?.episode_id;
-  const retained=['saved','needs_review','reviewed','complete','incomplete'].includes(session.state);
+  const retained=['saved','review','needs_review','reviewed','complete','incomplete'].includes(session.state);
   if(session.robot_id!=='so101'||!retained||session.recording?.active||!dataset||!identifier)return null;
   return {dataset,identifier};
 }

@@ -1,0 +1,680 @@
+{
+  "schema": "homebrain.so101.current-point-checks.v1",
+  "status": "ALL_TEN_REQUESTED_NON_ELBOW_DIRECTIONS_HAVE_MEASURED_RESPONSE",
+  "checked_at": 1796062180.4937222,
+  "common_source": "14f58f4c319eb8a3369a1e2048fed7c10e969a63",
+  "frontend_hash": "39a506f373131b3af0b270956a5531ad60ac9667fb66c6572baae30b5cf73bf2",
+  "native_studio_adapter": "1070d3d5aec38027213175b9ea8995290142e732",
+  "scope": "Actual ordinary Homebrain controls; current user-attended precision point checks only, no elbow/reposition/recording or native limit/PID/calibration changes",
+  "actor": "codex_agent",
+  "capture_class": "TECHNICAL",
+  "outcome": "unknown",
+  "training_eligible": false,
+  "new_recording_created": false,
+  "native_limits_pid_calibration_changed": false,
+  "checks": [
+    {
+      "joint": "shoulder_pan",
+      "direction": -1,
+      "unit": "degrees",
+      "native_limits": [
+        -115.25274725274726,
+        115.25274725274726
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20797391932116,
+      "release_sent_ns": 20797622181544,
+      "held_wall_ms": 230.249428,
+      "post_release_observed_ms": 607.571693,
+      "maximum_directional_response": 1.1428571428571441,
+      "maximum_abs_displacement": 1.1428571428571441,
+      "settled_displacement": -1.1428571428571441,
+      "release_input_cleared": true,
+      "before": {
+        "measured": -13.626373626373626,
+        "requested": -13.626373626373626,
+        "applied": -13.626373626373626,
+        "sample_ns": 20797298514146
+      },
+      "settled": {
+        "measured": -14.76923076923077,
+        "requested": -14.68131868131868,
+        "applied": -14.68131868131868,
+        "sample_ns": 20798178919921
+      },
+      "target_range_requested": [
+        -14.68131868131868,
+        -13.626373626373626
+      ],
+      "target_range_applied": [
+        -14.68131868131868,
+        -13.626373626373626
+      ],
+      "measured_range": [
+        -14.76923076923077,
+        -13.626373626373626
+      ],
+      "maximum_native_sample_age_ms": 246.946504,
+      "unique_native_samples": 8,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790015,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20797694532332,
+        "measured": -14.76923076923077,
+        "requested": -14.68131868131868,
+        "applied": -14.68131868131868,
+        "measured_change_until_settled": 0.0,
+        "neutral_requested_range": [
+          -14.68131868131868,
+          -14.68131868131868
+        ],
+        "neutral_applied_range": [
+          -14.68131868131868,
+          -14.68131868131868
+        ]
+      }
+    },
+    {
+      "joint": "shoulder_pan",
+      "direction": 1,
+      "unit": "degrees",
+      "native_limits": [
+        -115.25274725274726,
+        115.25274725274726
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20801145565263,
+      "release_sent_ns": 20801375801144,
+      "held_wall_ms": 230.235881,
+      "post_release_observed_ms": 563.93232,
+      "maximum_directional_response": 0.8791208791208796,
+      "maximum_abs_displacement": 0.8791208791208796,
+      "settled_displacement": 0.8791208791208796,
+      "release_input_cleared": true,
+      "before": {
+        "measured": -14.76923076923077,
+        "requested": -14.76923076923077,
+        "applied": -14.76923076923077,
+        "sample_ns": 20801002149153
+      },
+      "settled": {
+        "measured": -13.89010989010989,
+        "requested": -13.978021978021978,
+        "applied": -13.978021978021978,
+        "sample_ns": 20801894400410
+      },
+      "target_range_requested": [
+        -14.76923076923077,
+        -13.18768113173638
+      ],
+      "target_range_applied": [
+        -14.76923076923077,
+        -13.274725274725276
+      ],
+      "measured_range": [
+        -14.76923076923077,
+        -13.89010989010989
+      ],
+      "maximum_native_sample_age_ms": 123.768861,
+      "unique_native_samples": 11,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790017,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20801419595254,
+        "measured": -13.89010989010989,
+        "requested": -13.978021978021978,
+        "applied": -13.978021978021978,
+        "measured_change_until_settled": 0.0,
+        "neutral_requested_range": [
+          -13.978021978021978,
+          -13.978021978021978
+        ],
+        "neutral_applied_range": [
+          -13.978021978021978,
+          -13.978021978021978
+        ]
+      }
+    },
+    {
+      "joint": "shoulder_lift",
+      "direction": -1,
+      "unit": "degrees",
+      "native_limits": [
+        -104.7032967032967,
+        104.7032967032967
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20804340790445,
+      "release_sent_ns": 20804571660650,
+      "held_wall_ms": 230.870205,
+      "post_release_observed_ms": 599.887809,
+      "maximum_directional_response": 1.318681318681314,
+      "maximum_abs_displacement": 1.318681318681314,
+      "settled_displacement": -1.318681318681314,
+      "release_input_cleared": true,
+      "before": {
+        "measured": -99.34065934065934,
+        "requested": -99.34065934065934,
+        "applied": -99.34065934065934,
+        "sample_ns": 20804235875460
+      },
+      "settled": {
+        "measured": -100.65934065934066,
+        "requested": -100.57142857142857,
+        "applied": -100.57142857142857,
+        "sample_ns": 20805127410593
+      },
+      "target_range_requested": [
+        -101.29798750071991,
+        -99.34065934065934
+      ],
+      "target_range_applied": [
+        -101.36263736263736,
+        -99.34065934065934
+      ],
+      "measured_range": [
+        -100.65934065934066,
+        -99.34065934065934
+      ],
+      "maximum_native_sample_age_ms": 245.25896,
+      "unique_native_samples": 10,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790019,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20804870795545,
+        "measured": -100.65934065934066,
+        "requested": -100.57142857142857,
+        "applied": -100.57142857142857,
+        "measured_change_until_settled": 0.0,
+        "neutral_requested_range": [
+          -100.57142857142857,
+          -100.57142857142857
+        ],
+        "neutral_applied_range": [
+          -100.57142857142857,
+          -100.57142857142857
+        ]
+      }
+    },
+    {
+      "joint": "shoulder_lift",
+      "direction": 1,
+      "unit": "degrees",
+      "native_limits": [
+        -104.7032967032967,
+        104.7032967032967
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20807889980684,
+      "release_sent_ns": 20808119635052,
+      "held_wall_ms": 229.654368,
+      "post_release_observed_ms": 651.065658,
+      "maximum_directional_response": 0.9670329670329636,
+      "maximum_abs_displacement": 0.9670329670329636,
+      "settled_displacement": 0.9670329670329636,
+      "release_input_cleared": true,
+      "before": {
+        "measured": -100.65934065934066,
+        "requested": -100.65934065934066,
+        "applied": -100.65934065934066,
+        "sample_ns": 20807792763655
+      },
+      "settled": {
+        "measured": -99.6923076923077,
+        "requested": -99.86813186813187,
+        "applied": -99.86813186813187,
+        "sample_ns": 20808651892450
+      },
+      "target_range_requested": [
+        -100.65934065934066,
+        -99.82501970432217
+      ],
+      "target_range_applied": [
+        -100.65934065934066,
+        -99.86813186813187
+      ],
+      "measured_range": [
+        -100.65934065934066,
+        -99.6923076923077
+      ],
+      "maximum_native_sample_age_ms": 223.999126,
+      "unique_native_samples": 11,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790021,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20808242511194,
+        "measured": -99.6923076923077,
+        "requested": -99.86813186813187,
+        "applied": -99.86813186813187,
+        "measured_change_until_settled": 0.0,
+        "neutral_requested_range": [
+          -99.86813186813187,
+          -99.86813186813187
+        ],
+        "neutral_applied_range": [
+          -99.86813186813187,
+          -99.86813186813187
+        ]
+      }
+    },
+    {
+      "joint": "wrist_flex",
+      "direction": -1,
+      "unit": "degrees",
+      "native_limits": [
+        -103.03296703296704,
+        103.03296703296704
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20811573129533,
+      "release_sent_ns": 20811804065162,
+      "held_wall_ms": 230.935629,
+      "post_release_observed_ms": 580.881377,
+      "maximum_directional_response": 0.439560439560438,
+      "maximum_abs_displacement": 0.439560439560438,
+      "settled_displacement": -0.3516483516483504,
+      "release_input_cleared": true,
+      "before": {
+        "measured": 54.76923076923077,
+        "requested": 54.76923076923077,
+        "applied": 54.76923076923077,
+        "sample_ns": 20811429065732
+      },
+      "settled": {
+        "measured": 54.417582417582416,
+        "requested": 54.24175824175824,
+        "applied": 54.24175824175824,
+        "sample_ns": 20812352460007
+      },
+      "target_range_requested": [
+        53.01054221677651,
+        54.76923076923077
+      ],
+      "target_range_applied": [
+        52.92307692307692,
+        54.76923076923077
+      ],
+      "measured_range": [
+        54.32967032967033,
+        54.76923076923077
+      ],
+      "maximum_native_sample_age_ms": 166.895435,
+      "unique_native_samples": 12,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790023,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20811912795272,
+        "measured": 54.32967032967033,
+        "requested": 54.24175824175824,
+        "applied": 54.24175824175824,
+        "measured_change_until_settled": 0.0879120879120876,
+        "neutral_requested_range": [
+          54.24175824175824,
+          54.24175824175824
+        ],
+        "neutral_applied_range": [
+          54.24175824175824,
+          54.24175824175824
+        ]
+      }
+    },
+    {
+      "joint": "wrist_flex",
+      "direction": 1,
+      "unit": "degrees",
+      "native_limits": [
+        -103.03296703296704,
+        103.03296703296704
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20815211000108,
+      "release_sent_ns": 20815442601292,
+      "held_wall_ms": 231.601184,
+      "post_release_observed_ms": 615.388929,
+      "maximum_directional_response": 1.0549450549450583,
+      "maximum_abs_displacement": 1.0549450549450583,
+      "settled_displacement": 1.0549450549450583,
+      "release_input_cleared": true,
+      "before": {
+        "measured": 54.417582417582416,
+        "requested": 54.417582417582416,
+        "applied": 54.417582417582416,
+        "sample_ns": 20815102555581
+      },
+      "settled": {
+        "measured": 55.472527472527474,
+        "requested": 55.38461538461539,
+        "applied": 55.38461538461539,
+        "sample_ns": 20815988756152
+      },
+      "target_range_requested": [
+        54.417582417582416,
+        55.41938514513338
+      ],
+      "target_range_applied": [
+        54.417582417582416,
+        55.38461538461539
+      ],
+      "measured_range": [
+        54.417582417582416,
+        55.472527472527474
+      ],
+      "maximum_native_sample_age_ms": 141.211836,
+      "unique_native_samples": 13,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790025,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20815454862857,
+        "measured": 55.38461538461539,
+        "requested": 55.38461538461539,
+        "applied": 55.38461538461539,
+        "measured_change_until_settled": 0.0879120879120876,
+        "neutral_requested_range": [
+          55.38461538461539,
+          55.38461538461539
+        ],
+        "neutral_applied_range": [
+          55.38461538461539,
+          55.38461538461539
+        ]
+      }
+    },
+    {
+      "joint": "wrist_roll",
+      "direction": -1,
+      "unit": "degrees",
+      "native_limits": [
+        -175,
+        175
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20818674586018,
+      "release_sent_ns": 20818905224657,
+      "held_wall_ms": 230.638639,
+      "post_release_observed_ms": 586.770603,
+      "maximum_directional_response": 1.0549450549450552,
+      "maximum_abs_displacement": 1.0549450549450552,
+      "settled_displacement": -1.0549450549450552,
+      "release_input_cleared": true,
+      "before": {
+        "measured": 2.32967032967033,
+        "requested": 2.32967032967033,
+        "applied": 2.32967032967033,
+        "sample_ns": 20818581810368
+      },
+      "settled": {
+        "measured": 1.2747252747252746,
+        "requested": 1.3626373626373627,
+        "applied": 1.3626373626373627,
+        "sample_ns": 20819433974778
+      },
+      "target_range_requested": [
+        1.2448002121684794,
+        2.32967032967033
+      ],
+      "target_range_applied": [
+        1.1868131868131868,
+        2.32967032967033
+      ],
+      "measured_range": [
+        1.2747252747252746,
+        2.32967032967033
+      ],
+      "maximum_native_sample_age_ms": 178.978035,
+      "unique_native_samples": 11,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790027,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20818924623477,
+        "measured": 1.3626373626373627,
+        "requested": 1.3626373626373627,
+        "applied": 1.3626373626373627,
+        "measured_change_until_settled": -0.08791208791208804,
+        "neutral_requested_range": [
+          1.3626373626373627,
+          1.3626373626373627
+        ],
+        "neutral_applied_range": [
+          1.3626373626373627,
+          1.3626373626373627
+        ]
+      }
+    },
+    {
+      "joint": "wrist_roll",
+      "direction": 1,
+      "unit": "degrees",
+      "native_limits": [
+        -175,
+        175
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20822373776018,
+      "release_sent_ns": 20822603622041,
+      "held_wall_ms": 229.846023,
+      "post_release_observed_ms": 561.503166,
+      "maximum_directional_response": 1.0549450549450552,
+      "maximum_abs_displacement": 1.0549450549450552,
+      "settled_displacement": 0.9670329670329672,
+      "release_input_cleared": true,
+      "before": {
+        "measured": 1.2747252747252746,
+        "requested": 1.2747252747252746,
+        "applied": 1.2747252747252746,
+        "sample_ns": 20822284308155
+      },
+      "settled": {
+        "measured": 2.241758241758242,
+        "requested": 2.1538461538461537,
+        "applied": 2.1538461538461537,
+        "sample_ns": 20823064227753
+      },
+      "target_range_requested": [
+        1.2747252747252746,
+        2.8934535297325015
+      ],
+      "target_range_applied": [
+        1.2747252747252746,
+        2.857142857142857
+      ],
+      "measured_range": [
+        1.2747252747252746,
+        2.32967032967033
+      ],
+      "maximum_native_sample_age_ms": 100.897454,
+      "unique_native_samples": 12,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790029,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20822683780909,
+        "measured": 2.32967032967033,
+        "requested": 2.1538461538461537,
+        "applied": 2.1538461538461537,
+        "measured_change_until_settled": -0.08791208791208804,
+        "neutral_requested_range": [
+          2.1538461538461537,
+          2.1538461538461537
+        ],
+        "neutral_applied_range": [
+          2.1538461538461537,
+          2.1538461538461537
+        ]
+      }
+    },
+    {
+      "joint": "gripper",
+      "direction": -1,
+      "unit": "percent_calibrated_range",
+      "native_limits": [
+        0,
+        100
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20825956887928,
+      "release_sent_ns": 20826187047971,
+      "held_wall_ms": 230.160043,
+      "post_release_observed_ms": 552.605563,
+      "maximum_directional_response": 1.191264063534084,
+      "maximum_abs_displacement": 1.191264063534084,
+      "settled_displacement": -1.191264063534084,
+      "release_input_cleared": true,
+      "before": {
+        "measured": 6.551952349437459,
+        "requested": 6.551952349437459,
+        "applied": 6.551952349437459,
+        "sample_ns": 20825852985040
+      },
+      "settled": {
+        "measured": 5.360688285903375,
+        "requested": 5.493050959629384,
+        "applied": 5.493050959629384,
+        "sample_ns": 20826707559184
+      },
+      "target_range_requested": [
+        5.174892529385732,
+        6.551952349437459
+      ],
+      "target_range_applied": [
+        5.162144275314361,
+        6.551952349437459
+      ],
+      "measured_range": [
+        5.360688285903375,
+        6.551952349437459
+      ],
+      "maximum_native_sample_age_ms": 154.648441,
+      "unique_native_samples": 11,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790031,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20826295994395,
+        "measured": 5.360688285903375,
+        "requested": 5.493050959629384,
+        "applied": 5.493050959629384,
+        "measured_change_until_settled": 0.0,
+        "neutral_requested_range": [
+          5.493050959629384,
+          5.493050959629384
+        ],
+        "neutral_applied_range": [
+          5.493050959629384,
+          5.493050959629384
+        ]
+      }
+    },
+    {
+      "joint": "gripper",
+      "direction": 1,
+      "unit": "percent_calibrated_range",
+      "native_limits": [
+        0,
+        100
+      ],
+      "result": "measured_directional_response",
+      "pressed_ns": 20829456232057,
+      "release_sent_ns": 20829686474976,
+      "held_wall_ms": 230.242919,
+      "post_release_observed_ms": 574.494959,
+      "maximum_directional_response": 1.1250827266710788,
+      "maximum_abs_displacement": 1.1250827266710788,
+      "settled_displacement": 0.992720052945069,
+      "release_input_cleared": true,
+      "before": {
+        "measured": 5.360688285903375,
+        "requested": 5.360688285903375,
+        "applied": 5.360688285903375,
+        "sample_ns": 20829349798124
+      },
+      "settled": {
+        "measured": 6.353408338848444,
+        "requested": 6.287227001985441,
+        "applied": 6.287227001985441,
+        "sample_ns": 20830228529043
+      },
+      "target_range_requested": [
+        5.360688285903375,
+        7.011626490887789
+      ],
+      "target_range_applied": [
+        5.360688285903375,
+        6.949040370615486
+      ],
+      "measured_range": [
+        5.360688285903375,
+        6.485771012574454
+      ],
+      "maximum_native_sample_age_ms": 177.691659,
+      "unique_native_samples": 13,
+      "stop": {
+        "event": "hardware_closed",
+        "generation": 52790033,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "first_neutral": {
+        "sample_ns": 20829734162001,
+        "measured": 6.485771012574454,
+        "requested": 6.287227001985441,
+        "applied": 6.287227001985441,
+        "measured_change_until_settled": -0.13236267372600974,
+        "neutral_requested_range": [
+          6.287227001985441,
+          6.287227001985441
+        ],
+        "neutral_applied_range": [
+          6.287227001985441,
+          6.287227001985441
+        ]
+      }
+    }
+  ],
+  "final_native": {
+    "controller_active": false,
+    "writer_active": false,
+    "hardware_open": false,
+    "generation": 52790033
+  },
+  "full_arm_qualified": false,
+  "remaining": [
+    "Elbow retains separate small-response evidence and remains unqualified; it was not repeated",
+    "Checks prove each listed point direction, fresh measured response, neutral release and STOP closure after release; no arbitrary trajectory, productive placement, physical STOP-during-held-input or disconnect/expiry qualification is inferred"
+  ],
+  "evidence": "outputs/verification/so101-remaining-joints-2026-11-30T18-08-10.356Z/report.json",
+  "raw_report_sha256": "852919f59043d13cac2969730372d1db64f0fefc7ab16afeef11ac2f5678e1b6"
+}

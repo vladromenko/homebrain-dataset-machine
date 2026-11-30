@@ -1,0 +1,127 @@
+{
+  "id": "5b8d7518929946fb9e5d288bd3373924",
+  "phase": "complete",
+  "domain": "REAL",
+  "capture_class": "TECHNICAL",
+  "recording_actor": "codex_agent",
+  "training_eligible": false,
+  "motion_commands_sent": 0,
+  "duration_s": 15.063,
+  "bytes_serialized": 6007498,
+  "outcome": "unknown",
+  "readback": {
+    "passed": true,
+    "counts": {
+      "/explorer3/robots/tank/ir": 5,
+      "/explorer3/robots/tank/rgb_info": 5,
+      "/explorer3/robots/tank/depth_info": 5,
+      "/explorer3/robots/tank/scan": 4,
+      "/tf_static": 3,
+      "/explorer3/fleet/status": 75,
+      "/explorer3/robots/tank/rgb": 4,
+      "/explorer3/robots/tank/depth": 3,
+      "/explorer3/robots/tank/imu": 4,
+      "/explorer3/robots/tank/battery": 1,
+      "/explorer3/robots/tank/cloud_display": 1
+    },
+    "frames": {
+      "/explorer3/robots/tank/ir": "tank/depth_camera_link",
+      "/explorer3/robots/tank/rgb_info": "tank/rgb_camera_link",
+      "/explorer3/robots/tank/depth_info": "tank/depth_camera_link",
+      "/explorer3/robots/tank/scan": "tank/lidar_frame",
+      "/tf_static": null,
+      "/explorer3/fleet/status": null,
+      "/explorer3/robots/tank/rgb": "tank/rgb_camera_link",
+      "/explorer3/robots/tank/depth": "tank/depth_camera_link",
+      "/explorer3/robots/tank/imu": "tank/imu_link",
+      "/explorer3/robots/tank/battery": "tank/battery",
+      "/explorer3/robots/tank/cloud_display": "tank/depth_camera_link"
+    }
+  },
+  "evidence": "outputs/verification/stationary-charging-2026-11-30T17-46-59.093Z/report.json",
+  "installed_common": "14f58f4c319eb8a3369a1e2048fed7c10e969a63",
+  "reopened_after_reload": true,
+  "quality": {
+    "schema": "explorer.sensor-quality.v1",
+    "status": "needs_review",
+    "scope": "Saved diagnostic image/planar scan continuity; absent streams need native freshness readback",
+    "training_eligible": false,
+    "gap_review_threshold_s": 1.5,
+    "issues": [
+      {
+        "code": "message_gap",
+        "topic": "/explorer3/robots/tank/scan",
+        "max_gap_s": 3.181
+      },
+      {
+        "code": "message_gap",
+        "topic": "/explorer3/robots/tank/rgb",
+        "max_gap_s": 10.297
+      },
+      {
+        "code": "message_gap",
+        "topic": "/explorer3/robots/tank/depth",
+        "max_gap_s": 3.03
+      }
+    ],
+    "streams": {
+      "/explorer3/robots/tank/scan": {
+        "count": 4,
+        "frame_ids": [
+          "tank/lidar_frame"
+        ],
+        "source_regressions": 0,
+        "log_regressions": 0,
+        "source_duplicates": 0,
+        "first_source_ns": 1796060822110873184,
+        "first_log_ns": 1796060822693571832,
+        "source_max_gap_ns": 3180997764,
+        "log_max_gap_ns": 3031884747,
+        "source_missing": 0,
+        "last_source_ns": 1796060826285638620,
+        "last_log_ns": 1796060826652745760
+      },
+      "/explorer3/robots/tank/rgb": {
+        "count": 4,
+        "frame_ids": [
+          "tank/rgb_camera_link"
+        ],
+        "source_regressions": 0,
+        "log_regressions": 0,
+        "source_duplicates": 0,
+        "first_source_ns": 1796060822681435839,
+        "first_log_ns": 1796060823004529655,
+        "source_max_gap_ns": 9552323524,
+        "log_max_gap_ns": 10297193083,
+        "source_missing": 0,
+        "last_source_ns": 1796060835902505554,
+        "last_log_ns": 1796060836942754115,
+        "distinct_image_payloads": 4
+      },
+      "/explorer3/robots/tank/depth": {
+        "count": 3,
+        "frame_ids": [
+          "tank/depth_camera_link"
+        ],
+        "source_regressions": 0,
+        "log_regressions": 0,
+        "source_duplicates": 0,
+        "first_source_ns": 1796060822681435839,
+        "first_log_ns": 1796060823008943439,
+        "source_max_gap_ns": 2865742459,
+        "log_max_gap_ns": 3030036427,
+        "source_missing": 0,
+        "last_source_ns": 1796060826031182030,
+        "last_log_ns": 1796060826647935226,
+        "distinct_image_payloads": 3
+      }
+    },
+    "cause": "not_inferred",
+    "hardware_synchronized": false,
+    "checked_at": 1796060838.8455026
+  },
+  "rosmaster_topics_present": false,
+  "scope": "Authoritative stationary native save/readback and actual common replay. Only Tank topics committed; ROSMASTER source-to-hub delivery remains unqualified. Image gap10.297s remains Needs review; do not claim complete sensor recording or physical controls.",
+  "stop_generation_before": 52790010,
+  "stop_generation_after": 52790010
+}

@@ -1,0 +1,143 @@
+{
+  "schema": "homebrain.so101.scoped-hardware-check.v1",
+  "checked_at": 1796061796.8262029,
+  "common_source": "14f58f4c319eb8a3369a1e2048fed7c10e969a63",
+  "native_studio_adapter": "1070d3d5aec38027213175b9ea8995290142e732",
+  "status": "REAL_SMART_TECHNICAL_SAVE_AND_VISIBLE_REPLAY_VERIFIED_SCOPED_CONTROLS_ONLY",
+  "actor": "codex_agent",
+  "outcome": "unknown",
+  "training_demonstration": false,
+  "operator_labels": {},
+  "dataset_id": "ds_c7f2ad4347a844a6",
+  "episode_id": "ep_20261130T205941_d5928d0a4e",
+  "native_session_id": "session_8c37c809fd614a79",
+  "frames": 140,
+  "duration_s": 4.849251556,
+  "frames_sha256": "86d626783df17a73ac786c576a1911b2a2d18df43aef4b1c7143850fa50b182d",
+  "metadata_sha256": "7a0bff13b654e760187cb4c8624b33a7bb0c6120754ba68e908439b773bc7185",
+  "controller_operation_id": "46d36d1a1bd847b7905b810d77a3e02f",
+  "writer_operation_id": "538119435e6e48e684d321c763034c71",
+  "same_project_input_owner": true,
+  "recorded_checks": [
+    {
+      "joint": "wrist_roll",
+      "direction": -1,
+      "pressed_monotonic_ns": 20287381332672,
+      "release_sent_monotonic_ns": 20287677314051,
+      "before_state": 3.3846153846153846,
+      "before_state_ns": 20287181669474,
+      "after_state": 2.241758241758242,
+      "after_state_ns": 20287689613200,
+      "during_measured_range": [
+        2.769230769230769,
+        3.3846153846153846
+      ],
+      "during_applied_target_range": [
+        1.89010989010989,
+        3.3846153846153846
+      ],
+      "native_input_frames": 7,
+      "release_input_cleared": true
+    },
+    {
+      "joint": "gripper",
+      "direction": -1,
+      "pressed_monotonic_ns": 20287883692299,
+      "release_sent_monotonic_ns": 20288367730934,
+      "before_state": 8.868299139642621,
+      "before_state_ns": 20287689613200,
+      "after_state": 6.551952349437459,
+      "after_state_ns": 20288414228174,
+      "during_measured_range": [
+        7.677035076108537,
+        8.868299139642621
+      ],
+      "during_applied_target_range": [
+        6.882859033752482,
+        8.868299139642621
+      ],
+      "native_input_frames": 12,
+      "release_input_cleared": true
+    }
+  ],
+  "visible_native_replay": {
+    "direct_task_button": false,
+    "play_pause_seek_and_native_payloads": true,
+    "reloaded_then_opened_original_native_frames": true
+  },
+  "elbow_checks": [
+    {
+      "direction": -1,
+      "before_deg": 96.74725274725274,
+      "settled_deg": 96.65934065934066,
+      "settled_displacement_deg": -0.0879120879120876,
+      "directional_peak_deg": 0.3516483516483504,
+      "transient_measured_deg": [
+        96.3956043956044,
+        96.74725274725274
+      ],
+      "requested_target_deg": [
+        94.3956043956044,
+        96.74725274725274
+      ],
+      "applied_target_deg": [
+        94.46153846153847,
+        96.74725274725274
+      ],
+      "stop": {
+        "received_ms": 1796061708072,
+        "generation": 52790012,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "physical_result": "measured small directional response; full elbow tracking remains unqualified"
+    },
+    {
+      "direction": 1,
+      "before_deg": 96.65934065934066,
+      "settled_deg": 96.74725274725274,
+      "settled_displacement_deg": 0.0879120879120876,
+      "directional_peak_deg": 0.0879120879120876,
+      "transient_measured_deg": [
+        96.65934065934066,
+        96.74725274725274
+      ],
+      "requested_target_deg": [
+        96.65934065934066,
+        97.27472527472527
+      ],
+      "applied_target_deg": [
+        96.65934065934066,
+        97.27472527472527
+      ],
+      "stop": {
+        "received_ms": 1796061711991,
+        "generation": 52790014,
+        "state": "devices_closed",
+        "errors": []
+      },
+      "physical_result": "no qualified measured directional response"
+    }
+  ],
+  "elbow_tracking_qualified": false,
+  "hardware_fault_established": false,
+  "physical_stop_scope": "Actual ordinary elbow STOP in each direction closed devices without errors. STOP during native recording was not exercised. Native Finish closed the successful technical writer.",
+  "final_native_state": "devices_closed",
+  "final_stop_generation": 52790014,
+  "native_limits_pid_calibration_changed": false,
+  "remaining": [
+    "Full all-joint/all-direction qualification and original leader collection remain separate",
+    "Elbow response remains small near upper boundary; no arbitrary reposition or escalation was performed",
+    "Current Smart state review lacks direct saved-frame button; actual common Recordings catalog replay passed after reload",
+    "Gripper maximum observed displacement2.316percent exceeds the harness1.5unit DURING-held observation guard; native3percent step limit unchanged. No1.5unit total displacement qualification is claimed",
+    "No physical input expiry, disconnect or STOP-during-writer recovery qualification is inferred"
+  ],
+  "evidence": {
+    "technical_report": "outputs/verification/so101-agent-technical-recording-2026-11-30T17-59-33.245Z/report.json",
+    "technical_timed_targets": "outputs/verification/so101-agent-technical-recording-2026-11-30T17-59-33.245Z/native-point-traces.json",
+    "actual_replay_screenshot": "outputs/verification/so101-agent-technical-recording-2026-11-30T17-59-33.245Z/actual-saved-replay.png",
+    "elbow_report": "outputs/verification/so101-agent-elbow-followup-2026-11-30T18-01-44.157Z/report.json",
+    "elbow_timed_targets": "outputs/verification/so101-agent-elbow-followup-2026-11-30T18-01-44.157Z/elbow-native-traces.json"
+  },
+  "scope": "Actual scoped manual hardware and technical save evidence; original raw episode and images remain private; no full leader/all-robot qualification"
+}

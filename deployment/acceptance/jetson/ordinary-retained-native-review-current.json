@@ -1,0 +1,62 @@
+{
+  "status": "PASS_ACTUAL_ORDINARY_NATIVE_SAVED_REPLAY_AND_RELOAD_NO_HARDWARE_START",
+  "source": "14f58f4c319eb8a3369a1e2048fed7c10e969a63",
+  "scope": "Actual ordinary recording workspace reviewing an existing native episode; no new controller/recording, movement, STOP or confirmation",
+  "first": {
+    "index": 0,
+    "source_timestamp_ns": 12118005027293,
+    "state_and_actions_sha256": "4d526533a8c4ff53aba1bba4508cd0d9a6a11ede17b4cc30d868e68273fa5fec",
+    "images": [
+      {
+        "role": "top",
+        "sha256": "4e89d7ccafb76516505e9f0b547f290b7652a6974097665a87005394ecfffd47"
+      },
+      {
+        "role": "wrist",
+        "sha256": "defefff6cf68cac6690d6be4635593deab4fbe8b1d8eb471150eaa9caa4202f0"
+      }
+    ]
+  },
+  "last": {
+    "index": 57,
+    "source_timestamp_ns": 12119985167371,
+    "state_and_actions_sha256": "085e8c95c09adf7ec9b8d5d680032e8ee0c12d4feb40f883c6fc2f8d90e564c9",
+    "images": [
+      {
+        "role": "top",
+        "sha256": "83a5ff47e8e80fd6dd1dd9e68d8f6ccd5b761eb701588f664c33063f6f30d3f9"
+      },
+      {
+        "role": "wrist",
+        "sha256": "e9676de732446baefc29e994d2fe4cfd5eefdd20f337d4d77382c63b3ca16b8d"
+      }
+    ]
+  },
+  "reload": {
+    "index": 0,
+    "source_timestamp_ns": 12118005027293,
+    "state_and_actions_sha256": "4d526533a8c4ff53aba1bba4508cd0d9a6a11ede17b4cc30d868e68273fa5fec",
+    "images": [
+      {
+        "role": "top",
+        "sha256": "4e89d7ccafb76516505e9f0b547f290b7652a6974097665a87005394ecfffd47"
+      },
+      {
+        "role": "wrist",
+        "sha256": "defefff6cf68cac6690d6be4635593deab4fbe8b1d8eb471150eaa9caa4202f0"
+      }
+    ]
+  },
+  "frontend_hash": "39a506f373131b3af0b270956a5531ad60ac9667fb66c6572baae30b5cf73bf2",
+  "evidence": "outputs/verification/ordinary-retained-review-2026-11-30T17-46-25.604Z/report.json",
+  "preserved_failure": "outputs/verification/ordinary-retained-review-2026-11-30T17-44-49.851Z/report.json",
+  "native_ids": {
+    "dataset_id": "ds_35be50d778f44dbb",
+    "episode_id": "ep_20261129T194540_559cf538e1"
+  },
+  "frames": 58,
+  "native_idle_before_and_after": true,
+  "stop_generation_before": 52790010,
+  "stop_generation_after": 52790010,
+  "new_recording_or_movement_proven": false
+}
