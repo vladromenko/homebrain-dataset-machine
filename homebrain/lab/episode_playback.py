@@ -36,6 +36,8 @@ async def video(lab,ident,request):
 
 
 def install(api,lab):
+    from .capture_recovery import install as install_recovery
+    install_recovery(api,lab)
     @api.get('/api/lab/v1/explorer-shared-episodes')
     async def shared_groups():return await native(lab,'/api/lab/shared-episodes')
 

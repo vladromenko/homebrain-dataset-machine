@@ -6,6 +6,7 @@ import { ProjectJobs } from './ProjectJobs';
 import { ObservationCapture } from './ObservationCapture';
 import { EpisodePlayback } from './EpisodePlayback';
 import { SharedRecordings } from './SharedEpisodes';
+import { CaptureRecovery } from './CaptureRecovery';
 import { ReplayCatalog } from './ReplayViewer';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,7 +14,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 export function Records({kind, overview}: any) {
   const [catalog, setCatalog] = useState<any>(null);
   const [error, setError] = useState('');
-  useEffect(() => {api(`${lab}/catalog`).then(setCatalog).catch(failure => setError(String(failure)));}, [kind]);
+  useEffect(() => {
+    const load=()=>api(`${lab}/catalog`).then(setCatalog).catch(failure=>setError(String(failure)));
+    load();window.addEventListener('homebrain-native-catalog-refresh',load);
+    return()=>window.removeEventListener('homebrain-native-catalog-refresh',load);
+  }, [kind]);
   const studio = catalog?.studio || overview?.native.studio.data || {};
   const explorer = catalog?.explorer || {};
   const jobs = [...(studio.jobs || []).map((row: any) => ({...row, source: 'Studio'})),
@@ -23,7 +28,7 @@ export function Records({kind, overview}: any) {
     <p className="muted">Native identifiers and artifacts stay in their original stores.</p>
     {error && <p role="alert">{error}</p>}
     {kind === 'Jobs' ? <><Jobs jobs={jobs}/><ProjectJobs/></> : <>
-      <Datasets datasets={studio.datasets || []}/><SharedRecordings/><ExplorerEpisodes episodes={explorer.episodes || []}/><ObservationCapture/><ReplayCatalog/>
+      <Datasets datasets={studio.datasets || []}/><CaptureRecovery/><SharedRecordings/><ExplorerEpisodes episodes={explorer.episodes || []}/><ObservationCapture/><ReplayCatalog/>
     </>}
   </div>;
 }

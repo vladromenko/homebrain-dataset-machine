@@ -16,7 +16,11 @@ export function SharedGroupReplay({group}:any) {
 
 export function SharedRecordings() {
   const [groups,setGroups]=useState<any[]>([]),[error,setError]=useState('');
-  useEffect(()=>{api(`${lab}/explorer-shared-episodes`).then(value=>setGroups(value.records||[])).catch(value=>setError(String(value)));},[]);
+  useEffect(()=>{
+    const load=()=>api(`${lab}/explorer-shared-episodes`).then(value=>setGroups(value.records||[])).catch(value=>setError(String(value)));
+    load();window.addEventListener('homebrain-native-catalog-refresh',load);
+    return()=>window.removeEventListener('homebrain-native-catalog-refresh',load);
+  },[]);
   return <section><h2>Shared simulation episodes</h2>
     {error&&<p role="alert">{error}</p>}{groups.map(group=><SharedGroupReplay key={group.group_episode_id} group={group}/>)}
     {!groups.length&&!error&&<p>No saved shared simulation groups.</p>}

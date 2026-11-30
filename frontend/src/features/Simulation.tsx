@@ -38,7 +38,7 @@ export function Simulation({robot}: {robot: string}) {
 
 function NativeWorld({state,kind}:any) {
   if(!state||state.viewer_closing||state.viewer_closed)return <p className="muted">Open simulation to view the native world.</p>;
-  return <><iframe key={`${kind}:${state.scene||state.profile||''}`} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
+  return <><iframe key={`${kind}:${state.world_id||state.scene||state.profile||''}`} src={`/lab/viewer/${kind}/`} title="Native MuJoCo interactive 3D viewer"
     style={{width:'100%',height:'min(65vh,640px)',minHeight:360,border:0}} allow="cross-origin-isolated"/>
     {state.rgb&&<details><summary>Robot camera · {kind==='shared'?state.selected:state.profile}</summary>
       <img className="simulation-frame" src={`data:image/jpeg;base64,${state.rgb}`} alt="Native simulation robot camera"/></details>}</>;
