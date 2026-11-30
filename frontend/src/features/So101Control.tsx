@@ -10,8 +10,9 @@ export function inputModeLocked(session:any) {
 }
 
 export function useInputMode(session:any) {
- const [mode,setMode]=useState(session?.project_state.input_mode||'manual');
- useEffect(()=>{if(session?.project_state.input_mode)setMode(session.project_state.input_mode);},[session?.session_id,session?.project_state.input_mode]);
+ const selected=session?.project_state.operator?.input_mode?.selected||session?.project_state.input_mode||'manual';
+ const [mode,setMode]=useState(selected);
+ useEffect(()=>setMode(selected),[session?.session_id,selected]);
  return [mode,setMode] as const;
 }
 
