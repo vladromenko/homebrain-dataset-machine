@@ -83,32 +83,32 @@
     {
       "id": "individual_so101_simulation_recording",
       "status": "simulation-verified",
-      "evidence": "Common1292b1d/native25d8aab episode7821a640f6c24a00aa00ceaae9401ead: keyboard shoulder-pan+1.7978deg before record,pointer-1.5761deg during; camera navigation clears held input and retains owner/recording, assistant typing retains owner; world reaches25s beyond native task deadline.620frames all decoded,111distinct; native save/readback and actual play/pause/catalog/reload. Actorcodex_agent,TECHNICAL,taskunknown,excluded. Actual recovery on498b7d6 reused same native ID,unchanged dataset and catalog count. Earlier STOP-held/OSrepeat proof remains scoped to common9e0db98/native656. See individual-sim-playground-recording-acceptance.json.",
-      "remaining": "Other joints and robot profiles, shared recording and physical SO101 acceptance remain separate. Headless SwiftShader 3D teardown/navigation exceeded15s; actual Mac performance is unqualified."
+      "evidence": "Actual42bf6b3/D60: all six joints in both directions and pointer gripper, release and pre-record STOP;751 frames all decoded,225 distinct. Native state/action feature names were verified. Original30FPS timestamps remain on the0.5ms physics grid without accumulated drift. Episode2cae0f7f7a0747a1bf4b18c508a0cacb saved and played/paused after reload. See individual-simulation-current-acceptance.json. Physical generations unchanged; technical data excluded.",
+      "remaining": "Current STOP during capture, reset/restore boundaries, room task visibility, physical SO101 acceptance and actual Mac performance remain separate."
     },
     {
       "id": "shared_simulation_recording",
       "status": "simulation-verified",
-      "evidence": "common573995c/nativebfa3f50 actual Workshop group9202a56b4481427c871b9f9e49baf34d.3native episodes;567frames per robot,20FPS;all1701video frames decoded;timestamp arrays exactly identical. Actorcodex_agent,TECHNICAL,unknown outcome,excluded from training. Same owner/world/timeline retained through controls,neutral,camera navigation and robot selection. Real page reload and all3play/pause passed;physical control generations unchanged. See shared-simulation-recording-acceptance.json and shared-sim-native-inspection.json.",
-      "remaining": "Scope is Workshop and listed channels. Shared STOP while capturing,all joint/touch paths,reset/restart recovery,My Room capture,mobile+arm profile and real-device performance still need their own checks."
+      "evidence": "Actual42bf6b3/D60 group ebf5c0ffe57b4dbfb31cc864d9822b41:382 frames per camera at20FPS, all1146 decoded with identical timestamps.16 measured UI checks, each sustained for at least0.25 simulation seconds: SO101 joint0, ROSMASTER base/arm0/gripper and Tank drive. Camera navigation, robot switching and one intentionally delayed command retained owner/world/timeline. Old key repeat did not resume input after expiry. Three native saves and actual replay after reload passed; physical generations unchanged. See shared-mobile-arm-recording-acceptance.json.",
+      "remaining": "Shared STOP during capture, reset/restore boundaries, all joint/touch paths, My Room capture/sensors and actual device performance remain separate."
     },
     {
       "id": "shared_simulation_interrupt_recovery",
       "status": "simulation-verified",
-      "evidence": "Actual deployed common91b9d70/native8aee0c7: exact owned virtual worker SIGKILL while held input and recording active. New world/iframe, paused time0/frames0, old key repeat caused no motion. Existing native recovery job survived page reload and saved group17cfaf79b30c44628fe617f80a8df362,19 synchronized frames per camera. All57 frames decoded; all3 native videos played/paused after reload. Raw PNGs/sample tails unchanged and original manifest/group bytes retained. Actor codex_agent,TECHNICAL,unknown outcome,training excluded; physical generations unchanged. See shared-sim-crash-recovered-native-inspection.json and sim-crash-recovery-2026-11-30T01-58-01.557Z/report.json.",
-      "remaining": "Individual interruption, abrupt host power loss, other scene/reset boundaries and actual Mac performance are separate. Physical recording is not qualified by this virtual check."
+      "evidence": "Current42bf6b3/D60 mobile-arm group e62eb0d6cede411f967bc6444d6f743f:19 synchronized frames per camera, all57 decoded. Only the exact owned virtual child received SIGKILL. Fresh paused world/iframe did not resume the old key. Native job50421beed08343b5afc8858420a47342 restored after reload, saved three streams and all three replayed. Raw tails and original manifests preserved; physical generations unchanged. See shared-nine-channel-crash-native-inspection.json.",
+      "remaining": "Individual interruption, abrupt host power loss and other scene/reset boundaries remain separate. Virtual recovery does not qualify physical recording."
     },
     {
       "id": "rosmaster_mobile_arm_simulation",
       "status": "simulation-verified",
-      "evidence": "Deployed commond8a9313/native6ff0419 individual9-channel ROSMASTER: base forward/back,strafe both ways,yaw both ways,all6arm/gripper channels both ways,dedicated gripper pointer buttons;release,STOP,native save/reload/playback. Episode0eed50f1e12d4a5c95a53d5a4bcdb543:1279frames63.95s20FPS;all1279decoded492distinct;actual9state/requested/appliedchannels and50ms source intervals. Inactive arm goals stayed latched across all6base-only checks. Actorcodex_agent/TECHNICAL,unknown outcome,excluded from training;physical generations unchanged. Shared group6b773b464db04de49702627db0ae6eb3:826frames per camera,all2478decoded,same timestamps,3native saves/reload/playback.",
-      "remaining": "Shared selection reanchoring fixd60c35f passed58affected software checks;repeat actual shared control/recording after idle deployment. Scene collisions,sensors,real physical counterpart/training,other task profiles andactualMacperformance remain separate. No physical controls qualified by simulation."
+      "evidence": "Common42bf6b3/nativeD60, individual episode71a945a028d140498a3da1239b9d0dcb:21 measured controls,706 frames, all decoded,470 distinct camera frames at20FPS. All three base axes and six arm channels in both directions, pointer gripper, release, STOP, native save and actual replay after reload passed. Shared group ebf5c0ffe57b4dbfb31cc864d9822b41 saved382 frames per camera; all1146 decoded and all three replayed. Physical controller generations unchanged; technical data excluded from training.",
+      "remaining": "Room collisions, simulated sensors, qualified physical mapping, training and actual Mac performance remain separate. Simulation does not qualify physical controls."
     },
     {
       "id": "simulation_inactive_target_retention",
-      "status": "in-progress",
-      "evidence": "Native6ff0419+commond8a9313 sends validatedactive channel indices through existing InputEpoch. Base-onlyindividualshouldergoal129.87878579635702 remained exactlyconstant over5recorded direction pulses;allinactivearmgoals unchanged.119nativecases/297commonPython/32JS passed;no motor/force/range/speed/2degree tracking/TTL.75s/lease2s changes. Earlier1300-frame technical episode6b3e5dfc831d4f268586606556bae7bf andfailedsharedgroup91a7529b3f8544a8a24f9c505b7fec1f retained.",
-      "remaining": "Actual group6b773b4 still changed an unselectedSO101shouldergoal onrobotselection(-14.98898->-14.96646->-14.94394degrees). d60c35f preserves unselected goals and initializes only newlyselected robot from measured state;actual shared repeat pending. See simulation-inactive-target-regression.json."
+      "status": "simulation-verified",
+      "evidence": "Actual group ebf5c0ffe57b4dbfb31cc864d9822b41 on42bf6b3/D60: all five inactive SO101 requested goals stayed exactly constant through robot selection. ROSMASTER inactive goals, after the unchanged native range clamp, changed only when that robot was newly selected; raw elbow soft-limit canonicalization is explicitly preserved. Delayed input expiry retained the writer owner, cleared inputs and did not replay the command; old key repeat did not resume. See shared-mobile-arm-selection-goals.json and simulation-inactive-target-regression.json.",
+      "remaining": "Qualified scope is the current Workshop simulation profile. Physical hold behavior and other scene/task profiles require their own evidence. Full STOP and ownership changes still initialize from fresh measured state."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"

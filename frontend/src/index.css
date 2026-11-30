@@ -1358,6 +1358,10 @@ th,td {
 .workspace .progress-counters span {font-size:11px}
 @media(max-width:700px) {.workspace .progress-counters {grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+.recording-dataset {min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.recording-dataset label {display:flex;flex-direction:column;gap:6px;min-width:0;}
+.recording-dataset select,.recording-dataset input {width:100%;min-width:0;max-width:100%;min-height:44px;}
+
 .input-mode {display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:13px;}
 .input-mode select {width:100%;min-height:44px;}
 .input-mode small {font-size:11px;color:var(--muted-foreground);}
