@@ -6,16 +6,18 @@ export function SimulationInput({sim,robot}:any) {
   live.current={sim,robot,joint};
   useEffect(()=>installInput(live,keys,setJoint),[robot]);
   useEffect(()=>{keys.current.clear();sim.holding.current=false;sim.target.current=null;},[sim.state?.input_epoch,sim.owned]);
-  const channels=sim.state?.control_schema?.channels||[],arm=channels.length===6;
+  const channels=sim.state?.control_schema?.channels||[],layout=controlLayout(sim.state,robot),arm=layout.arm_channels.length>0,base=layout.base_channels.length>0;
   if(!sim.owned||sim.busy||!channels.length||sim.state?.requested_profile)return null;
   const press=(key:string)=>keys.current.add(key),release=()=>{keys.current.clear();sim.neutral();};
-  const buttons=arm?[['Minus','−'],['Equal','+'],['BracketLeft','Close gripper'],['BracketRight','Open gripper']]
-    :[['KeyW','Forward'],['KeyS','Backward'],['KeyA','Turn left'],['KeyD','Turn right'],...(robot==='rosmaster'?[['KeyQ','Strafe left'],['KeyE','Strafe right']]:[])];
-  return <div className="simulation-input"><h3>Robot control · {robot.toUpperCase()}{arm&&robot==='rosmaster'?' arm':''}</h3>
+  const buttons=[...(base?[['KeyW','Forward'],['KeyS','Backward'],['KeyA','Turn left'],['KeyD','Turn right'],...(robot==='rosmaster'?[['KeyQ','Strafe left'],['KeyE','Strafe right']]:[])]:[]),
+    ...(arm?[['Minus','−'],['Equal','+'],['BracketLeft','Close gripper'],['BracketRight','Open gripper']]:[])];
+  return <div className="simulation-input"><h3>Robot control · {robot.toUpperCase()}{arm&&base?' mobile base + arm':arm&&robot==='rosmaster'?' arm':''}</h3>
     {arm&&<label>Selected joint<select aria-label="Simulation selected joint" value={joint} onChange={event=>{release();setJoint(Number(event.target.value));event.currentTarget.blur();}}>
-      {channels.map((name:string,index:number)=><option key={name} value={index}>{index+1} · {name.replaceAll('_',' ')}</option>)}
+      {layout.arm_channels.map((channel:number,index:number)=><option key={channel} value={index}>{index+1} · {channels[channel].replaceAll('_',' ')}</option>)}
     </select></label>}
-    <p>{arm?'Keys 1–6 select a joint; − / + move it. [ closes and ] opens the gripper.':'W/S forward/back · A/D turn'+(robot==='rosmaster'?' · Q/E strafe':' · no sideways motion')} · Escape releases control.</p>
+    {base&&<p>W/S forward/back · A/D turn{robot==='rosmaster'?' · Q/E strafe':' · no sideways motion'}</p>}
+    {arm&&<p>Keys 1–6 select an arm joint; − / + move it. [ closes and ] opens the gripper.</p>}
+    <p>Escape releases control. Releasing a key or touch control clears held robot input.</p>
     <div className="robot-tabs">{buttons.map(([key,label])=><Button key={key} variant="outline" style={{minHeight:44,touchAction:'none'}}
       aria-label={`Simulation ${label}`} onPointerDown={event=>{event.preventDefault();event.currentTarget.focus();event.currentTarget.setPointerCapture(event.pointerId);press(key);}}
       onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>{label}</Button>)}</div>
@@ -34,7 +36,7 @@ function installInput(live:any,keys:any,setJoint:any) {
       event.preventDefault();keys.current.add(event.code);
     }
   };
-  const up=(event:KeyboardEvent)=>{if(keys.current.has(event.code)){keys.current.delete(event.code);if(!keys.current.size)release();}};
+  const up=(event:KeyboardEvent)=>{if(keys.current.has(event.code))release();};
   const focus=()=>{if(blocked()&&keys.current.size)release();};
   const observer=new MutationObserver(focus);observer.observe(document.body,{childList:true,subtree:true});
   const timer=setInterval(()=>{
@@ -50,14 +52,24 @@ function installInput(live:any,keys:any,setJoint:any) {
 function targetFor({sim,robot,joint}:any,keys:Set<string>) {
   const state=sim.state,limits=state?.limits,channels=state?.control_schema?.channels;
   if(!limits||!channels||state.requested_profile)return null;
+  const layout=controlLayout(state,robot),arm=layout.arm_channels,base=layout.base_channels;
   const sign=(positive:string,negative:string)=>Number(keys.has(positive))-Number(keys.has(negative));
-  let target;
-  if(channels.length===6){
-    target=[...(sim.target.current||state.observation)];
-    target[joint]+=sign('Equal','Minus')*(joint===5?1:.2);
-    target[5]+=sign('BracketRight','BracketLeft');
-    target=target.map((value:number,index:number)=>Math.max(state.observation[index]-2,Math.min(state.observation[index]+2,value)));
-  } else target=robot==='tank'?[.1*sign('KeyW','KeyS'),.2*sign('KeyA','KeyD')]
+  const target=[...(sim.target.current||state.observation)];
+  if(arm.length){
+    const channel=arm[Math.min(joint,arm.length-1)];
+    target[channel]+=sign('Equal','Minus')*(channel===layout.gripper_channel?1:.2);
+    target[layout.gripper_channel]+=sign('BracketRight','BracketLeft')*layout.gripper_open_sign;
+    for(const index of arm)target[index]=Math.max(state.observation[index]-2,Math.min(state.observation[index]+2,target[index]));
+  }
+  const velocities=robot==='tank'?[.1*sign('KeyW','KeyS'),.2*sign('KeyA','KeyD')]
     :[.1*sign('KeyW','KeyS'),.1*sign('KeyQ','KeyE'),.2*sign('KeyA','KeyD')];
+  base.forEach((channel:number,index:number)=>{target[channel]=velocities[index];});
   return target.map((value:number,index:number)=>Math.max(limits[0][index],Math.min(limits[1][index],value)));
+}
+
+function controlLayout(state:any,robot:string) {
+  if(state?.control_schema?.layout)return state.control_schema.layout;
+  const count=state?.control_schema?.channels?.length||0;
+  return count===6?{arm_channels:[0,1,2,3,4,5],base_channels:[],gripper_channel:5,gripper_open_sign:robot==='rosmaster'?-1:1}
+    :{arm_channels:[],base_channels:count===2||count===3?Array.from({length:count},(_,index)=>index):[]};
 }

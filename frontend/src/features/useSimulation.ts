@@ -60,7 +60,7 @@ class SimulationControl {
   async start() {
     const request=++this.startRequest,interactionMode=this.interactionMode;this.starting=true;this.closed=true;
     const opened=await this.call('start');if(request!==this.startRequest||!this.active)throw Error('Simulation start cancelled');
-    const profile=this.robot==='so101'?'so101_pick_place_sim':`${this.robot}_dock_sim`;
+    const profile=this.robot==='so101'?'so101_pick_place_sim':this.robot==='rosmaster'?'rosmaster_mobile_arm_v1_sim':`${this.robot}_dock_sim`;
     const passive=!this.isViewerReady(opened.world_id)||(this.kind==='individual'&&opened.profile!==profile);
     const view=`${this.owner}:${request}`;
     await this.call('claim',{expected_input_epoch:opened.input_epoch});this.clear();this.owned=true;

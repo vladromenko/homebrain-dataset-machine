@@ -66,7 +66,7 @@ function inputControls() {
   const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   const doc={hidden:false,activeElement:null,querySelector:()=>null,addEventListener:(name,fn)=>{handlers[name]=fn;},removeEventListener:()=>{}};
   vm.runInNewContext(compiled,{exports,require:()=>({}),document:doc,window:{addEventListener:()=>{},removeEventListener:()=>{}},setInterval:()=>1,clearInterval:()=>{},MutationObserver:class{observe(){}disconnect(){}}});
-  const sim={owned:true,neutral:()=>{},command:name=>{if(name==='pause')sim.owned=false;}},live={current:{sim,robot:'tank',joint:0}};
+  const sim={owned:true,neutralCount:0,neutral:()=>{sim.neutralCount++;},command:name=>{if(name==='pause')sim.owned=false;}},live={current:{sim,robot:'tank',joint:0}};
   const cleanup=exports.installInput(live,keys,()=>{});
   const event=(code,repeat=false)=>({code,repeat,preventDefault:()=>{}});
   return {handlers,keys,sim,cleanup,event,doc};
@@ -209,4 +209,49 @@ test('STOP during model loading cancels the pending fresh claim and releases pas
   const {pending}=await prepareStart(value,calls);value.stop();ready('world-ready');await new Promise(setImmediate);
   assert.equal(await pending,false);assert(!value.owned);assert.equal(calls.filter(row=>row.body?.command==='claim').length,1);
   assert(calls.some(row=>row.body?.command==='release'));for(const call of calls.filter(row=>row.body?.command==='release'))call.resolve({owner:null});
+});
+
+function targetControl(robot,count,layout) {
+  const exports={};
+  const source=fs.readFileSync(new URL('../src/features/SimulationInput.tsx',import.meta.url),'utf8')+'\nexport {targetFor};';
+  const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+  vm.runInNewContext(compiled,{exports,require:()=>({})});
+  const observation=count===9?[.04,-.02,.01,90,130,2,25,90,40]:[90,130,2,25,90,50];
+  const low=count===9?[-.3,-.25,-.8,0,0,0,-90,0,30]:[0,0,0,-90,0,0];
+  const high=count===9?[.3,.25,.8,180,180,180,90,270,125]:[180,180,180,90,270,100];
+  const sim={target:{current:null},state:{observation,limits:[low,high],control_schema:{channels:Array.from({length:count},(_,i)=>'channel'+i),layout}}};
+  const control={robot,joint:0,sim};
+  return {control,run:keys=>exports.targetFor(control,new Set(keys))};
+}
+
+const mobileLayout={kind:'mobile_arm_v1',base_channels:[0,1,2],arm_channels:[3,4,5,6,7,8],gripper_channel:8,gripper_open_sign:-1};
+
+test('mobile and arm keys map to nine distinct native channels with the same bounded speeds',()=>{
+  const {run}=targetControl('rosmaster',9,mobileLayout);
+  assert.deepEqual([...run(['KeyW','KeyQ','KeyA','Equal','BracketLeft'])],[.1,.1,.2,90.2,130,2,25,90,41]);
+  assert.deepEqual([...run(['KeyS','KeyE','KeyD','Minus','BracketRight'])],[-.1,-.1,-.2,89.8,130,2,25,90,39]);
+});
+
+test('arm-only input on a mobile robot commands zero base velocity despite measured coasting',()=>{
+  const {run}=targetControl('rosmaster',9,mobileLayout);
+  const target=run(['Equal']);assert.deepEqual([...target.slice(0,3)],[0,0,0]);assert.equal(target[3],90.2);
+});
+
+test('native ROSMASTER and SO101 gripper labels use their respective opening directions',()=>{
+  const ros=targetControl('rosmaster',6),so=targetControl('so101',6);
+  assert.equal(ros.run(['BracketLeft'])[5],51);assert.equal(ros.run(['BracketRight'])[5],49);
+  assert.equal(so.run(['BracketLeft'])[5],49);assert.equal(so.run(['BracketRight'])[5],51);
+});
+
+test('an unfollowed mobile-arm target cannot accumulate beyond the existing two-degree tracking bound',()=>{
+  const {control,run}=targetControl('rosmaster',9,mobileLayout);
+  for(let tick=0;tick<100;tick++)control.sim.target.current=run(['Equal','BracketLeft']);
+  assert.equal(control.sim.target.current[3],92);assert.equal(control.sim.target.current[8],42);
+  assert.equal(control.sim.state.observation[3],90);assert.equal(control.sim.state.observation[8],40);
+});
+
+test('releasing either combined key clears all held input before another controller tick',()=>{
+  const {handlers,keys,sim,event,cleanup}=inputControls();
+  handlers.keydown(event('KeyW'));handlers.keydown(event('Equal'));assert.equal(keys.current.size,2);
+  handlers.keyup(event('Equal'));assert.equal(keys.current.size,0);assert.equal(sim.neutralCount,1);cleanup();
 });

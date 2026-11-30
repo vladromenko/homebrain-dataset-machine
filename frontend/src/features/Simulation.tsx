@@ -73,9 +73,9 @@ function SimulationActions({sim, kind}: any) {
   return <><p role="status">{sim.state?.viewer_closing?'Closing native simulation…':sim.busy?'Applying the native simulation action…':sim.state?.viewer_closed?'Viewer closed. Select Take robot control to inspect native status.':sim.owned?'Robot control belongs to this page.':sim.state?'Robot control is released. Use Take robot control before moving or recording.':'Simulation is closed.'}</p>
     <div className="robot-tabs">{actions.map(action =>
     <Button key={action} variant={action==='pause'?'destructive':action === 'start' ? 'default' : 'outline'}
-      disabled={(sim.busy&&!['pause','close'].includes(action)) || (!!(sim.state?.requested_profile||sim.state?.requested_scene)&&!['pause','close'].includes(action)) || (action==='close'&&(!sim.state||sim.state.recording||sim.state.finalizing)) || (action !== 'start' && action !== 'close' && !sim.owned && !(action==='pause'&&sim.busy))} onClick={() => sim.command(action)}>
+      disabled={(action==='demonstrate'&&sim.state?.scripted_expert_available===false)||(sim.busy&&!['pause','close'].includes(action)) || (!!(sim.state?.requested_profile||sim.state?.requested_scene)&&!['pause','close'].includes(action)) || (action==='close'&&(!sim.state||sim.state.recording||sim.state.finalizing)) || (action !== 'start' && action !== 'close' && !sim.owned && !(action==='pause'&&sim.busy))} onClick={() => sim.command(action)}>
       {names[action] || action.charAt(0).toUpperCase() + action.slice(1)}
-    </Button>)}</div></>;
+    </Button>)}</div>{sim.state?.scripted_expert_available===false&&<p className="muted">Scripted demonstration is not qualified for this profile. Manual control and recording are available after taking control.</p>}</>;
 }
 
 function SharedRobotChoice({sim}:any) {
