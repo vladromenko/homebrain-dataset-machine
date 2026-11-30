@@ -1,0 +1,303 @@
+{
+  "status": "PASS_ACTUAL_COMMON_NATIVE_STUDIO_SAVED_PNG_STATE_ACTION_REPLAY_AND_RELOAD",
+  "common": "6af3f99859e906c335db334722fd7365e2f478e0",
+  "frontend_hash": "fe6e0da8ff76cc95ea24666b0416bfecd2227d115ba9d4518a6adaaa8804a63b",
+  "native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
+  "scope": "Actual common review of pre-existing native Studio complete/quarantined technical episodes; no new recording or physical motion",
+  "evidence": "outputs/verification/studio-saved-ui-2026-11-30T15-52-53.760Z/report.json",
+  "cases": [
+    {
+      "dataset": "ds_35be50d778f44dbb",
+      "identifier": "ep_20261129T194540_559cf538e1",
+      "storage": "episodes",
+      "native_status": "complete",
+      "frames": 58,
+      "recording_actor": "codex_agent",
+      "training_demonstration": false,
+      "first": {
+        "index": 0,
+        "source_timestamp_ns": 12118005027293,
+        "state": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          8.043956043956044,
+          8.868299139642621
+        ],
+        "action": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          8.043956043956044,
+          8.868299139642621
+        ],
+        "applied_raw_ticks": [
+          2005,
+          895,
+          3085,
+          2653,
+          2139,
+          1523
+        ],
+        "images": [
+          {
+            "role": "top",
+            "sha256": "4e89d7ccafb76516505e9f0b547f290b7652a6974097665a87005394ecfffd47",
+            "width": 640,
+            "height": 480
+          },
+          {
+            "role": "wrist",
+            "sha256": "defefff6cf68cac6690d6be4635593deab4fbe8b1d8eb471150eaa9caa4202f0",
+            "width": 640,
+            "height": 480
+          }
+        ]
+      },
+      "last": {
+        "index": 57,
+        "source_timestamp_ns": 12119985167371,
+        "state": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          7.164835164835165,
+          8.868299139642621
+        ],
+        "action": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          6.197802197802198,
+          8.868299139642621
+        ],
+        "applied_raw_ticks": [
+          2005,
+          895,
+          3085,
+          2653,
+          2118,
+          1523
+        ],
+        "images": [
+          {
+            "role": "top",
+            "sha256": "83a5ff47e8e80fd6dd1dd9e68d8f6ccd5b761eb701588f664c33063f6f30d3f9",
+            "width": 640,
+            "height": 480
+          },
+          {
+            "role": "wrist",
+            "sha256": "e9676de732446baefc29e994d2fe4cfd5eefdd20f337d4d77382c63b3ca16b8d",
+            "width": 640,
+            "height": 480
+          }
+        ]
+      },
+      "paused_frame": 5,
+      "reopened_after_reload": true
+    },
+    {
+      "dataset": "ds_35be50d778f44dbb",
+      "identifier": "ep_20261129T194325_19e4965676",
+      "storage": "quarantine",
+      "native_status": "incomplete",
+      "frames": 19,
+      "recording_actor": "codex_agent",
+      "training_demonstration": false,
+      "first": {
+        "index": 0,
+        "source_timestamp_ns": 11983788541551,
+        "state": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          8.043956043956044,
+          8.868299139642621
+        ],
+        "action": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          8.043956043956044,
+          8.868299139642621
+        ],
+        "applied_raw_ticks": [
+          2005,
+          895,
+          3085,
+          2653,
+          2139,
+          1523
+        ],
+        "images": [
+          {
+            "role": "top",
+            "sha256": "33b46f567bf1b5dc7d32259c91c95784a90d3a57267fc288fdebf4cdf815d78c",
+            "width": 640,
+            "height": 480
+          },
+          {
+            "role": "wrist",
+            "sha256": "1e83a56c16c04807841336001eb6ff56f3caa921e0348dff2fbfdae5124c9ecf",
+            "width": 640,
+            "height": 480
+          }
+        ]
+      },
+      "last": {
+        "index": 18,
+        "source_timestamp_ns": 11984402725898,
+        "state": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          8.043956043956044,
+          8.868299139642621
+        ],
+        "action": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          8.043956043956044,
+          8.868299139642621
+        ],
+        "applied_raw_ticks": [
+          2005,
+          895,
+          3085,
+          2653,
+          2139,
+          1523
+        ],
+        "images": [
+          {
+            "role": "top",
+            "sha256": "4150b6c2bf81f695651f5d1247cbbc674d35dbf20e235ee0d7b7f99ba7df75f9",
+            "width": 640,
+            "height": 480
+          },
+          {
+            "role": "wrist",
+            "sha256": "5d5a50b7a86407ec531d5cdeec30934bd255371f89b755f1418ead375fc571ca",
+            "width": 640,
+            "height": 480
+          }
+        ]
+      },
+      "paused_frame": 4,
+      "reopened_after_reload": true
+    },
+    {
+      "dataset": "ds_7eab44bba4a74b55",
+      "identifier": "ep_20261129T211401_3b450f8015",
+      "storage": "quarantine",
+      "native_status": "incomplete",
+      "frames": 50,
+      "recording_actor": "codex_agent",
+      "training_demonstration": false,
+      "first": {
+        "index": 0,
+        "source_timestamp_ns": 17419578504471,
+        "state": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          4.7032967032967035,
+          8.868299139642621
+        ],
+        "action": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          4.7032967032967035,
+          8.868299139642621
+        ],
+        "applied_raw_ticks": [
+          2005,
+          895,
+          3085,
+          2653,
+          2101,
+          1523
+        ],
+        "images": [
+          {
+            "role": "top",
+            "sha256": "ced7bdb5ed03d029d3bcc94fe5cd137f1189b7f45143ef6495d6677d61b11030",
+            "width": 640,
+            "height": 480
+          },
+          {
+            "role": "wrist",
+            "sha256": "806d406f57162b8f7c814c6bbccb28bc7d6d60fe70ea2cea0888defe2707772e",
+            "width": 640,
+            "height": 480
+          }
+        ]
+      },
+      "last": {
+        "index": 49,
+        "source_timestamp_ns": 17421236643120,
+        "state": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          4.7032967032967035,
+          8.868299139642621
+        ],
+        "action": [
+          -13.978021978021978,
+          -99.34065934065934,
+          96.74725274725274,
+          54.76923076923077,
+          4.7032967032967035,
+          8.868299139642621
+        ],
+        "applied_raw_ticks": [
+          2005,
+          895,
+          3085,
+          2653,
+          2101,
+          1523
+        ],
+        "images": [
+          {
+            "role": "top",
+            "sha256": "3e33aaaa1444de7984598c6838dfe8e86094d7de1f06c62a03ad7f73109ff653",
+            "width": 640,
+            "height": 480
+          },
+          {
+            "role": "wrist",
+            "sha256": "16c31e8f7ceea74cf1fad3b2bb449814437329e9b7f44f0e3bd0ec6aa47d9f65",
+            "width": 640,
+            "height": 480
+          }
+        ]
+      },
+      "paused_frame": 4,
+      "reopened_after_reload": true
+    }
+  ],
+  "all_original_png_hashes_match": true,
+  "native_state_and_action_records_unchanged": true,
+  "stop_generation_before": 52790010,
+  "stop_generation_after": 52790010,
+  "native_controller_and_writer_remained_idle": true,
+  "new_physical_recording_verified": false,
+  "physical_motion_verified": false,
+  "actor_or_outcome_confirmation_invented": false
+}

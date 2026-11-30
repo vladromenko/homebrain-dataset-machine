@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {chromium} from '/home/jetsonnx/Documents/Codex/2026-11-27/files-pasted-by-the-user-homebrain/outputs/homebrain-dataset-machine/frontend/node_modules/playwright/index.mjs';
 const stage=JSON.parse(fs.readFileSync('work/deployment-stage.json')),cfg=JSON.parse(fs.readFileSync(stage.release+'/config.local.json'));
-const base='http://127.0.0.1:8090',dataset='ds_35be50d778f44dbb',out='outputs/verification/studio-saved-ui-'+new Date().toISOString().replaceAll(':','-');fs.mkdirSync(out,{recursive:true});
+const base='http://127.0.0.1:8090',out='outputs/verification/studio-saved-ui-'+new Date().toISOString().replaceAll(':','-');fs.mkdirSync(out,{recursive:true});let dataset;
 const report={source:stage.revision,scope:'Actual common review of pre-existing native Studio complete/quarantined technical episodes; no new recording or physical motion',blocked:[],errors:[],cases:[]};
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});let page,context;
 try{
@@ -13,7 +13,7 @@ try{
  page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>report.errors.push(String(e)));
  await page.route('**/*',async route=>{const q=route.request(),path=new URL(q.url()).pathname;if(q.method()!=='GET'&&!['/api/lab/v1/select','/api/lab/v1/view-context'].includes(path)){report.blocked.push({path,method:q.method()});return route.abort('blockedbyclient');}await route.continue();});
  await page.goto(base+'/lab');report.health=await(await context.request.get(base+'/api/health')).json();assert.equal(report.health.source_commit,stage.revision);assert(report.health.frontend.matches_backend);
- for(const identifier of ['ep_20261129T194540_559cf538e1','ep_20261129T194325_19e4965676']){
+ for(const [selected,identifier] of [['ds_35be50d778f44dbb','ep_20261129T194540_559cf538e1'],['ds_35be50d778f44dbb','ep_20261129T194325_19e4965676'],['ds_7eab44bba4a74b55','ep_20261129T211401_3b450f8015']]){dataset=selected;
   const original=(await(await context.request.get(`http://127.0.0.1:8020/api/episodes/${dataset}?episode_id=${identifier}`)).json())[0];assert(original.frames.length>3);
   const dialog=await open(identifier);const first=await inspect(dialog,original,0,identifier+'-first');
   await dialog.getByRole('button',{name:'Play saved frames',exact:true}).click();
@@ -21,9 +21,9 @@ try{
   await dialog.getByRole('button',{name:'Pause saved frames',exact:true}).click();const slider=dialog.getByLabel('Saved Studio frame'),paused=Number(await slider.inputValue());await page.waitForTimeout(200);assert.equal(Number(await slider.inputValue()),paused);
   await slider.focus();await page.keyboard.press('End');assert.equal(Number(await slider.inputValue()),original.frames.length-1);const last=await inspect(dialog,original,original.frames.length-1,identifier+'-last');
   if(original.storage==='quarantine')await dialog.getByText(/Excluded from training/).waitFor();
-  await page.screenshot({path:out+'/'+identifier+'.png',fullPage:true});
+  await dialog.screenshot({path:out+'/'+identifier+'.png'});
   await page.reload();const reopened=await open(identifier);const afterReload=await inspect(reopened,original,0,identifier+'-reload');assert.deepEqual(first.state,afterReload.state);
-  report.cases.push({identifier,storage:original.storage,native_status:original.metadata.status,frames:original.frames.length,recording_actor:original.metadata.recording_actor,training_demonstration:original.metadata.training_demonstration,first,last,paused_frame:paused,reopened_after_reload:true});
+  report.cases.push({dataset,identifier,storage:original.storage,native_status:original.metadata.status,frames:original.frames.length,recording_actor:original.metadata.recording_actor,training_demonstration:original.metadata.training_demonstration,first,last,paused_frame:paused,reopened_after_reload:true});
   await page.reload();
  }
  report.after=await native();assert.equal(report.after.hardware_stop_generation,report.before.hardware_stop_generation);assert(!report.after.teleoperation.active&&!report.after.recording.active&&!report.after.teleoperation.hardware_open);assert.equal(report.blocked.length,0);assert.equal(report.errors.length,0);report.status='PASS_ACTUAL_COMMON_NATIVE_STUDIO_SAVED_PNG_STATE_ACTION_REPLAY_AND_RELOAD';

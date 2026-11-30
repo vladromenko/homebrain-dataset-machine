@@ -23,8 +23,8 @@
     {
       "id": "smart_recording",
       "status": "genuinely-blocked",
-      "evidence": "467ec9f exposes precise current mode qualification. Interrupted50-frame evidence retained; registered replacement/reload verified.",
-      "remaining": "Current native live qualification absent after idle restart; no new Smart hardware recording passed."
+      "evidence": "467ec9f exposes precise current mode qualification. Interrupted50-frame evidence retained; registered replacement/reload verified. Actual explicit station capture cold-started only Studio camera preview on e3c1c22; both original top/wrist references captured, no torque/control/writer start or STOP-generation change. On6af3f99, common review played/paused/reloaded complete58-frame and quarantined19/50-frame native episodes with exact original PNG hashes, measured state/actions. The50-frame record belongs to the preserved interrupted Smart dataset. See studio-saved-current-acceptance.json and smart-native-preview-current.json.",
+      "remaining": "New hardware recording and native leader/manual controls still need fresh physical attendance. User currently confirms absence. Original50-frame Smart record remains incomplete, unknown outcome and training ineligible; review does not convert it into successful collection."
     },
     {
       "id": "charging_motion_policy",
@@ -579,13 +579,13 @@
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)",
   "source_checkpoint": {
-    "status": "SMART_NATIVE_COLLECTION_PRIORITY_SHARED_SAVE_PARTIAL",
+    "status": "NATIVE_SMART_CAMERA_SETUP_AND_STUDIO_REVIEW_VERIFIED_PHYSICAL_COLLECTION_PENDING_ATTENDANCE",
     "native_source": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
-    "installed_common": "7aba4e79e9fb104a75e1852597df62b7cbecabca",
+    "installed_common": "6af3f99859e906c335db334722fd7365e2f478e0",
     "installed_native": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
-    "common_tests": 343,
+    "common_tests": 353,
     "native_capture_tests": 16,
     "affected_sdk_tests": 52,
-    "remaining": "Actual shared bounded control, same-writer MCAP save and visible Close RViz passed on7aba/143;120frames per camera saved. Shared card reopening timed out and remains open. Explicit Smart station camera-only adapter fix8f7f729 awaits installed verification. Prioritize native Studio leader/manual collection, preserve all physical qualification and charging restrictions."
+    "remaining": "User explicitly confirms no one is beside SO101. Do not start physical controllers or recording. Native Studio camera setup and original saved-frame review passed. Next collection checks retain original leader/manual modes and native writers; training/checkpoint/policy UI parity, current hardware recording, scientific admission and remaining native sensors remain open."
   }
 }

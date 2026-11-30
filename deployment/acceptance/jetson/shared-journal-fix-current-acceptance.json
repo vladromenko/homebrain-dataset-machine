@@ -37,5 +37,86 @@
   "recording_actor": "codex_agent",
   "task_outcome": "unknown",
   "training_eligible": false,
-  "priority": "Stop optional simulator expansion; continue native Smart Swarm collection and common review boundary."
+  "priority": "Stop optional simulator expansion; continue native Smart Swarm collection and common review boundary.",
+  "later_saved_reopen": {
+    "status": "PASS_ACTUAL_THREE_NATIVE_GROUP_CAMERA_REPLAYS_AFTER_RELOAD",
+    "common": "6af3f99859e906c335db334722fd7365e2f478e0",
+    "evidence": "outputs/verification/shared-group-replay-2026-11-30T15-54-12.522Z/report.json",
+    "replays": [
+      {
+        "group": "72b6a8fcd54b43ceaaca07bf83b1d171",
+        "robot": "SO101",
+        "width": 640,
+        "height": 480,
+        "duration": 6,
+        "currentTime": 0.2513
+      },
+      {
+        "group": "72b6a8fcd54b43ceaaca07bf83b1d171",
+        "robot": "ROSMASTER",
+        "width": 640,
+        "height": 480,
+        "duration": 6,
+        "currentTime": 0.2729
+      },
+      {
+        "group": "72b6a8fcd54b43ceaaca07bf83b1d171",
+        "robot": "TANK",
+        "width": 640,
+        "height": 400,
+        "duration": 6,
+        "currentTime": 0.2684
+      },
+      {
+        "group": "959822349cb544a195d89f986e6f342e",
+        "robot": "SO101",
+        "width": 640,
+        "height": 480,
+        "duration": 1,
+        "currentTime": 0.248
+      },
+      {
+        "group": "959822349cb544a195d89f986e6f342e",
+        "robot": "ROSMASTER",
+        "width": 640,
+        "height": 480,
+        "duration": 1,
+        "currentTime": 0.2452
+      },
+      {
+        "group": "959822349cb544a195d89f986e6f342e",
+        "robot": "TANK",
+        "width": 640,
+        "height": 400,
+        "duration": 1,
+        "currentTime": 0.2477
+      },
+      {
+        "group": "91310fac1507485c9df23aba5bb6ed60",
+        "robot": "SO101",
+        "width": 640,
+        "height": 480,
+        "duration": 2.7,
+        "currentTime": 0.2688
+      },
+      {
+        "group": "91310fac1507485c9df23aba5bb6ed60",
+        "robot": "ROSMASTER",
+        "width": 640,
+        "height": 480,
+        "duration": 2.7,
+        "currentTime": 0.2516
+      },
+      {
+        "group": "91310fac1507485c9df23aba5bb6ed60",
+        "robot": "TANK",
+        "width": 640,
+        "height": 400,
+        "duration": 2.7,
+        "currentTime": 0.2706
+      }
+    ],
+    "physical_generations_unchanged": true,
+    "scope": "Read-only subsequent replay; original under-load catalog timeout remains retained"
+  }
 }
