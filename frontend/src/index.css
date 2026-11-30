@@ -411,6 +411,12 @@ h3 {
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:13px
 }
+.camera-grid>.camera-tile:only-child {
+  grid-column:1/-1
+}
+.camera-grid .camera-image {
+  max-height:min(68dvh,800px)
+}
 .camera-tile {
   border:1px solid var(--border);
   border-radius:8px;
@@ -831,9 +837,6 @@ select {
   .app-body main {
     padding:30px 32px
   }
-  .camera-image {
-    max-height:280px
-  }
   .workspace-bottom {
     margin-top:20px
   }
@@ -895,9 +898,6 @@ select {
   }
   .section-heading h1 {
     font-size:23px
-  }
-  .camera-image {
-    max-height:250px
   }
   .assistant {
     width:min(340px,calc(100vw - 70px))
@@ -1235,8 +1235,9 @@ th,td {
 }
 .operator-camera .camera-image {
   aspect-ratio: auto;
-  height: min(62vh, 640px);
+  height: min(68dvh, 800px);
   min-height: 320px;
+  max-height: none;
 }
 .operator-camera .camera-head {
   height: 44px;
@@ -1418,9 +1419,9 @@ th,td {
  .composer button {width:44px;height:44px;}
 }
 @media(max-width:900px) and (min-width:701px) {
- .operator-grid {grid-template-columns:minmax(0,1fr) 270px;gap:10px;}
+ .operator-grid {grid-template-columns:minmax(0,1fr) 240px;gap:10px;}
  .operator-panel {padding:12px;}
- .operator-camera .camera-image {min-height:280px;height:45vh;}
+ .operator-camera .camera-image {min-height:280px;height:58dvh;}
  .operator-bar {gap:12px;}
  .operator-primary>button {min-width:140px;}
  .joint-row {grid-template-columns:minmax(0,1fr) 54px 54px;}
@@ -1441,7 +1442,7 @@ th,td {
  .operator-workspace {scroll-margin-top:136px;}
  .operator-primary {justify-content:flex-start;gap:8px;}
  .operator-primary>button {flex:1;min-width:130px;font-size:16px;}
- .operator-camera .camera-image {min-height:220px;height:38vh;max-height:360px;}
+ .operator-camera .camera-image {aspect-ratio:4/3;min-height:220px;height:auto;max-height:none;}
  .operator-camera-tabs {gap:4px;}
  .operator-camera-tabs button {flex:1;padding:6px;font-size:12px;}
  .operator-panel {padding:14px;}
