@@ -66,7 +66,7 @@ function SceneChoice({sim}:any) {
     {Object.entries(sim.state?.scenes||{}).map(([name,row]:any)=><option key={name} value={name} disabled={!row.available}>
       {labels[name]||row.label}{row.available?'':` · ${row.reason}`}</option>)}
   </select></label>{sim.state?.scene?.startsWith('my-room-')&&<p className="muted">My Room uses reconstructed dimensions. Robot mounting poses and camera registration are provisional.</p>}
-    {sim.state&&<RoomArrangement sim={sim}/>}</>;
+    <RoomArrangement sim={sim}/></>;
 }
 
 function SimulationActions({sim, kind}: any) {

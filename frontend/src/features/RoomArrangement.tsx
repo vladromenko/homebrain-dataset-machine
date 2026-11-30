@@ -39,8 +39,8 @@ function useArrangementEditor(sim:any) {
 
 export function RoomArrangement({sim}:any) {
   const editor=useArrangementEditor(sim),{open,setOpen,busy,begin,message,error}=editor;
-  const disabled=sim.busy||!sim.state?.paused||sim.state?.recording||sim.state?.finalizing||!!sim.state?.requested_scene;
-  return <details><summary>My Room arrangement</summary><p className="muted">Stop simulation before editing. Geometry is provisional; saving never changes an open world or physical equipment.</p>
+  const disabled=sim.busy||(sim.state&&!sim.state.paused)||sim.state?.recording||sim.state?.finalizing||!!sim.state?.requested_scene;
+  return <details><summary>My Room arrangement</summary><p className="muted">If simulation is open, stop it before editing. Geometry is provisional; saving never changes an open world or physical equipment.</p>
     <Button variant="outline" disabled={disabled} onClick={begin}>Edit arrangement</Button>
     <Dialog open={open} onOpenChange={value=>{if(!busy)setOpen(value);}}><DialogContent className="room-arrangement-dialog" showCloseButton={!busy}>
       <DialogHeader><DialogTitle>My Room · editable arrangement</DialogTitle><DialogDescription>Room-frame metres. Sizes are half-extents for boxes, radius for spheres, radius and half-length for vertical capsules. Baseline and source assets remain preserved.</DialogDescription></DialogHeader>
