@@ -34,3 +34,26 @@ def test_native_yield_stops_only_identity_owned_inference(tmp_path):
         stop(config,'model')
 
 
+def test_opening_or_reclaiming_simulation_yields_models_without_a_physical_transition(tmp_path,monkeypatch):
+    from unittest.mock import Mock
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from homebrain.lab.observations import install
+    async def request(service,path,body=None):
+        if service=='studio':return {'recording':{},'teleoperation':{}}
+        if path=='/api/health':return {'armed':False,'session':{'thread_active':False}}
+        return {'world_id':'a'*32,'owner':'same-native-owner'}
+    lab=SimpleNamespace(config={'runtime':str(tmp_path)},native=SimpleNamespace(request=request),
+        journal=SimpleNamespace(profile=Mock(),event=Mock()))
+    stopped=[];monkeypatch.setattr('homebrain.process.stop',lambda _config,name:stopped.append(name))
+    monkeypatch.setattr('homebrain.process.identity',lambda _:None)
+    app=FastAPI();install(app,lab)
+    with TestClient(app) as client:
+        for kind in ('individual','shared'):
+            for _ in range(2):
+                response=client.post('/api/lab/v1/simulation/'+kind,json={'command':'start'})
+                assert response.status_code==200 and response.json()['owner']=='same-native-owner'
+    assert stopped==['perception','model']*4
+    lab.journal.profile.assert_not_called()
+
+

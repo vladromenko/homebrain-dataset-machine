@@ -38,7 +38,7 @@ def install(api, lab):
             if studio['recording'].get('active') or studio['teleoperation'].get('active') or explorer.get('armed') or explorer['session']['thread_active']:
                 raise HTTPException(409, 'Finish physical control/recording before opening simulation.')
             from .workload import yield_inference
-            await yield_inference(lab)
+            await yield_inference(lab,native_transition=False)
         lab.journal.event(None, 'simulation_intent', 0, {'domain': 'simulation', 'kind': kind, **body.model_dump()})
         return await simulation_native(lab,kind,body.model_dump())
 
