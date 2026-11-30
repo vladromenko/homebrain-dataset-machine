@@ -6,12 +6,13 @@ export function useSimulation(robot: string, kind: string) {
   const control = useMemo(() => new SimulationControl(robot, kind), [robot, kind]);
   useEffect(() => {setState(null); setError(''); return control.install(setState, setError, setBusy);}, [control]);
   return {state, error, busy, command: control.command.bind(control), owned: control.owned,
-    holding: control.holding, target: control.target, setTarget: control.setTarget.bind(control), neutral: control.neutral.bind(control)};
+    holding: control.holding, target: control.target, inputChannels:control.inputChannels, setTarget: control.setTarget.bind(control), neutral: control.neutral.bind(control)};
 }
 
 class SimulationControl {
   owner = `homebrain-sim-${crypto.randomUUID()}`; owned = false; active = false; closed = true;
   target: {current:number[]|null} = {current:null}; holding = {current:false}; state:any = null; sequence = 0; inputGeneration = 0;
+  inputChannels:{current:number[]|null}={current:null};
   interactionMode='playground_v1';
   starting=false;startRequest=0;
   show = (_value:any) => {}; fail = (_value:string) => {}; busy = (_value:boolean) => {};
@@ -31,7 +32,7 @@ class SimulationControl {
     this.state=value; this.show(value);
     if (this.owned && value.owner !== this.owner) {this.owned=false;this.clear();}
   }
-  clear() {this.inputGeneration++; this.holding.current=false; this.target.current=null;}
+  clear() {this.inputGeneration++; this.holding.current=false; this.target.current=null;this.inputChannels.current=null;}
   setTarget(index:number, value:number, initial:number[]) {
     const values=[...(this.target.current || initial)]; values[index]=value; this.target.current=values;
   }
@@ -117,7 +118,8 @@ class SimulationControl {
     }
     const input=this.holding.current && this.target.current;
     const values=input?{target:this.target.current,input_epoch:this.state?.input_epoch,
-      sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns}:{};
+      sequence:++this.sequence,snapshot_monotonic_ns:this.state?.snapshot_monotonic_ns,
+      ...(this.inputChannels.current?{active_channels:this.inputChannels.current}:{})}:{};
     try {
       const value=await this.call(input?'input':'heartbeat',values);
       if(generation===this.inputGeneration)this.accept(value);

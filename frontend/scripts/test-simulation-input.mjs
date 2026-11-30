@@ -213,7 +213,7 @@ test('STOP during model loading cancels the pending fresh claim and releases pas
 
 function targetControl(robot,count,layout) {
   const exports={};
-  const source=fs.readFileSync(new URL('../src/features/SimulationInput.tsx',import.meta.url),'utf8')+'\nexport {targetFor};';
+  const source=fs.readFileSync(new URL('../src/features/SimulationInput.tsx',import.meta.url),'utf8')+'\nexport {targetFor,activeChannelsFor};';
   const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
   vm.runInNewContext(compiled,{exports,require:()=>({})});
   const observation=count===9?[.04,-.02,.01,90,130,2,25,90,40]:[90,130,2,25,90,50];
@@ -221,7 +221,7 @@ function targetControl(robot,count,layout) {
   const high=count===9?[.3,.25,.8,180,180,180,90,270,125]:[180,180,180,90,270,100];
   const sim={target:{current:null},state:{observation,limits:[low,high],control_schema:{channels:Array.from({length:count},(_,i)=>'channel'+i),layout}}};
   const control={robot,joint:0,sim};
-  return {control,run:keys=>exports.targetFor(control,new Set(keys))};
+  return {control,run:keys=>exports.targetFor(control,new Set(keys)),mask:keys=>exports.activeChannelsFor(control,new Set(keys))};
 }
 
 const mobileLayout={kind:'mobile_arm_v1',base_channels:[0,1,2],arm_channels:[3,4,5,6,7,8],gripper_channel:8,gripper_open_sign:-1};
@@ -254,4 +254,18 @@ test('releasing either combined key clears all held input before another control
   const {handlers,keys,sim,event,cleanup}=inputControls();
   handlers.keydown(event('KeyW'));handlers.keydown(event('Equal'));assert.equal(keys.current.size,2);
   handlers.keyup(event('Equal'));assert.equal(keys.current.size,0);assert.equal(sim.neutralCount,1);cleanup();
+});
+
+test('base-only input retains native latched arm goals when measured pose has settled under load',()=>{
+  const {control,run,mask}=targetControl('rosmaster',9,mobileLayout);
+  control.sim.state.target=[0,0,0,90,130,2,25,90,40];control.sim.state.observation[4]=129.75;
+  assert.equal(run(['KeyW'])[4],130);assert.deepEqual([...mask(['KeyW'])],[0]);
+  assert.deepEqual([...mask(['Equal','BracketLeft','KeyW'])],[0,3,8]);
+});
+
+test('active channels travel with the protected input and are cleared by a release generation',async()=>{
+  const {value,calls}=controller();value.inputChannels.current=[0,3];const pending=value.poll();
+  assert.deepEqual(calls[0].body.arguments.active_channels,[0,3]);value.clear();
+  calls[0].resolve({owner:value.owner,input_epoch:'before-release',snapshot_monotonic_ns:30});await pending;
+  assert.equal(value.inputChannels.current,null);assert.equal(value.target.current,null);
 });

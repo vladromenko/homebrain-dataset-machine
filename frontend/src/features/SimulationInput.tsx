@@ -43,7 +43,7 @@ function installInput(live:any,keys:any,setJoint:any) {
     const value=live.current;if(!keys.current.size)return;
     if(!value.sim.owned||value.sim.busy||blocked()||document.hidden){release();return;}
     const target=targetFor(value,keys.current);
-    if(target){value.sim.target.current=target;value.sim.holding.current=true;}
+    if(target){value.sim.target.current=target;value.sim.inputChannels.current=activeChannelsFor(value,keys.current);value.sim.holding.current=true;}
   },100);
   document.addEventListener('focusin',focus);document.addEventListener('keydown',down);document.addEventListener('keyup',up);window.addEventListener('blur',release);
   return ()=>{clearInterval(timer);observer.disconnect();document.removeEventListener('focusin',focus);document.removeEventListener('keydown',down);document.removeEventListener('keyup',up);window.removeEventListener('blur',release);release();};
@@ -54,7 +54,7 @@ function targetFor({sim,robot,joint}:any,keys:Set<string>) {
   if(!limits||!channels||state.requested_profile)return null;
   const layout=controlLayout(state,robot),arm=layout.arm_channels,base=layout.base_channels;
   const sign=(positive:string,negative:string)=>Number(keys.has(positive))-Number(keys.has(negative));
-  const target=[...(sim.target.current||state.observation)];
+  const target=[...(sim.target.current||state.target||state.observation)];
   if(arm.length){
     const channel=arm[Math.min(joint,arm.length-1)];
     target[channel]+=sign('Equal','Minus')*(channel===layout.gripper_channel?1:.2);
@@ -72,4 +72,15 @@ function controlLayout(state:any,robot:string) {
   const count=state?.control_schema?.channels?.length||0;
   return count===6?{arm_channels:[0,1,2,3,4,5],base_channels:[],gripper_channel:5,gripper_open_sign:robot==='rosmaster'?-1:1}
     :{arm_channels:[],base_channels:count===2||count===3?Array.from({length:count},(_,index)=>index):[]};
+}
+
+function activeChannelsFor({sim,robot,joint}:any,keys:Set<string>) {
+  const layout=controlLayout(sim.state,robot),result=new Set<number>();
+  const pressed=(values:string[])=>values.some(key=>keys.has(key));
+  if(layout.arm_channels.length&&pressed(['Equal','Minus']))result.add(layout.arm_channels[Math.min(joint,layout.arm_channels.length-1)]);
+  if(layout.arm_channels.length&&pressed(['BracketLeft','BracketRight']))result.add(layout.gripper_channel);
+  if(layout.base_channels.length&&pressed(['KeyW','KeyS']))result.add(layout.base_channels[0]);
+  if(layout.base_channels.length&&pressed(['KeyA','KeyD']))result.add(layout.base_channels[robot==='tank'?1:2]);
+  if(layout.base_channels.length===3&&pressed(['KeyQ','KeyE']))result.add(layout.base_channels[1]);
+  return [...result].sort((a,b)=>a-b);
 }
