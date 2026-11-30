@@ -58,9 +58,9 @@
     },
     {
       "id": "sensor_rviz",
-      "status": "in-progress",
-      "evidence": "Tank live scan previously traced end-to-end; saved MCAP contains real scan timestamps. Native sensor owners reused.",
-      "remaining": "ROSMASTER scan producer currently stale; actual remote RViz and isolated sim ROS clock/sensor replay still pending."
+      "status": "stationary-hardware-verified",
+      "evidence": "Actual authenticated native RViz live Tank/ROSMASTER and original MCAP replay on8086752; actual saved captures5f5422dbe8e941f9b3d4a7de959217e0 andf8cf922faa5e4f08bc6ba69bf57caaaf reopened through deployed5138054 buttons after reload. Native original TF/CAD, planar scan, depth cloud and cameras reused. Both official readbacks matched saved counts, image payloads changed, timestamps never regressed. Live73/replay75 isolated. Existing8GiB reserve retained; measured minimum8.46GiB during save with RViz. See rviz-native-current-acceptance.json.",
+      "remaining": "Sparse diagnostic image cadence needs review; maximum Tank depth gap3.990s with viewer versus1.128s in later baseline, cause unproven. Automatic quality display, ROSMASTER stale producer, isolated simulated ROS sensors/clock and actual-device performance remain separate. No shared calibrated room map or physical movement qualification."
     },
     {
       "id": "scenes",
