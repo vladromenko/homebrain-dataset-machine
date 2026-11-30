@@ -7,6 +7,15 @@ class Studio:
     def __init__(self, native, journal):
         self.native, self.journal = native, journal
 
+    async def setup_preview(self):
+        status = await self.native.request('studio', '/api/lab/status')
+        if any(status[name].get('active') or status[name].get('hardware_open') for name in ('teleoperation','recording')):
+            raise PermissionError('Finish native SO101 control/recording before capturing station framing.')
+        preview = status.get('preview', {})
+        if preview.get('active'):
+            return preview
+        return await self.native.request('studio', '/api/preview/start', {})
+
     async def prepare(self, session, task, arguments=None):
         status = await self.native.request("studio", "/api/status?preparation=resources")
         if status["recording"].get("active") or status["teleoperation"].get("active"):

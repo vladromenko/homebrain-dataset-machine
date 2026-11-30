@@ -1,0 +1,30 @@
+{
+  "status": "OBSERVED_DEPLOYED_STATION_CAPTURE_REGRESSION_FIX_AWAITS_RETEST",
+  "common": "7aba4e79e9fb104a75e1852597df62b7cbecabca",
+  "native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
+  "visible_control": "Capture current station views",
+  "native_preview_active_before": false,
+  "native_controller_active_before": false,
+  "native_writer_active_before": false,
+  "native_stop_generation_unchanged": true,
+  "terminal_project_response": {
+    "contract_version": "homebrain.lab.v1",
+    "status": "rejected",
+    "operation_id": "6bb5db4b183743aa97690dc797b48523",
+    "revision": 12,
+    "reason_code": "DOMAIN_FAILURE",
+    "message": "ProtocolError. OFFLINE: Connect the wrist and top camera-only previews in Studio before framing review",
+    "native_acknowledgement": {
+      "project_operation_id": "4e75893a75db4c9ba8d9933c63df82c9"
+    },
+    "receipts": [
+      {
+        "path": "/home/jetsonnx/.codex/worktrees/smart-swarm-lab-plugin/smart-swarm-public/local-data/live-facade-instance/lab/4e75893a75db4c9ba8d9933c63df82c9-worker.json"
+      }
+    ]
+  },
+  "evidence": "outputs/verification/smart-station-camera-2026-11-30T15-40-28.261Z",
+  "fix": "On explicit allowed station capture, invoke only existing Studio /api/preview/start when camera-only preview is disconnected; preserve active native owners and existing connected preview",
+  "physical_motion_verified": false,
+  "operator_confirmation_invented": false
+}

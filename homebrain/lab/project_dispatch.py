@@ -31,6 +31,9 @@ async def dispatch(lab,operation,request):
         from .workload import yield_inference
         await yield_inference(lab)
     bind(lab,operation,request)
+    if request.action=='capture_station':
+        if request.action not in session['permitted_actions']:raise PermissionError('Station capture is unavailable in this project phase.')
+        await lab.studio.setup_preview()
     await lab.project_control(request)
     if request.action=='enable_control':
         return lab.result(operation,'accepted',request.expected_revision,'Native control transition acknowledged.')
