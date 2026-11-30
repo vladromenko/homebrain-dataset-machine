@@ -47,6 +47,7 @@ export async function operation(session: Session, action: string, arguments_: an
     await delay(signal);
     result = await api(`${lab}/operations/${operationId}`, undefined, signal);
   }
+  if(result.status==='pending')throw new Error('Native operation is still pending. No request was repeated. Await authoritative status before another action.');
   if (result.status !== 'accepted') throw new Error(result.message || 'Control request needs native reconciliation. No request was repeated.');
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, lab, type Session, type Task } from '@/lib/api';
+import {operation} from '@/features/startControl';
 
 export function useOverview() {
   const [overview, setOverview] = useState<any>(null);
@@ -91,15 +92,7 @@ export function useAction(session: Session | null, setSession: (value: Session |
     pending.current = true; setBusy(true); setError('');
     try {
       const current = await api<Session>(`${lab}/sessions/${session.session_id}`);
-      const result = await api(`${lab}/actions`, {
-        action, project_id: current.project_id, session_id: current.session_id,
-        target_id: current.task_id, expected_revision: current.revision,
-        idempotency_key: crypto.randomUUID(), arguments: { ...args,
-          ...(['enable_control', 'start_recording'].includes(action)
-            ? fence : {}),
-        },
-      });
-      if (['rejected', 'unknown'].includes(result.status)) setError(result.message);
+      await operation(current,action,{...args,...(['enable_control','start_recording'].includes(action)?fence:{})});
       setSession(await api(`${lab}/sessions/${session.session_id}`), session.session_id);
       if (action === 'next_task' && localStorage.getItem(storageKey) === session.session_id) {
         setSession(null, session.session_id); localStorage.removeItem(storageKey);

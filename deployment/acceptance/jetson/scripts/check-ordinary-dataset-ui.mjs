@@ -33,6 +33,18 @@ try{
  await page.getByRole('button',{name:'Full recording workspace',exact:true}).click();
  await page.getByRole('heading',{level:1,name:'Place a cube in the marked box',exact:true}).waitFor();
  await page.getByLabel('Recording dataset',{exact:true}).selectOption(chosen.dataset_id);
+ if(process.env.HOMEBRAIN_TEST_WRONG_MODE==='1'){
+  await page.getByLabel('SO101 input mode',{exact:true}).selectOption('manual');
+  const [response]=await Promise.all([page.waitForResponse(r=>r.url().endsWith('/api/lab/v1/actions')&&r.request().postDataJSON()?.action==='prepare_session'),page.getByRole('button',{name:'Prepare session',exact:true}).click()]);
+  let result=await response.json();const operationId=result.operation_id,until=Date.now()+20000;
+  while(result.status==='pending'&&Date.now()<until){await page.waitForTimeout(100);result=await(await context.request.get(base+'/api/lab/v1/operations/'+operationId)).json();}
+  assert.equal(result.status,'rejected');assert(result.message.includes('Preserve this existing native protocol with Physical leader'));
+  await page.waitForTimeout(700);const body=await page.locator('main').innerText(),status=await(await context.request.get(native+'/api/lab/status')).json();
+  report.wrong_mode={terminal:result,error_visible:body.includes(result.message),native_idle:!status.teleoperation.active&&!status.recording.active&&!status.teleoperation.hardware_open,stop_generation:status.hardware_stop_generation};
+  assert(report.wrong_mode.native_idle);assert.equal(status.hardware_stop_generation,before.hardware_stop_generation);
+  assert.deepEqual(Object.fromEntries(originals.map(path=>[path,createHash('sha256').update(fs.readFileSync(path)).digest('hex')])),hashes);report.wrong_mode.original_files_unchanged=originals.length;
+  assert(report.wrong_mode.error_visible,'Authoritative native protocol rejection was lost after the pending HTTP acknowledgement');
+ }
  await page.getByLabel('SO101 input mode',{exact:true}).selectOption('leader');
  if(process.env.HOMEBRAIN_TEST_JOURNAL_CONTENTION==='1')finishContention=await startJournalContention(context,cfg.runtime,report);
  await page.getByRole('button',{name:'Prepare session',exact:true}).click();
