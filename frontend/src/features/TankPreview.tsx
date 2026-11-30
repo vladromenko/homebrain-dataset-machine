@@ -9,7 +9,7 @@ export function TankPreview() {
   try{
    const preview=await api(`${lab}/tank/preview`,{});
    setMessage(preview.connected===true?'Tank camera source connected. Live view shows native frame freshness.':
-    'Tank camera connection is pending. Waiting for native frames.');
+    'Tank camera preview requested. Live view shows native frame freshness.');
   }catch(error){setMessage(String(error));}
   finally{setBusy(false);}
  }

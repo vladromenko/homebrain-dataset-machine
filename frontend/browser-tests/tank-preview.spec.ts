@@ -14,7 +14,7 @@ test('Tank camera requires an explicit preview click and does not infer a frame 
  await page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:'TANK',exact:true})}).getByRole('button',{name:'Control',exact:true}).click();
  const connect=page.getByRole('button',{name:'Connect Tank camera',exact:true});
  await expect(connect).toBeEnabled();expect(calls).toEqual([]);
- await connect.click();await expect(page.getByRole('status')).toContainText('Tank camera connection is pending. Waiting for native frames.');
+ await connect.click();await expect(page.getByRole('status')).toContainText('Tank camera preview requested. Live view shows native frame freshness.');
  expect(calls).toEqual([{method:'POST',body:{}}]);
  connected=true;await connect.click();await expect(page.getByRole('status')).toContainText('Tank camera source connected. Live view shows native frame freshness.');
  expect(calls).toEqual([{method:'POST',body:{}},{method:'POST',body:{}}]);
