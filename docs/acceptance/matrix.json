@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "6ba60e33e7182a81713dc7363465ac4427a04f87",
+  "installed_native_explorer": "96a040039c2db7a54f4cf8d62d31d5eba9397abb",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -54,7 +54,7 @@
       "id": "private_room",
       "status": "simulation-verified",
       "evidence": "Native MuJoCo baseline/corrected-room sphere contacts verify floor,table support and closed door without modifying source assets. Both full mobile-arm fleet scenes advanced2s in native physics, with no initial room/robot contacts, finite state,16micrometre ROS base settling and zero Tank drift. Native top/inside/robot-eye views and segmentation recorded. Actual7bd739c/6ba60e3 shared My Room group179e6d34a58f40ab9476cd5d2b34d241 saved394frames/camera; all1182decoded,16measured controls and all3replays after reload. See my-room-current-acceptance.json.",
-      "remaining": "Editable overlay still empty; photograph-visible clutter/editing remain unfinished. Floor cameras had0task-cube pixels at provisional poses. Physical scale/mount/camera registration and scientific visibility/handover remain unverified."
+      "remaining": "Geometry and camera registration remain provisional. Floor cameras show clutter but no task-cube pixels at the tested poses; scientific tabletop visibility and handover remain unverified. Current full-scene recording provenance is undergoing a separate native save/reopen check."
     },
     {
       "id": "sensor_rviz",
@@ -127,6 +127,12 @@
       "status": "simulation-verified",
       "evidence": "Actual7bd739c/6ba60e3 room replacement used existing native view preparation with no motion owner; real initialized viewer remained paused at time0 until explicit Take. Visible STOP cancelled native construction;35native state samples showed unchanged world/time/positions and no held input. A later obsolete view claim returned409 while preserving the fresh owner.47JS and63native affected software cases passed. No2slease/.75sinput/750msfreshness or movement bounds were increased. See scene-preparation-stop-2026-11-30T06-20-35.694Z/report.json.",
       "remaining": "Current scope is shared My Room preparation and existing worker semantics. Physical qualification and other device/scene load performance remain distinct."
+    },
+    {
+      "id": "private_arrangement_editor",
+      "status": "simulation-verified",
+      "evidence": "Actual ce04880/native4836433 editor created photograph-visible unmeasured backpack, drying rack, entrance box and cable restricted zone. Stale second-tab save returned409, source files/baseline stayed identical, open world stayed frozen until explicit paused reload, same-world Tank selection survived STOP/reclaim, unsaved cancellation and actual cold-open/reload persisted4objects.390px viewport had no dialog overflow. Native full world neutral stepping stayed finite for2s with no initial robot/room contacts. See my-room-arrangement-current-acceptance.json.",
+      "remaining": "Source geometry remains provisional. Actual device touch, physical registration and learning readiness are separate. A full recording browser harness exited143 during capture; native lease expiry stopped and saved group25abdd7e6f2746febd054b4976e308c5,318frames/camera, retained as TECHNICAL. Exit origin unconfirmed; no operator/hardware fault attribution. New native96a0400 freezes the full scene manifest in each stream and group; actual capture qualification pending."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
