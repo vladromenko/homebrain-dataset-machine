@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {chromium} from '/home/jetsonnx/Documents/Codex/2026-11-27/files-pasted-by-the-user-homebrain/outputs/homebrain-dataset-machine/frontend/node_modules/playwright/index.mjs';
 const stage=JSON.parse(fs.readFileSync('work/deployment-stage.json')),cfg=JSON.parse(fs.readFileSync(stage.release+'/config.local.json'));
 const base='http://127.0.0.1:8090',out='outputs/verification/studio-saved-ui-'+new Date().toISOString().replaceAll(':','-');fs.mkdirSync(out,{recursive:true});let dataset;
-const report={source:stage.revision,scope:'Actual common review of pre-existing native Studio complete/quarantined technical episodes; no new recording or physical motion',blocked:[],errors:[],cases:[]};
+const report={source:stage.revision,scope:'Actual common read-only review of original native Studio hardware episodes; no new recording or physical motion',blocked:[],errors:[],cases:[]};
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});let page,context;
 try{
  context=await browser.newContext({viewport:{width:1440,height:1000}});
@@ -13,7 +13,7 @@ try{
  page=await context.newPage();page.setDefaultTimeout(30000);page.on('pageerror',e=>report.errors.push(String(e)));
  await page.route('**/*',async route=>{const q=route.request(),path=new URL(q.url()).pathname;if(q.method()!=='GET'&&!['/api/lab/v1/select','/api/lab/v1/view-context'].includes(path)){report.blocked.push({path,method:q.method()});return route.abort('blockedbyclient');}await route.continue();});
  await page.goto(base+'/lab');report.health=await(await context.request.get(base+'/api/health')).json();assert.equal(report.health.source_commit,stage.revision);assert(report.health.frontend.matches_backend);
- for(const [selected,identifier] of [['ds_35be50d778f44dbb','ep_20261129T194540_559cf538e1'],['ds_35be50d778f44dbb','ep_20261129T194325_19e4965676'],['ds_7eab44bba4a74b55','ep_20261129T211401_3b450f8015']]){dataset=selected;
+ for(const [selected,identifier] of (process.env.HOMEBRAIN_TEST_STUDIO_LEGACY_ONLY==='1'?[['ds_8ba060b36e1440fe','ep_20261112T003649_156b255a7a']]:[['ds_35be50d778f44dbb','ep_20261129T194540_559cf538e1'],['ds_35be50d778f44dbb','ep_20261129T194325_19e4965676'],['ds_7eab44bba4a74b55','ep_20261129T211401_3b450f8015']])){dataset=selected;
   const original=(await(await context.request.get(`http://127.0.0.1:8020/api/episodes/${dataset}?episode_id=${identifier}`)).json())[0];assert(original.frames.length>3);
   const dialog=await open(identifier);const first=await inspect(dialog,original,0,identifier+'-first');
   await dialog.getByRole('button',{name:'Play saved frames',exact:true}).click();

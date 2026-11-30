@@ -26,7 +26,7 @@ function StudioFrames({dataset,identifier}:{dataset:string,identifier:string}) {
   <p>Actor: {metadata.recording_actor||'unknown'} · {metadata.recording_protocol||metadata.source} ·
    {record.storage==='quarantine'||metadata.training_demonstration===false?' Excluded from training':' Admission remains a separate review'}</p>
   <p role="status">Frame {position+1} / {frames.length} · original source time {frame.timestamp_ns} ns</p>
-  <div className="camera-grid">{Object.entries<any>(frame.cameras||{}).map(([role,camera])=><figure key={role}>
+  <div className="camera-grid" style={{gridTemplateColumns:Object.keys(frame.cameras||{}).length===1?'1fr':undefined}}>{Object.entries<any>(frame.cameras||{}).map(([role,camera])=><figure key={role}>
    <img alt={`Saved Studio ${role} camera`} style={{width:'100%'}} onError={()=>setError('Original native camera frame could not be opened.')}
     src={`${lab}/studio-media/${dataset}/${record.storage}/${identifier}/${camera.path}`}/><figcaption>{role} · camera sequence {camera.sequence} · {camera.reused?'reused':'original sample'}</figcaption>
   </figure>)}</div>
