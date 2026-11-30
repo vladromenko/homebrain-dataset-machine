@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "d60c35fa2c654845f743c8f1d6b45efbe61bda02",
+  "installed_native_explorer": "01ebb3c3af3369eb3bd832136e7c1d1b267cfb29",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -109,6 +109,12 @@
       "status": "simulation-verified",
       "evidence": "Actual group ebf5c0ffe57b4dbfb31cc864d9822b41 on42bf6b3/D60: all five inactive SO101 requested goals stayed exactly constant through robot selection. ROSMASTER inactive goals, after the unchanged native range clamp, changed only when that robot was newly selected; raw elbow soft-limit canonicalization is explicitly preserved. Delayed input expiry retained the writer owner, cleared inputs and did not replay the command; old key repeat did not resume. See shared-mobile-arm-selection-goals.json and simulation-inactive-target-regression.json.",
       "remaining": "Qualified scope is the current Workshop simulation profile. Physical hold behavior and other scene/task profiles require their own evidence. Full STOP and ownership changes still initialize from fresh measured state."
+    },
+    {
+      "id": "shared_simulation_recording_boundaries",
+      "status": "software-verified",
+      "evidence": "Native01ebb3c preserves the actual termination reason across shared native save/retry and passes scene_reset/snapshot_restored into the existing pause operation.42 affected worker/capture/recovery checks and15 API/receipt checks passed. Previously saved D60 group ebf5c0ffe57b4dbfb31cc864d9822b41 retained per-agent operator_finished but lost the final group reason; originals remain unchanged.",
+      "remaining": "Actual installed STOP/reset/restore while capturing, old-key fence, three native saves and reload/replay are pending. No motion, timing, controller or calibration limits changed."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
