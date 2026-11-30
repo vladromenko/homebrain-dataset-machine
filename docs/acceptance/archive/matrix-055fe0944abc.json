@@ -1,0 +1,97 @@
+{
+  "schema": "homebrain.acceptance.v2",
+  "status": "IN_PROGRESS",
+  "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
+  "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
+  "installed_native_explorer": "bfa3f50bb734174b8d803749c2be77796341cabd",
+  "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
+  "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
+  "history": "archive/matrix-20261129-history.json",
+  "capabilities": [
+    {
+      "id": "so101_leader",
+      "status": "software-verified",
+      "evidence": "Native leader and original wrist dataset choice preserved; actual installed preparation/reload checked without controller Start.",
+      "remaining": "Fresh native live readback and actual physical leader manipulation/recording remain unverified."
+    },
+    {
+      "id": "so101_manual",
+      "status": "software-verified",
+      "evidence": "1070d3d fixes neutral target creep across TTL/accept;191 device/network-fenced SDK cases. Historical bounded responses retained.",
+      "remaining": "New revision needs attended measured checks; elbow near positive range boundary remains unqualified."
+    },
+    {
+      "id": "smart_recording",
+      "status": "genuinely-blocked",
+      "evidence": "467ec9f exposes precise current mode qualification. Interrupted50-frame evidence retained; registered replacement/reload verified.",
+      "remaining": "Current native live qualification absent after idle restart; no new Smart hardware recording passed."
+    },
+    {
+      "id": "charging_motion_policy",
+      "status": "stationary-hardware-verified",
+      "evidence": "Common730ad72/native5843ab7 installed; actual deployed ROSMASTER/Tank controls disabled; no actuator Start.",
+      "remaining": "Onboard resident lifecycle/raw DDS interlock is not universally updated. Physical motion deferred until unplugged release."
+    },
+    {
+      "id": "stationary_recording",
+      "status": "stationary-hardware-verified",
+      "evidence": "e62242eecdff477b8a9c39a6bd22b9fb saved15.06s/63,637,272 serialized bytes; official MCAP readback; both RGB/depth, Tank scan/IMU; actual UI replay after reload.",
+      "remaining": "ROSMASTER lidar/odometry/joint feedback absent. Clock matching partial; no calibrated common world transform."
+    },
+    {
+      "id": "native_3d",
+      "status": "simulation-verified",
+      "evidence": "Actual SO101 and shared My Room native WASM/model/state and interactive camera verified; authenticated same-origin transport and read-only world guard. Pinned SDK spectator initialization race reproduced and fixed by camera seed handshake; native UI never proxied.",
+      "remaining": "All listed shared robot-camera replays passed; other joint/profile controls,room capture and actual-device performance remain in progress."
+    },
+    {
+      "id": "simulation_controls",
+      "status": "in-progress",
+      "evidence": "Individual common1292b1d/native25d8aab camera/chat focus,playground,620-frame save/reload passed. Current common573995c/nativebfa3f50 shared world: SO101 shoulder-pan and ROSMASTER fixed-arm joint0 both directions; Tank forward/back/yaw both ways with actual privileged MjData pose; neutral,pre-record STOP and same-owner robot switching. Group9202a56b4481427c871b9f9e49baf34d:567frames per robot,all3native camera streams saved,reloaded and played. See shared-simulation-recording-acceptance.json.",
+      "remaining": "Other joints,touch/shared STOP during capture,individual/shared switching,reset/restart recovery,ROSMASTER mobile+arm and actual-device performance remain separate."
+    },
+    {
+      "id": "private_room",
+      "status": "simulation-verified",
+      "evidence": "Actual9c36c9f/native65603d0 browser: My Room baseline and all3robots visible; real model plus22freshpostparse packets; camera changes23.698%pixels; worldtime0,observations and physical generations unchanged. Native top/inside and3robot-eye images rendered at time0. Private assets remain local.",
+      "remaining": "Photo-corrected/editable scene runtime and collisions remain; clutter overlay empty, physical registration provisional. Headless282MiB model initialization about161s; actual Mac/device performance unqualified."
+    },
+    {
+      "id": "sensor_rviz",
+      "status": "in-progress",
+      "evidence": "Tank live scan previously traced end-to-end; saved MCAP contains real scan timestamps. Native sensor owners reused.",
+      "remaining": "ROSMASTER scan producer currently stale; actual remote RViz and isolated sim ROS clock/sensor replay still pending."
+    },
+    {
+      "id": "scenes",
+      "status": "in-progress",
+      "evidence": "Historical workshop/storage/inspection and private room model compilation retained.",
+      "remaining": "Pinned robosuite tabletop and curated indoor asset subset must be selected and runtime-verified."
+    },
+    {
+      "id": "learning",
+      "status": "in-progress",
+      "evidence": "Historical research results, source-group splits and technical exclusions retained.",
+      "remaining": "Eligible data/optimizer/checkpoint/reload/held-out evaluation and resource-budgeted queue require current acceptance."
+    },
+    {
+      "id": "assistant_resources",
+      "status": "in-progress",
+      "evidence": "Existing assistant, memory, voice and native camera/resource owners retained.",
+      "remaining": "Grounded current next-task answers, actual voice/device and capture/viewer responsiveness checks remain open."
+    },
+    {
+      "id": "individual_so101_simulation_recording",
+      "status": "simulation-verified",
+      "evidence": "Common1292b1d/native25d8aab episode7821a640f6c24a00aa00ceaae9401ead: keyboard shoulder-pan+1.7978deg before record,pointer-1.5761deg during; camera navigation clears held input and retains owner/recording, assistant typing retains owner; world reaches25s beyond native task deadline.620frames all decoded,111distinct; native save/readback and actual play/pause/catalog/reload. Actorcodex_agent,TECHNICAL,taskunknown,excluded. Actual recovery on498b7d6 reused same native ID,unchanged dataset and catalog count. Earlier STOP-held/OSrepeat proof remains scoped to common9e0db98/native656. See individual-sim-playground-recording-acceptance.json.",
+      "remaining": "Other joints and robot profiles, shared recording and physical SO101 acceptance remain separate. Headless SwiftShader 3D teardown/navigation exceeded15s; actual Mac performance is unqualified."
+    },
+    {
+      "id": "shared_simulation_recording",
+      "status": "simulation-verified",
+      "evidence": "common573995c/nativebfa3f50 actual Workshop group9202a56b4481427c871b9f9e49baf34d.3native episodes;567frames per robot,20FPS;all1701video frames decoded;timestamp arrays exactly identical. Actorcodex_agent,TECHNICAL,unknown outcome,excluded from training. Same owner/world/timeline retained through controls,neutral,camera navigation and robot selection. Real page reload and all3play/pause passed;physical control generations unchanged. See shared-simulation-recording-acceptance.json and shared-sim-native-inspection.json.",
+      "remaining": "Scope is Workshop and listed channels. Shared STOP while capturing,all joint/touch paths,reset/restart recovery,My Room capture,mobile+arm profile and real-device performance still need their own checks."
+    }
+  ],
+  "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
+}

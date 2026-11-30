@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "bfa3f50bb734174b8d803749c2be77796341cabd",
+  "installed_native_explorer": "8aee0c71e2178abe3816e022366c7b84ec1efa19",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -91,6 +91,12 @@
       "status": "simulation-verified",
       "evidence": "common573995c/nativebfa3f50 actual Workshop group9202a56b4481427c871b9f9e49baf34d.3native episodes;567frames per robot,20FPS;all1701video frames decoded;timestamp arrays exactly identical. Actorcodex_agent,TECHNICAL,unknown outcome,excluded from training. Same owner/world/timeline retained through controls,neutral,camera navigation and robot selection. Real page reload and all3play/pause passed;physical control generations unchanged. See shared-simulation-recording-acceptance.json and shared-sim-native-inspection.json.",
       "remaining": "Scope is Workshop and listed channels. Shared STOP while capturing,all joint/touch paths,reset/restart recovery,My Room capture,mobile+arm profile and real-device performance still need their own checks."
+    },
+    {
+      "id": "shared_simulation_interrupt_recovery",
+      "status": "simulation-verified",
+      "evidence": "Actual deployed common91b9d70/native8aee0c7: exact owned virtual worker SIGKILL while held input and recording active. New world/iframe, paused time0/frames0, old key repeat caused no motion. Existing native recovery job survived page reload and saved group17cfaf79b30c44628fe617f80a8df362,19 synchronized frames per camera. All57 frames decoded; all3 native videos played/paused after reload. Raw PNGs/sample tails unchanged and original manifest/group bytes retained. Actor codex_agent,TECHNICAL,unknown outcome,training excluded; physical generations unchanged. See shared-sim-crash-recovered-native-inspection.json and sim-crash-recovery-2026-11-30T01-58-01.557Z/report.json.",
+      "remaining": "Individual interruption, abrupt host power loss, other scene/reset boundaries and actual Mac performance are separate. Physical recording is not qualified by this virtual check."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
