@@ -3,7 +3,7 @@
   "status": "IN_PROGRESS",
   "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
-  "installed_native_explorer": "ac1eb80e8a8cd1d00d45f8e6f7e18e90a197366d",
+  "installed_native_explorer": "6ba60e33e7182a81713dc7363465ac4427a04f87",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
   "evidence_policy": "Software, simulation, stationary hardware and measured motion are distinct. Technical checks are excluded from training and scientific history. Fresh attendance is required for SO101 motion; charging mobile robots never move.",
   "history": "archive/matrix-20261129-history.json",
@@ -42,19 +42,19 @@
       "id": "native_3d",
       "status": "simulation-verified",
       "evidence": "Actual SO101 and shared My Room native WASM/model/state and interactive camera verified; authenticated same-origin transport and read-only world guard. Pinned SDK spectator initialization race reproduced and fixed by camera seed handshake; native UI never proxied.",
-      "remaining": "All listed shared robot-camera replays passed; other joint/profile controls,room capture and actual-device performance remain in progress."
+      "remaining": "Current private-room3D/input/save/reload is qualified separately. Actual Mac/phone performance, editable clutter and other scene/profile combinations remain open."
     },
     {
       "id": "simulation_controls",
-      "status": "in-progress",
-      "evidence": "Individual common1292b1d/native25d8aab camera/chat focus,playground,620-frame save/reload passed. Current common573995c/nativebfa3f50 shared world: SO101 shoulder-pan and ROSMASTER fixed-arm joint0 both directions; Tank forward/back/yaw both ways with actual privileged MjData pose; neutral,pre-record STOP and same-owner robot switching. Group9202a56b4481427c871b9f9e49baf34d:567frames per robot,all3native camera streams saved,reloaded and played. See shared-simulation-recording-acceptance.json.",
-      "remaining": "Other joints,touch/shared STOP during capture,individual/shared switching,reset/restart recovery,ROSMASTER mobile+arm and actual-device performance remain separate."
+      "status": "simulation-verified",
+      "evidence": "Prior actual individual SO101 all6joints\u00b1, mobile ROSMASTER all9channels\u00b1 and Tank drive\u00b1 evidence retained. The exact input mapping/freshTarget math remains byte-identical to42bf6b3. Current7bd739c/6ba60e3 My Room actual16controls,394frames/camera/all1182decoded and3replays passed; current ownership/view-preparation has47client boundary cases and63affected native cases. See simulation-input-math-current-source.json and my-room-current-acceptance.json.",
+      "remaining": "Shared additional arm/touch variants, actual devices, editable/pinned scenes and physical controls remain separate; simulation never qualifies physical motion."
     },
     {
       "id": "private_room",
       "status": "simulation-verified",
-      "evidence": "Actual9c36c9f/native65603d0 browser: My Room baseline and all3robots visible; real model plus22freshpostparse packets; camera changes23.698%pixels; worldtime0,observations and physical generations unchanged. Native top/inside and3robot-eye images rendered at time0. Private assets remain local.",
-      "remaining": "Photo-corrected/editable scene runtime and collisions remain; clutter overlay empty, physical registration provisional. Headless282MiB model initialization about161s; actual Mac/device performance unqualified."
+      "evidence": "Native MuJoCo baseline/corrected-room sphere contacts verify floor,table support and closed door without modifying source assets. Both full mobile-arm fleet scenes advanced2s in native physics, with no initial room/robot contacts, finite state,16micrometre ROS base settling and zero Tank drift. Native top/inside/robot-eye views and segmentation recorded. Actual7bd739c/6ba60e3 shared My Room group179e6d34a58f40ab9476cd5d2b34d241 saved394frames/camera; all1182decoded,16measured controls and all3replays after reload. See my-room-current-acceptance.json.",
+      "remaining": "Editable overlay still empty; photograph-visible clutter/editing remain unfinished. Floor cameras had0task-cube pixels at provisional poses. Physical scale/mount/camera registration and scientific visibility/handover remain unverified."
     },
     {
       "id": "sensor_rviz",
@@ -121,6 +121,12 @@
       "status": "stationary-hardware-verified",
       "evidence": "Actual103ae07/nativeac1eb80 deployed UI: new stationary technical capturec8abcff516bb417bb8e4b6a2552d4ea5 saved with automatic native continuity receipt, reloaded in catalog and replayed in actual RViz. ROSMASTER depth1.931s gap is Needs review. Earlier5f5422dbe8e941f9b3d4a7de959217e0 has4.132s maximum receive/source gap and is Needs review; baselinef8cf922faa5e4f08bc6ba69bf57caaaf is Accepted technical. Post-save audits preserved exact original manifest and bag hashes. All remain training ineligible; physical generations unchanged. See native-sensor-quality-current-acceptance.json.",
       "remaining": "Gaps are measured, not a proven camera/hardware or load diagnosis. Sensor cadence/transport repair and ROSMASTER stale producer remain separate. Historical captures without a receipt explicitly show Not checked."
+    },
+    {
+      "id": "simulation_passive_scene_preparation",
+      "status": "simulation-verified",
+      "evidence": "Actual7bd739c/6ba60e3 room replacement used existing native view preparation with no motion owner; real initialized viewer remained paused at time0 until explicit Take. Visible STOP cancelled native construction;35native state samples showed unchanged world/time/positions and no held input. A later obsolete view claim returned409 while preserving the fresh owner.47JS and63native affected software cases passed. No2slease/.75sinput/750msfreshness or movement bounds were increased. See scene-preparation-stop-2026-11-30T06-20-35.694Z/report.json.",
+      "remaining": "Current scope is shared My Room preparation and existing worker semantics. Physical qualification and other device/scene load performance remain distinct."
     }
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)"
