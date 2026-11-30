@@ -1,331 +1,627 @@
 {
-  "status": "CONFIRMED_DEPLOYED_ACTION_INTENT_LOOP_BLOCK_FIX_AWAITS_RETEST",
-  "common": "f8ac1b7e04285a63ee31d38f3b74832a66f07488",
-  "evidence": "outputs/verification/ordinary-dataset-2026-11-30T16-24-50.328Z/report.json",
-  "scope": "Actual deployed existing dataset preparation and reload only; no control or writer Start",
-  "injected_common_writer_lock": {
+  "prior_failure": {
+    "status": "CONFIRMED_DEPLOYED_ACTION_INTENT_LOOP_BLOCK_FIX_AWAITS_RETEST",
+    "common": "f8ac1b7e04285a63ee31d38f3b74832a66f07488",
+    "evidence": "outputs/verification/ordinary-dataset-2026-11-30T16-24-50.328Z/report.json",
+    "scope": "Actual deployed existing dataset preparation and reload only; no control or writer Start",
+    "injected_common_writer_lock": {
+      "scope": "Injected1.2s rollback-only common SQLite writer lock; real deployed preparation/UI/health; no hardware control",
+      "probes": [
+        {
+          "started_ms": 1796055892686,
+          "finished_ms": 1796055892693,
+          "duration_ms": 7,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055892785,
+          "finished_ms": 1796055893980,
+          "duration_ms": 1195,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055893990,
+          "finished_ms": 1796055893995,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894089,
+          "finished_ms": 1796055894096,
+          "duration_ms": 7,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894190,
+          "finished_ms": 1796055894197,
+          "duration_ms": 7,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894290,
+          "finished_ms": 1796055894295,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894391,
+          "finished_ms": 1796055894396,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894491,
+          "finished_ms": 1796055894497,
+          "duration_ms": 6,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894591,
+          "finished_ms": 1796055894596,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894691,
+          "finished_ms": 1796055894704,
+          "duration_ms": 13,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894792,
+          "finished_ms": 1796055894799,
+          "duration_ms": 7,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894891,
+          "finished_ms": 1796055894896,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055894991,
+          "finished_ms": 1796055894996,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895092,
+          "finished_ms": 1796055895097,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895193,
+          "finished_ms": 1796055895197,
+          "duration_ms": 4,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895294,
+          "finished_ms": 1796055895333,
+          "duration_ms": 39,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895394,
+          "finished_ms": 1796055895434,
+          "duration_ms": 40,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895494,
+          "finished_ms": 1796055895499,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895594,
+          "finished_ms": 1796055895598,
+          "duration_ms": 4,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895694,
+          "finished_ms": 1796055895717,
+          "duration_ms": 23,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895794,
+          "finished_ms": 1796055895799,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895895,
+          "finished_ms": 1796055895900,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055895995,
+          "finished_ms": 1796055896000,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896096,
+          "finished_ms": 1796055896112,
+          "duration_ms": 16,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896195,
+          "finished_ms": 1796055896200,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896296,
+          "finished_ms": 1796055896301,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896397,
+          "finished_ms": 1796055896403,
+          "duration_ms": 6,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896496,
+          "finished_ms": 1796055896503,
+          "duration_ms": 7,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896596,
+          "finished_ms": 1796055896601,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896696,
+          "finished_ms": 1796055896711,
+          "duration_ms": 15,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896797,
+          "finished_ms": 1796055896889,
+          "duration_ms": 92,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896896,
+          "finished_ms": 1796055896903,
+          "duration_ms": 7,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055896996,
+          "finished_ms": 1796055897013,
+          "duration_ms": 17,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897097,
+          "finished_ms": 1796055897118,
+          "duration_ms": 21,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897197,
+          "finished_ms": 1796055897202,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897298,
+          "finished_ms": 1796055897302,
+          "duration_ms": 4,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897398,
+          "finished_ms": 1796055897402,
+          "duration_ms": 4,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897499,
+          "finished_ms": 1796055897503,
+          "duration_ms": 4,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897599,
+          "finished_ms": 1796055897604,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897699,
+          "finished_ms": 1796055897704,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897800,
+          "finished_ms": 1796055897805,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897899,
+          "finished_ms": 1796055897904,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055897999,
+          "finished_ms": 1796055898004,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055898100,
+          "finished_ms": 1796055898111,
+          "duration_ms": 11,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055898199,
+          "finished_ms": 1796055898204,
+          "duration_ms": 5,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055898299,
+          "finished_ms": 1796055898324,
+          "duration_ms": 25,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055898399,
+          "finished_ms": 1796055898406,
+          "duration_ms": 7,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055898500,
+          "finished_ms": 1796055898597,
+          "duration_ms": 97,
+          "status": 200
+        },
+        {
+          "started_ms": 1796055898600,
+          "finished_ms": 1796055898604,
+          "duration_ms": 4,
+          "status": 200
+        }
+      ],
+      "events": [
+        {
+          "kind": "locked",
+          "wall_ms": 1796055892585
+        },
+        {
+          "kind": "released",
+          "wall_ms": 1796055893785
+        }
+      ],
+      "completed_while_locked": 1,
+      "maximum_health_latency_ms": 1195,
+      "journal_rows_changed_by_probe": false
+    },
+    "actual_selected_native_dataset": "ds_8ba060b36e1440fe",
+    "input_mode": "leader",
+    "native_idle": {
+      "stop_generation": 52790010,
+      "controller_active": false,
+      "recording_active": false
+    },
+    "original_dataset_files_unchanged": 133,
+    "failure": "AssertionError [ERR_ASSERTION]: Synchronous journal intent blocked the common server event loop",
+    "native_motor_or_writer_starts": false,
+    "probe_journal_row_mutations": false,
+    "fix": "Await existing durable Journal.intent in a worker thread before any native/project dispatch; do not change ownership, watchdogs or robot limits",
+    "remaining": "Retest actual deployed preparation under the same bounded rollback-only lock. This does not qualify movement, new recording or the complete earlier10.54s stall cause."
+  },
+  "status": "PASS_SCOPED_ACTUAL_DEPLOYED_PREPARATION_REMAINS_RESPONSIVE_DURING_WRITER_WAIT",
+  "common": "f144768d0681ef5f179212871de0a03847e38e2f",
+  "frontend_hash": "94c09f8ca27a3327b2469f7371b4d89ddf30fc2e56f723051dd5d01e9f16b088",
+  "evidence": "outputs/verification/ordinary-dataset-2026-11-30T16-46-28.654Z/report.json",
+  "journal_contention": {
     "scope": "Injected1.2s rollback-only common SQLite writer lock; real deployed preparation/UI/health; no hardware control",
     "probes": [
       {
-        "started_ms": 1796055892686,
-        "finished_ms": 1796055892693,
+        "started_ms": 1796057192674,
+        "finished_ms": 1796057192701,
+        "duration_ms": 27,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057192774,
+        "finished_ms": 1796057192779,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057192874,
+        "finished_ms": 1796057192881,
         "duration_ms": 7,
         "status": 200
       },
       {
-        "started_ms": 1796055892785,
-        "finished_ms": 1796055893980,
-        "duration_ms": 1195,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055893990,
-        "finished_ms": 1796055893995,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894089,
-        "finished_ms": 1796055894096,
-        "duration_ms": 7,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894190,
-        "finished_ms": 1796055894197,
-        "duration_ms": 7,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894290,
-        "finished_ms": 1796055894295,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894391,
-        "finished_ms": 1796055894396,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894491,
-        "finished_ms": 1796055894497,
-        "duration_ms": 6,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894591,
-        "finished_ms": 1796055894596,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894691,
-        "finished_ms": 1796055894704,
-        "duration_ms": 13,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894792,
-        "finished_ms": 1796055894799,
-        "duration_ms": 7,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894891,
-        "finished_ms": 1796055894896,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055894991,
-        "finished_ms": 1796055894996,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055895092,
-        "finished_ms": 1796055895097,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055895193,
-        "finished_ms": 1796055895197,
+        "started_ms": 1796057192975,
+        "finished_ms": 1796057192979,
         "duration_ms": 4,
         "status": 200
       },
       {
-        "started_ms": 1796055895294,
-        "finished_ms": 1796055895333,
-        "duration_ms": 39,
+        "started_ms": 1796057193074,
+        "finished_ms": 1796057193080,
+        "duration_ms": 6,
         "status": 200
       },
       {
-        "started_ms": 1796055895394,
-        "finished_ms": 1796055895434,
+        "started_ms": 1796057193174,
+        "finished_ms": 1796057193179,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193274,
+        "finished_ms": 1796057193292,
+        "duration_ms": 18,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193375,
+        "finished_ms": 1796057193383,
+        "duration_ms": 8,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193475,
+        "finished_ms": 1796057193480,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193576,
+        "finished_ms": 1796057193659,
+        "duration_ms": 83,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193677,
+        "finished_ms": 1796057193681,
+        "duration_ms": 4,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193777,
+        "finished_ms": 1796057193782,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193878,
+        "finished_ms": 1796057193882,
+        "duration_ms": 4,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057193978,
+        "finished_ms": 1796057193983,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057194079,
+        "finished_ms": 1796057194124,
+        "duration_ms": 45,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057194178,
+        "finished_ms": 1796057194182,
+        "duration_ms": 4,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057194278,
+        "finished_ms": 1796057194283,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057194379,
+        "finished_ms": 1796057194383,
+        "duration_ms": 4,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057194478,
+        "finished_ms": 1796057194484,
+        "duration_ms": 6,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057194578,
+        "finished_ms": 1796057194583,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057194678,
+        "finished_ms": 1796057194718,
         "duration_ms": 40,
         "status": 200
       },
       {
-        "started_ms": 1796055895494,
-        "finished_ms": 1796055895499,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055895594,
-        "finished_ms": 1796055895598,
-        "duration_ms": 4,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055895694,
-        "finished_ms": 1796055895717,
-        "duration_ms": 23,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055895794,
-        "finished_ms": 1796055895799,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055895895,
-        "finished_ms": 1796055895900,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055895995,
-        "finished_ms": 1796055896000,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055896096,
-        "finished_ms": 1796055896112,
-        "duration_ms": 16,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055896195,
-        "finished_ms": 1796055896200,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055896296,
-        "finished_ms": 1796055896301,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055896397,
-        "finished_ms": 1796055896403,
+        "started_ms": 1796057194778,
+        "finished_ms": 1796057194784,
         "duration_ms": 6,
         "status": 200
       },
       {
-        "started_ms": 1796055896496,
-        "finished_ms": 1796055896503,
-        "duration_ms": 7,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055896596,
-        "finished_ms": 1796055896601,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055896696,
-        "finished_ms": 1796055896711,
+        "started_ms": 1796057194878,
+        "finished_ms": 1796057194893,
         "duration_ms": 15,
         "status": 200
       },
       {
-        "started_ms": 1796055896797,
-        "finished_ms": 1796055896889,
-        "duration_ms": 92,
+        "started_ms": 1796057194978,
+        "finished_ms": 1796057194983,
+        "duration_ms": 5,
         "status": 200
       },
       {
-        "started_ms": 1796055896896,
-        "finished_ms": 1796055896903,
-        "duration_ms": 7,
+        "started_ms": 1796057195078,
+        "finished_ms": 1796057195090,
+        "duration_ms": 12,
         "status": 200
       },
       {
-        "started_ms": 1796055896996,
-        "finished_ms": 1796055897013,
+        "started_ms": 1796057195178,
+        "finished_ms": 1796057195195,
         "duration_ms": 17,
         "status": 200
       },
       {
-        "started_ms": 1796055897097,
-        "finished_ms": 1796055897118,
-        "duration_ms": 21,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897197,
-        "finished_ms": 1796055897202,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897298,
-        "finished_ms": 1796055897302,
-        "duration_ms": 4,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897398,
-        "finished_ms": 1796055897402,
-        "duration_ms": 4,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897499,
-        "finished_ms": 1796055897503,
-        "duration_ms": 4,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897599,
-        "finished_ms": 1796055897604,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897699,
-        "finished_ms": 1796055897704,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897800,
-        "finished_ms": 1796055897805,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897899,
-        "finished_ms": 1796055897904,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055897999,
-        "finished_ms": 1796055898004,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055898100,
-        "finished_ms": 1796055898111,
-        "duration_ms": 11,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055898199,
-        "finished_ms": 1796055898204,
-        "duration_ms": 5,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055898299,
-        "finished_ms": 1796055898324,
-        "duration_ms": 25,
-        "status": 200
-      },
-      {
-        "started_ms": 1796055898399,
-        "finished_ms": 1796055898406,
+        "started_ms": 1796057195278,
+        "finished_ms": 1796057195285,
         "duration_ms": 7,
         "status": 200
       },
       {
-        "started_ms": 1796055898500,
-        "finished_ms": 1796055898597,
-        "duration_ms": 97,
+        "started_ms": 1796057195378,
+        "finished_ms": 1796057195396,
+        "duration_ms": 18,
         "status": 200
       },
       {
-        "started_ms": 1796055898600,
-        "finished_ms": 1796055898604,
+        "started_ms": 1796057195479,
+        "finished_ms": 1796057195484,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057195580,
+        "finished_ms": 1796057195585,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057195680,
+        "finished_ms": 1796057195720,
+        "duration_ms": 40,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057195781,
+        "finished_ms": 1796057195785,
         "duration_ms": 4,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057195880,
+        "finished_ms": 1796057195885,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057195980,
+        "finished_ms": 1796057195985,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196081,
+        "finished_ms": 1796057196086,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196180,
+        "finished_ms": 1796057196206,
+        "duration_ms": 26,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196281,
+        "finished_ms": 1796057196285,
+        "duration_ms": 4,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196380,
+        "finished_ms": 1796057196385,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196480,
+        "finished_ms": 1796057196485,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196580,
+        "finished_ms": 1796057196585,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196680,
+        "finished_ms": 1796057196685,
+        "duration_ms": 5,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196781,
+        "finished_ms": 1796057196801,
+        "duration_ms": 20,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196882,
+        "finished_ms": 1796057196888,
+        "duration_ms": 6,
+        "status": 200
+      },
+      {
+        "started_ms": 1796057196983,
+        "finished_ms": 1796057197014,
+        "duration_ms": 31,
         "status": 200
       }
     ],
     "events": [
       {
         "kind": "locked",
-        "wall_ms": 1796055892585
+        "wall_ms": 1796057192566
       },
       {
         "kind": "released",
-        "wall_ms": 1796055893785
+        "wall_ms": 1796057193766
       }
     ],
-    "completed_while_locked": 1,
-    "maximum_health_latency_ms": 1195,
+    "completed_while_locked": 11,
+    "maximum_health_latency_ms": 83,
     "journal_rows_changed_by_probe": false
   },
-  "actual_selected_native_dataset": "ds_8ba060b36e1440fe",
-  "input_mode": "leader",
+  "original_dataset_files_unchanged": 133,
   "native_idle": {
     "stop_generation": 52790010,
     "controller_active": false,
     "recording_active": false
   },
-  "original_dataset_files_unchanged": 133,
-  "failure": "AssertionError [ERR_ASSERTION]: Synchronous journal intent blocked the common server event loop",
-  "native_motor_or_writer_starts": false,
-  "probe_journal_row_mutations": false,
-  "fix": "Await existing durable Journal.intent in a worker thread before any native/project dispatch; do not change ownership, watchdogs or robot limits",
-  "remaining": "Retest actual deployed preparation under the same bounded rollback-only lock. This does not qualify movement, new recording or the complete earlier10.54s stall cause."
+  "scope": "Injected rollback-only1.2s SQLite writer lock and real native leader-dataset preparation; no control/writer start",
+  "physical_motion_verified": false
 }

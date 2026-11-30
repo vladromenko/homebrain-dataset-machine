@@ -11,8 +11,8 @@
     {
       "id": "so101_leader",
       "status": "software-verified",
-      "evidence": "Native leader and original wrist dataset choice preserved; actual installed preparation/reload checked without controller Start.",
-      "remaining": "Fresh native live readback and actual physical leader manipulation/recording remain unverified."
+      "evidence": "Actual deployed original ds_8ba060b36e1440fe leader/wrist preparation and reload passed, including133unchanged native files. Actual335-frame original wrist-only replay/seek/reload and native PNG/state/action equality passed. The native leader engine itself is unchanged.",
+      "remaining": "Fresh physical leader following, release/STOP and new native recording require attendance. No controller or writer Start was performed."
     },
     {
       "id": "so101_manual",
@@ -579,13 +579,13 @@
   ],
   "actual_installed_common_identity": "/api/health (immutable served release; docs commit may be newer)",
   "source_checkpoint": {
-    "status": "NATIVE_SMART_CAMERA_SETUP_AND_STUDIO_REVIEW_VERIFIED_PHYSICAL_COLLECTION_PENDING_ATTENDANCE",
+    "status": "NATIVE_COLLECTION_PREPARATION_REVIEW_AND_UI_REJECTION_VERIFIED_HARDWARE_PENDING_ATTENDANCE",
     "native_source": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
-    "installed_common": "6af3f99859e906c335db334722fd7365e2f478e0",
+    "installed_common": "f144768d0681ef5f179212871de0a03847e38e2f",
     "installed_native": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
-    "common_tests": 353,
+    "common_tests": 360,
     "native_capture_tests": 16,
     "affected_sdk_tests": 52,
-    "remaining": "User explicitly confirms no one is beside SO101. Do not start physical controllers or recording. Native Studio camera setup and original saved-frame review passed. Next collection checks retain original leader/manual modes and native writers; training/checkpoint/policy UI parity, current hardware recording, scientific admission and remaining native sensors remain open."
+    "remaining": "User confirms no one is beside SO101. Original leader/wrist preparation, camera connection and recorded native frame review passed without controller/writer start;133files unchanged. The actual UI now shows terminal native rejections, and bounded journal contention no longer stalls action-intent waiting. STOP audit/cancellation safeguards have software-only proof. Fresh physical leader/manual/STOP and new Smart recording remain unqualified."
   }
 }

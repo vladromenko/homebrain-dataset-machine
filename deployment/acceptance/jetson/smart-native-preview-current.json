@@ -72,5 +72,13 @@
     "rosmaster/front": "HTTP Error 503: Service Unavailable"
   },
   "station_admission_verified": false,
-  "real_recording_verified": false
+  "real_recording_verified": false,
+  "current_repeat": {
+    "status": "PASS_ACTUAL_SMART_NATIVE_CAMERA_ONLY_START_CAPTURE_NO_MOTION_OR_CONFIRMATION",
+    "common": "f144768d0681ef5f179212871de0a03847e38e2f",
+    "evidence": "outputs/verification/smart-station-camera-2026-11-30T16-48-32.766Z/report.json",
+    "native_controller_and_writer_idle": true,
+    "stop_generation_unchanged": true,
+    "operator_confirmation_performed": false
+  }
 }

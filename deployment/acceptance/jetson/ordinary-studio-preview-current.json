@@ -1,0 +1,28 @@
+{
+  "status": "PASS_ACTUAL_ORDINARY_STUDIO_CAMERA_CONNECT_NO_CONTROL_OR_RECORDING",
+  "common": "f8ac1b7e04285a63ee31d38f3b74832a66f07488",
+  "frontend_hash": "a216d9ca2d62dadbc62d3315c9ed2c434227f3d43775410f1f30edde7fc8ce42",
+  "evidence": "outputs/verification/leader-passive-2026-11-30T16-09-29.678Z/report.json",
+  "native_images": [
+    {
+      "role": "so101 top",
+      "width": 640,
+      "height": 480
+    },
+    {
+      "role": "so101 wrist",
+      "width": 640,
+      "height": 480
+    }
+  ],
+  "stop_generation_before": 52790010,
+  "stop_generation_after": 52790010,
+  "native_idle": {
+    "controller": false,
+    "recording": false,
+    "hardware": false
+  },
+  "native_camera_only": true,
+  "torque_enabled_by_preview": false,
+  "physical_motion_verified": false
+}

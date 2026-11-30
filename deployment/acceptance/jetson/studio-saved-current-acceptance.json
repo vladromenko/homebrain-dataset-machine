@@ -17,30 +17,6 @@
       "first": {
         "index": 0,
         "source_timestamp_ns": 12118005027293,
-        "state": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          8.043956043956044,
-          8.868299139642621
-        ],
-        "action": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          8.043956043956044,
-          8.868299139642621
-        ],
-        "applied_raw_ticks": [
-          2005,
-          895,
-          3085,
-          2653,
-          2139,
-          1523
-        ],
         "images": [
           {
             "role": "top",
@@ -54,35 +30,12 @@
             "width": 640,
             "height": 480
           }
-        ]
+        ],
+        "native_state_action_sha256": "9115c48e67a238fe9c54899eeeeb12aba13b5a5e8c6ff1f133f056f9794d243a"
       },
       "last": {
         "index": 57,
         "source_timestamp_ns": 12119985167371,
-        "state": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          7.164835164835165,
-          8.868299139642621
-        ],
-        "action": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          6.197802197802198,
-          8.868299139642621
-        ],
-        "applied_raw_ticks": [
-          2005,
-          895,
-          3085,
-          2653,
-          2118,
-          1523
-        ],
         "images": [
           {
             "role": "top",
@@ -96,7 +49,8 @@
             "width": 640,
             "height": 480
           }
-        ]
+        ],
+        "native_state_action_sha256": "aaa22e23ae1030622b64ce0300907c3d7b4e141f73eef3788df07d4cbf6fe715"
       },
       "paused_frame": 5,
       "reopened_after_reload": true
@@ -112,30 +66,6 @@
       "first": {
         "index": 0,
         "source_timestamp_ns": 11983788541551,
-        "state": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          8.043956043956044,
-          8.868299139642621
-        ],
-        "action": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          8.043956043956044,
-          8.868299139642621
-        ],
-        "applied_raw_ticks": [
-          2005,
-          895,
-          3085,
-          2653,
-          2139,
-          1523
-        ],
         "images": [
           {
             "role": "top",
@@ -149,35 +79,12 @@
             "width": 640,
             "height": 480
           }
-        ]
+        ],
+        "native_state_action_sha256": "9115c48e67a238fe9c54899eeeeb12aba13b5a5e8c6ff1f133f056f9794d243a"
       },
       "last": {
         "index": 18,
         "source_timestamp_ns": 11984402725898,
-        "state": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          8.043956043956044,
-          8.868299139642621
-        ],
-        "action": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          8.043956043956044,
-          8.868299139642621
-        ],
-        "applied_raw_ticks": [
-          2005,
-          895,
-          3085,
-          2653,
-          2139,
-          1523
-        ],
         "images": [
           {
             "role": "top",
@@ -191,7 +98,8 @@
             "width": 640,
             "height": 480
           }
-        ]
+        ],
+        "native_state_action_sha256": "9115c48e67a238fe9c54899eeeeb12aba13b5a5e8c6ff1f133f056f9794d243a"
       },
       "paused_frame": 4,
       "reopened_after_reload": true
@@ -207,30 +115,6 @@
       "first": {
         "index": 0,
         "source_timestamp_ns": 17419578504471,
-        "state": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          4.7032967032967035,
-          8.868299139642621
-        ],
-        "action": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          4.7032967032967035,
-          8.868299139642621
-        ],
-        "applied_raw_ticks": [
-          2005,
-          895,
-          3085,
-          2653,
-          2101,
-          1523
-        ],
         "images": [
           {
             "role": "top",
@@ -244,35 +128,12 @@
             "width": 640,
             "height": 480
           }
-        ]
+        ],
+        "native_state_action_sha256": "b0342c77f9c324a09d9bceaa7a9d37a1a0c645045a2b7785657dd92ea39c866a"
       },
       "last": {
         "index": 49,
         "source_timestamp_ns": 17421236643120,
-        "state": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          4.7032967032967035,
-          8.868299139642621
-        ],
-        "action": [
-          -13.978021978021978,
-          -99.34065934065934,
-          96.74725274725274,
-          54.76923076923077,
-          4.7032967032967035,
-          8.868299139642621
-        ],
-        "applied_raw_ticks": [
-          2005,
-          895,
-          3085,
-          2653,
-          2101,
-          1523
-        ],
         "images": [
           {
             "role": "top",
@@ -286,7 +147,8 @@
             "width": 640,
             "height": 480
           }
-        ]
+        ],
+        "native_state_action_sha256": "b0342c77f9c324a09d9bceaa7a9d37a1a0c645045a2b7785657dd92ea39c866a"
       },
       "paused_frame": 4,
       "reopened_after_reload": true
@@ -299,5 +161,49 @@
   "native_controller_and_writer_remained_idle": true,
   "new_physical_recording_verified": false,
   "physical_motion_verified": false,
-  "actor_or_outcome_confirmation_invented": false
+  "actor_or_outcome_confirmation_invented": false,
+  "original_wrist_dataset_current": {
+    "status": "PASS_ACTUAL_COMMON_NATIVE_STUDIO_SAVED_PNG_STATE_ACTION_REPLAY_AND_RELOAD",
+    "common": "f8ac1b7e04285a63ee31d38f3b74832a66f07488",
+    "evidence": "outputs/verification/studio-saved-ui-2026-11-30T16-10-38.162Z/report.json",
+    "cases": [
+      {
+        "dataset": "ds_8ba060b36e1440fe",
+        "identifier": "ep_20261112T003649_156b255a7a",
+        "storage": "episodes",
+        "native_status": "complete",
+        "frames": 335,
+        "first": {
+          "index": 0,
+          "source_timestamp_ns": 261583651542761,
+          "images": [
+            {
+              "role": "wrist",
+              "sha256": "d9b4a6a91e6c929bc4fbf93c7848ee602d699bdb12cd345a36d6b6e83210e21b",
+              "width": 640,
+              "height": 480
+            }
+          ],
+          "native_state_action_sha256": "9d2b8d08652145de3dbe41a8f0b08648e2e22d4f10ee5dea9dca29ac830d8017"
+        },
+        "last": {
+          "index": 334,
+          "source_timestamp_ns": 261594983070145,
+          "images": [
+            {
+              "role": "wrist",
+              "sha256": "67c71e25a99c506fa0186ab0c41e6c357c8882cea703166de250a9065e56ab0c",
+              "width": 640,
+              "height": 480
+            }
+          ],
+          "native_state_action_sha256": "438d52af515c33a8f8f2d2d83847ba6da64714438b17f6ae384c56f51eabddcb"
+        },
+        "paused_frame": 4,
+        "reopened_after_reload": true
+      }
+    ],
+    "scope": "Original335-frame wrist-only output; unknown original actor retained, no new recording or admission"
+  },
+  "state_action_payload_policy": "Original state/action payloads stay in local native/raw acceptance evidence; public receipt retains verification hashes and counts only."
 }

@@ -39,7 +39,7 @@ try{
   let result=await response.json();const operationId=result.operation_id,until=Date.now()+20000;
   while(result.status==='pending'&&Date.now()<until){await page.waitForTimeout(100);result=await(await context.request.get(base+'/api/lab/v1/operations/'+operationId)).json();}
   assert.equal(result.status,'rejected');assert(result.message.includes('Preserve this existing native protocol with Physical leader'));
-  await page.waitForTimeout(700);const body=await page.locator('main').innerText(),status=await(await context.request.get(native+'/api/lab/status')).json();
+  await page.waitForTimeout(700);const body=await page.locator('body').innerText(),status=await(await context.request.get(native+'/api/lab/status')).json();
   report.wrong_mode={terminal:result,error_visible:body.includes(result.message),native_idle:!status.teleoperation.active&&!status.recording.active&&!status.teleoperation.hardware_open,stop_generation:status.hardware_stop_generation};
   assert(report.wrong_mode.native_idle);assert.equal(status.hardware_stop_generation,before.hardware_stop_generation);
   assert.deepEqual(Object.fromEntries(originals.map(path=>[path,createHash('sha256').update(fs.readFileSync(path)).digest('hex')])),hashes);report.wrong_mode.original_files_unchanged=originals.length;
