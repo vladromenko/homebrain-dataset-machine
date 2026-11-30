@@ -8,6 +8,7 @@ import { EpisodePlayback } from './EpisodePlayback';
 import { SharedRecordings } from './SharedEpisodes';
 import { CaptureRecovery } from './CaptureRecovery';
 import { ReplayCatalog } from './ReplayViewer';
+import { StudioPlayback } from './StudioPlayback';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -72,6 +73,7 @@ function StudioEpisodes({dataset}: {dataset: string}) {
     {episodes.map(row => <Card className="task-row" key={row.id}><div><h3>{row.id}</h3>
       <p>{row.metadata?.status || 'unknown'} · {row.storage} · {row.metadata?.source}</p>
       <p>{row.metadata?.reason || row.metadata?.stop_reason}</p></div>
+      <StudioPlayback dataset={dataset} identifier={row.id}/>
       <Button variant="outline" onClick={() => inspect(row.id)}>Ask about this episode</Button>
     </Card>)}
   </div>;

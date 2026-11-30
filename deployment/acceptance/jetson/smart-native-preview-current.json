@@ -1,6 +1,6 @@
 {
-  "status": "OBSERVED_DEPLOYED_STATION_CAPTURE_REGRESSION_FIX_AWAITS_RETEST",
-  "common": "7aba4e79e9fb104a75e1852597df62b7cbecabca",
+  "status": "PASS_ACTUAL_SMART_NATIVE_CAMERA_ONLY_START_CAPTURE_NO_MOTION_OR_CONFIRMATION",
+  "common": "e3c1c229ed274800a9e58726bc558a7a5ce9dd6f",
   "native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
   "visible_control": "Capture current station views",
   "native_preview_active_before": false,
@@ -23,8 +23,54 @@
       }
     ]
   },
-  "evidence": "outputs/verification/smart-station-camera-2026-11-30T15-40-28.261Z",
+  "evidence": "outputs/verification/smart-station-camera-2026-11-30T15-45-18.921Z/report.json",
   "fix": "On explicit allowed station capture, invoke only existing Studio /api/preview/start when camera-only preview is disconnected; preserve active native owners and existing connected preview",
   "physical_motion_verified": false,
-  "operator_confirmation_invented": false
+  "operator_confirmation_invented": false,
+  "history_before_fix": {
+    "status": "OBSERVED_DEPLOYED_STATION_CAPTURE_REGRESSION_FIX_AWAITS_RETEST",
+    "common": "7aba4e79e9fb104a75e1852597df62b7cbecabca",
+    "native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
+    "visible_control": "Capture current station views",
+    "native_preview_active_before": false,
+    "native_controller_active_before": false,
+    "native_writer_active_before": false,
+    "native_stop_generation_unchanged": true,
+    "terminal_project_response": {
+      "contract_version": "homebrain.lab.v1",
+      "status": "rejected",
+      "operation_id": "6bb5db4b183743aa97690dc797b48523",
+      "revision": 12,
+      "reason_code": "DOMAIN_FAILURE",
+      "message": "ProtocolError. OFFLINE: Connect the wrist and top camera-only previews in Studio before framing review",
+      "native_acknowledgement": {
+        "project_operation_id": "4e75893a75db4c9ba8d9933c63df82c9"
+      },
+      "receipts": [
+        {
+          "path": "/home/jetsonnx/.codex/worktrees/smart-swarm-lab-plugin/smart-swarm-public/local-data/live-facade-instance/lab/4e75893a75db4c9ba8d9933c63df82c9-worker.json"
+        }
+      ]
+    },
+    "evidence": "outputs/verification/smart-station-camera-2026-11-30T15-40-28.261Z",
+    "fix": "On explicit allowed station capture, invoke only existing Studio /api/preview/start when camera-only preview is disconnected; preserve active native owners and existing connected preview",
+    "physical_motion_verified": false,
+    "operator_confirmation_invented": false
+  },
+  "actual_ui_terminal_status": "accepted",
+  "preview_started_through_existing_native_api": true,
+  "native_control_and_writer_remained_idle": true,
+  "native_camera_only": true,
+  "native_torque_enabled": false,
+  "current_boot": true,
+  "captured_roles": [
+    "so101/wrist",
+    "so101/top"
+  ],
+  "missing_views": {
+    "tank/front": "Native tank setup keyframe is stale or invalid",
+    "rosmaster/front": "HTTP Error 503: Service Unavailable"
+  },
+  "station_admission_verified": false,
+  "real_recording_verified": false
 }

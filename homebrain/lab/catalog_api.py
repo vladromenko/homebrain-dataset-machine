@@ -55,7 +55,9 @@ def install(api, lab):
 
 def install_native_catalog(api, lab):
     from .episode_playback import install as install_playback
+    from .studio_playback import install as install_studio_playback
     install_playback(api,lab)
+    install_studio_playback(api,lab)
     @api.get('/api/lab/v1/catalog')
     async def catalog():
         studio = await lab.native.request('studio', '/api/status?catalog=1')
