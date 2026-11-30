@@ -1,0 +1,58 @@
+Previous synchronous implementation: real SQLite writer contention blocks the event loop.
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_action_intent_wait_yields_and_commits_before_any_native_dispatch _____
+
+tmp_path = PosixPath('/tmp/pytest-of-jetsonnx/pytest-29/test_action_intent_wait_yields0')
+
+    def test_action_intent_wait_yields_and_commits_before_any_native_dispatch(tmp_path):
+        lab=Lab({'runtime':str(tmp_path)})
+        lab.journal.save_session({'session_id':'fixture','task_id':'station-setup','project_id':'smart-swarm','revision':1})
+        locked=threading.Event();release=threading.Event();observed=[]
+        writer=threading.Thread(target=hold_writer,args=(lab.journal.path,locked,release));writer.start()
+        async def effect(operation,request):
+            assert any(row['id']==operation for row in lab.journal.unresolved())
+            observed.append(operation);return {'status':'accepted'}
+        lab.project_action=effect
+        request=ActionRequest(action='capture_station',project_id='smart-swarm',session_id='fixture',
+            target_id='station-setup',expected_revision=1,idempotency_key='sqlite-intent-fixture')
+        async def exercise():
+            assert await asyncio.to_thread(locked.wait,1)
+            started=time.monotonic();pending=asyncio.create_task(lab.action(request))
+            try:
+                await asyncio.sleep(.03)
+                assert time.monotonic()-started<.3
+                assert not observed and not pending.done()
+            finally:release.set()
+            assert (await pending)['status']=='accepted'
+>       try:asyncio.run(exercise())
+            ^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_action_journal_scheduling.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def exercise():
+        assert await asyncio.to_thread(locked.wait,1)
+        started=time.monotonic();pending=asyncio.create_task(lab.action(request))
+        try:
+            await asyncio.sleep(.03)
+>           assert time.monotonic()-started<.3
+E           assert (14702.336510595 - 14700.303115936) < 0.3
+E            +  where 14702.336510595 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/test_action_journal_scheduling.py:31: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_action_journal_scheduling.py::test_action_intent_wait_yields_and_commits_before_any_native_dispatch
+1 failed in 2.61s
+

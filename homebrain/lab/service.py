@@ -103,7 +103,7 @@ class Lab:
         session = self.journal.session(request.session_id)
         if request.project_id != session['project_id'] or request.target_id not in (None, session['task_id']):
             raise ValueError('Action scope does not match the selected session')
-        operation, fresh = self.journal.intent(request)
+        operation, fresh = await asyncio.to_thread(self.journal.intent,request)
         if not fresh:
             return json.loads(operation["result"]) if operation["result"] else self.result(operation["id"], "pending", request.expected_revision)
         if request.project_id == "smart-swarm":
