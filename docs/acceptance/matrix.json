@@ -1,7 +1,7 @@
 {
   "schema": "homebrain.acceptance.v2",
   "status": "IN_PROGRESS",
-  "latest_scope": "Complete control, interactive MuJoCo, private room, stationary charging capture and dataset workflow; long-term goal active.",
+  "latest_scope": "Incident priority: native SO101 control and Smart Swarm collection through thin Homebrain adapters. Existing completed capabilities preserved; optional expansion frozen pending physical collection acceptance.",
   "installed_native_studio": "1070d3d5aec38027213175b9ea8995290142e732",
   "installed_native_explorer": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
   "installed_smart_swarm": "467ec9fec7934d2ae7036253b25ffce3ad76b49c",
@@ -24,7 +24,16 @@
       "id": "smart_recording",
       "status": "genuinely-blocked",
       "evidence": "467ec9f exposes precise current mode qualification. Interrupted50-frame evidence retained; registered replacement/reload verified. Actual explicit station capture cold-started only Studio camera preview on e3c1c22; both original top/wrist references captured, no torque/control/writer start or STOP-generation change. On6af3f99, common review played/paused/reloaded complete58-frame and quarantined19/50-frame native episodes with exact original PNG hashes, measured state/actions. The50-frame record belongs to the preserved interrupted Smart dataset. See studio-saved-current-acceptance.json and smart-native-preview-current.json.",
-      "remaining": "New hardware recording and native leader/manual controls still need fresh physical attendance. User currently confirms absence. Original50-frame Smart record remains incomplete, unknown outcome and training ineligible; review does not convert it into successful collection."
+      "remaining": "New hardware recording and native leader/manual controls still need fresh physical attendance. User currently confirms absence. Original50-frame Smart record remains incomplete, unknown outcome and training ineligible; review does not convert it into successful collection.",
+      "retained_native_review": {
+        "installed_common": "0a04e65ec6b13b712701ed30c3ecb50f66267bb2",
+        "native_episode_id": "ep_20261129T211401_3b450f8015",
+        "frames": 50,
+        "original_files_unchanged": 102,
+        "direct_task_review_and_reload": true,
+        "new_recording_or_movement_proven": false,
+        "evidence": "outputs/verification/smart-retained-review-2026-11-30T17-02-48.131Z/report.json"
+      }
     },
     {
       "id": "charging_motion_policy",
@@ -581,11 +590,12 @@
   "source_checkpoint": {
     "status": "NATIVE_COLLECTION_PREPARATION_REVIEW_AND_UI_REJECTION_VERIFIED_HARDWARE_PENDING_ATTENDANCE",
     "native_source": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
-    "installed_common": "f144768d0681ef5f179212871de0a03847e38e2f",
+    "installed_common": "0a04e65ec6b13b712701ed30c3ecb50f66267bb2",
     "installed_native": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
     "common_tests": 360,
     "native_capture_tests": 16,
     "affected_sdk_tests": 52,
-    "remaining": "User confirms no one is beside SO101. Original leader/wrist preparation, camera connection and recorded native frame review passed without controller/writer start;133files unchanged. The actual UI now shows terminal native rejections, and bounded journal contention no longer stalls action-intent waiting. STOP audit/cancellation safeguards have software-only proof. Fresh physical leader/manual/STOP and new Smart recording remain unqualified."
+    "remaining": "User confirms no one is beside SO101. Original leader/wrist preparation, camera connection and recorded native frame review passed without controller/writer start;133files unchanged. The actual UI now shows terminal native rejections, and bounded journal contention no longer stalls action-intent waiting. STOP audit/cancellation safeguards have software-only proof. Fresh physical leader/manual/STOP and new Smart recording remain unqualified.",
+    "smart_retained_episode_review": "deployment/acceptance/jetson/smart-retained-native-review-current.json"
   }
 }

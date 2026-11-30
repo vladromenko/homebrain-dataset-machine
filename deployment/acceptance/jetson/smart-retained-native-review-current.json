@@ -1,0 +1,80 @@
+{
+  "status": "PASS_ACTUAL_SMART_RETAINED_NATIVE_REPLAY_RELOAD_AND_SEPARATE_PREPARED_REPLACEMENT_NO_HARDWARE_START",
+  "source": "0a04e65ec6b13b712701ed30c3ecb50f66267bb2",
+  "scope": "Actual Smart Swarm retained technical task to original Studio playback and existing replacement; no controller, recording, motion, STOP, confirmations or new replacement",
+  "frames": 50,
+  "original_files_unchanged": 102,
+  "first": {
+    "index": 0,
+    "source_timestamp_ns": 17419578504471,
+    "state_and_actions_sha256": "8d7b3b44395fa69d7d9171075d82601a818ac74996f47ce075e02e73062be096",
+    "images": [
+      {
+        "role": "top",
+        "sha256": "ced7bdb5ed03d029d3bcc94fe5cd137f1189b7f45143ef6495d6677d61b11030",
+        "width": 640,
+        "height": 480
+      },
+      {
+        "role": "wrist",
+        "sha256": "806d406f57162b8f7c814c6bbccb28bc7d6d60fe70ea2cea0888defe2707772e",
+        "width": 640,
+        "height": 480
+      }
+    ]
+  },
+  "last": {
+    "index": 49,
+    "source_timestamp_ns": 17421236643120,
+    "state_and_actions_sha256": "4e54267112cd266036b0396da8f4701a52f475968c198a8e5e05a12dfd8bd661",
+    "images": [
+      {
+        "role": "top",
+        "sha256": "3e33aaaa1444de7984598c6838dfe8e86094d7de1f06c62a03ad7f73109ff653",
+        "width": 640,
+        "height": 480
+      },
+      {
+        "role": "wrist",
+        "sha256": "16c31e8f7ceea74cf1fad3b2bb449814437329e9b7f44f0e3bd0ec6aa47d9f65",
+        "width": 640,
+        "height": 480
+      }
+    ]
+  },
+  "reload": {
+    "index": 0,
+    "source_timestamp_ns": 17419578504471,
+    "state_and_actions_sha256": "8d7b3b44395fa69d7d9171075d82601a818ac74996f47ce075e02e73062be096",
+    "images": [
+      {
+        "role": "top",
+        "sha256": "ced7bdb5ed03d029d3bcc94fe5cd137f1189b7f45143ef6495d6677d61b11030",
+        "width": 640,
+        "height": 480
+      },
+      {
+        "role": "wrist",
+        "sha256": "806d406f57162b8f7c814c6bbccb28bc7d6d60fe70ea2cea0888defe2707772e",
+        "width": 640,
+        "height": 480
+      }
+    ]
+  },
+  "frontend_hash": "04e42503d6b30029b26f8f3330cb328ea3fe07bcf1ae65413542b8d9bb89d715",
+  "evidence": "outputs/verification/smart-retained-review-2026-11-30T17-02-48.131Z/report.json",
+  "preserved_previous_failure": "outputs/verification/smart-retained-review-2026-11-30T17-01-34.856Z/report.json",
+  "native_dataset_id": "ds_7eab44bba4a74b55",
+  "native_episode_id": "ep_20261129T211401_3b450f8015",
+  "classification": "TECHNICAL / incomplete / unknown outcome / excluded from training",
+  "native_controller_and_writer_remained_idle": true,
+  "stop_generation_before": 52790010,
+  "stop_generation_after": 52790010,
+  "new_physical_recording_verified": false,
+  "physical_motion_verified": false,
+  "replacement_task": "so101-technical-hardware-check-attempt-2",
+  "replacement_native_dataset": "ds_c7f2ad4347a844a6",
+  "replacement_state": "prepared",
+  "replacement_has_saved_episode": false,
+  "operator_confirmation_fabricated": false
+}
