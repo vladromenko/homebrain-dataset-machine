@@ -6,7 +6,8 @@ export function useSimulation(robot: string, kind: string) {
   const control = useMemo(() => new SimulationControl(robot, kind), [robot, kind]);
   useEffect(() => {setState(null); setError(''); return control.install(setState, setError, setBusy);}, [control]);
   return {state, error, busy, command: control.command.bind(control), owned: control.owned,
-    holding: control.holding, target: control.target, inputChannels:control.inputChannels, setTarget: control.setTarget.bind(control), neutral: control.neutral.bind(control)};
+    holding: control.holding, target: control.target, inputChannels:control.inputChannels, setTarget: control.setTarget.bind(control), neutral: control.neutral.bind(control),
+    viewPreparing:control.starting||state?.view_preparation_owner===control.owner};
 }
 
 class SimulationControl {
@@ -37,14 +38,16 @@ class SimulationControl {
     const values=[...(this.target.current || initial)]; values[index]=value; this.target.current=values;
   }
   async command(name:string, values:any = {}) {
+    const requestAtEntry=this.startRequest;
     this.busy(true); this.fail('');
     if (['scene','select','reset','restore','close','start','pause','mode'].includes(name)) this.clear();
-    if(['pause','close'].includes(name))this.startRequest++;
+    if(['pause','close'].includes(name)){this.startRequest++;this.starting=false;}
     if(name==='pause')this.owned=false;
     if(name==='close'){this.closed=true;this.owned=false;this.show({...this.state,viewer_closing:true});}
     try {
       let value;
       if (name==='start') value=await this.start();
+      else if (name==='scene') value=await this.prepareScene(values);
       else if (name==='pause') {value=await this.call('release'); this.owned=false;}
       else value=await this.call(name,{seed:0,...values});
       if(name==='mode')try{localStorage.setItem('homebrain.simulation.mode.v1.'+this.robot,value.interaction_mode);}catch{}
@@ -56,7 +59,7 @@ class SimulationControl {
       if(name==='close')this.show({...this.state,viewer_closed:true});
       this.fail(simulationFailure(failure));
     }return false;}
-    finally {if(name==='start')this.starting=false;if(this.active) this.busy(false);}
+    finally {if(name==='start'&&this.startRequest===requestAtEntry+1)this.starting=false;if(this.active) this.busy(false);}
   }
   async start() {
     const request=++this.startRequest,interactionMode=this.interactionMode;this.starting=true;this.closed=true;
@@ -64,7 +67,8 @@ class SimulationControl {
     const profile=this.robot==='so101'?'so101_pick_place_sim':this.robot==='rosmaster'?'rosmaster_mobile_arm_v1_sim':`${this.robot}_dock_sim`;
     const passive=!this.isViewerReady(opened.world_id)||(this.kind==='individual'&&opened.profile!==profile);
     const view=`${this.owner}:${request}`;
-    await this.call('claim',{expected_input_epoch:opened.input_epoch});this.clear();this.owned=true;
+    await this.call('claim',{expected_input_epoch:opened.input_epoch,
+      ...(opened.view_preparation_owner===this.owner?{expected_view_id:opened.view_preparation_id}:{})});this.clear();this.owned=true;
     await this.call('neutral');
     const values={interaction_mode:interactionMode,...(this.kind==='individual'?{profile}:{agent:this.robot}),
       ...(passive?{view_only:true,view_preparation_id:view}:{})};
@@ -84,6 +88,22 @@ class SimulationControl {
       await this.call('release').catch(()=>{});throw Error('Simulation start cancelled');
     }
     this.clear();this.owned=true;this.fail('');return value;
+  }
+  async prepareScene(values:any) {
+    const request=++this.startRequest;
+    await this.neutral();
+    if(request!==this.startRequest||!this.active||this.closed||!this.owned)throw Error('Scene preparation cancelled; select Take robot control again');
+    const snapshot=await api(`${lab}/simulation/${this.kind}`);
+    this.accept(snapshot);
+    if(request!==this.startRequest||!this.active||this.closed||!this.owned||snapshot.owner!==this.owner)
+      throw Error('Scene preparation cancelled; select Take robot control again');
+    this.owned=false;this.starting=true;
+    try {
+      const value=await this.call('scene',{seed:0,...values,expected_input_epoch:snapshot.input_epoch,
+        view_only:true,view_preparation_id:`${this.owner}:scene:${request}`});
+      if(request!==this.startRequest||!this.active||this.closed)throw Error('Scene preparation cancelled');
+      return value;
+    } finally {if(request===this.startRequest)this.starting=false;}
   }
   isViewerReady(world:string) {
     const frame=document.querySelector<HTMLIFrameElement>('iframe[title="Native MuJoCo interactive 3D viewer"]');
@@ -105,8 +125,8 @@ class SimulationControl {
     catch (failure) {if(this.owned&&generation===this.inputGeneration){this.stop();if(this.active)this.fail(simulationFailure(failure));}}
   }
   stop() {
-    const release=this.owned||this.starting;
-    this.startRequest++;this.clear();
+    const release=this.owned||this.starting||this.state?.view_preparation_owner===this.owner;
+    this.startRequest++;this.starting=false;this.clear();
     if(release) {this.owned=false; this.call('release').catch(()=>{});}
   }
   async poll() {

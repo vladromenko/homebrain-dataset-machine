@@ -355,3 +355,49 @@ test('STOP while reconciling input expiry cannot restore the old writer or targe
   assert(!value.owned);assert.equal(value.target.current,null);assert.equal(value.state.input_epoch,'before-release');
   calls[3].resolve({owner:null});
 });
+
+async function queued() {await new Promise(resolve=>setImmediate(resolve));}
+async function preparedSceneRequest(value,calls) {
+  const pending=value.command('scene',{scene:'my-room-baseline'});
+  calls[0].resolve({owner:value.owner,input_epoch:'neutral-scene',snapshot_monotonic_ns:20});await queued();
+  assert.equal(calls[1].body,undefined);
+  calls[1].resolve({owner:value.owner,input_epoch:'neutral-scene',snapshot_monotonic_ns:30});await queued();
+  assert.equal(calls[2].body.command,'scene');return {pending};
+}
+
+test('scene replacement uses the existing passive view preparation without holding motion ownership',async()=>{
+  const {value,calls}=controller('shared'),{pending}=await preparedSceneRequest(value,calls);
+  const args=calls[2].body.arguments;assert(args.view_only);assert.equal(args.expected_input_epoch,'neutral-scene');
+  assert(!value.owned);assert(value.starting);
+  calls[2].resolve({owner:null,input_epoch:'scene-ready',snapshot_monotonic_ns:40,paused:true,view_preparation_id:args.view_preparation_id,view_preparation_owner:value.owner});await pending;
+  assert(!value.owned);assert(!value.starting);assert(value.state.paused);
+  const read=value.poll();assert.equal(calls[3].body,undefined);calls[3].resolve({...value.state,snapshot_monotonic_ns:50});await read;
+  assert.equal(calls.length,4);value.stop();assert.equal(calls[4].body.command,'release');
+});
+
+test('STOP cancels a pending scene preparation and ignores its late response',async()=>{
+  const {value,calls}=controller('shared'),{pending}=await preparedSceneRequest(value,calls),stopped=value.command('pause');
+  calls[3].resolve({owner:null,input_epoch:'stopped-scene',snapshot_monotonic_ns:40,paused:true});await stopped;
+  calls[2].resolve({owner:null,input_epoch:'late-scene',snapshot_monotonic_ns:50,paused:true,view_preparation_owner:value.owner});
+  assert.equal(await pending,false);assert.equal(value.state.input_epoch,'stopped-scene');assert(!value.owned);assert(!value.starting);
+  assert.equal(calls.length,4);assert(!calls.some(call=>call.body?.command==='input'));
+});
+
+test('scene preparation cannot proceed after its fresh owner read reports native expiry',async()=>{
+  const {value,calls}=controller('shared'),pending=value.command('scene',{scene:'my-room-baseline'});
+  calls[0].resolve({owner:value.owner,input_epoch:'neutral-scene',snapshot_monotonic_ns:20});await queued();
+  calls[1].resolve({owner:null,input_epoch:'expired-scene',snapshot_monotonic_ns:30,paused:true});
+  assert.equal(await pending,false);assert.equal(calls.length,2);assert(!value.owned);
+});
+
+test('explicit Take robot control consumes the same pages prepared scene identity',async()=>{
+  const {value,calls}=controller('shared');value.isViewerReady=()=>true;
+  const pending=value.command('start');calls[0].resolve({owner:null,input_epoch:'prepared-room',world_id:'room-world',view_preparation_id:'room-view',view_preparation_owner:value.owner});await queued();
+  assert.equal(calls[1].body.arguments.expected_view_id,'room-view');
+  calls[1].resolve({owner:value.owner,input_epoch:'claimed-room'});await queued();
+  calls[2].resolve({owner:value.owner,input_epoch:'neutral-room'});await queued();
+  calls[3].resolve({owner:value.owner,input_epoch:'selected-room',world_id:'room-world',snapshot_monotonic_ns:40,paused:true});await queued();
+  assert.equal(calls[4].body,undefined);calls[4].resolve({owner:value.owner,input_epoch:'selected-room',world_id:'room-world',snapshot_monotonic_ns:50,paused:true});await queued();
+  calls[5].resolve({owner:value.owner,input_epoch:'selected-room',world_id:'room-world',snapshot_monotonic_ns:60,paused:true});
+  assert(await pending);assert(value.owned);assert(value.state.paused);assert(!value.starting);assert.equal(value.target.current,null);
+});
