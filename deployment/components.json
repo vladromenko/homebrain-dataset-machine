@@ -15,7 +15,8 @@
       "repository": "vladromenko/explorer-4.0",
       "baseline": "89bba26780619ddec7355da60c7b57a006711daf",
       "branch": "codex/homebrain-lab-api",
-      "adapter_commit": "f6ab9aabb9c0e737298a0924befa42741a948f37"
+      "adapter_commit": "f6ab9aabb9c0e737298a0924befa42741a948f37",
+      "commit": "a8197c24c0f79182c8e9c02dc15c1f7f6a340e7f"
     },
     "smart_swarm": {
       "repository": "vladromenko/smart-swarm",
