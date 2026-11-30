@@ -1,0 +1,41 @@
+{
+  "status": "PARTIAL_ACTUAL_SHARED_CONTROL_AND_SAVE_PASSED_CATALOG_REOPEN_FAILED",
+  "common": "7aba4e79e9fb104a75e1852597df62b7cbecabca",
+  "native_adapter": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
+  "evidence": "outputs/verification/shared-mobile-arm-recording-2026-11-30T15-31-24.277Z/report.json",
+  "group_episode_id": "72b6a8fcd54b43ceaaca07bf83b1d171",
+  "native_episodes": {
+    "so101": "2426a4c4454948ca830f4eb867501ce7",
+    "rosmaster": "e94185723329465bbbe32be984f379f9",
+    "tank": "da5c835b6dc54b0c80d9b0a65d6b3dd4"
+  },
+  "frames_per_camera": 120,
+  "capture_id": "21da82b87aad4223a4cd92e8f11b187d",
+  "mcap_phase": "complete",
+  "native_mcap_readback": true,
+  "mcap_topics": 25,
+  "mcap_messages": 711,
+  "recorded_bounded_inputs": [
+    {
+      "robot": "SO101",
+      "direction": "positive",
+      "displacement": 1.5933494567871094
+    },
+    {
+      "robot": "SO101",
+      "direction": "negative",
+      "displacement": -1.9781837463378906
+    }
+  ],
+  "camera_writer_retained_after_mcap": true,
+  "camera_writer_retained_after_visible_rviz_close": true,
+  "heartbeat_expiry_responses": [],
+  "remaining_failure": "TimeoutError: locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.shared-episode').filter({ hasText: '72b6a8fcd54b43ceaaca07bf83b1d171' }) to be visible\u001b[22m\n",
+  "physical_generations_unchanged": "Failure occurred before final readback; no physical POST permitted by the browser guard",
+  "physical_motion_verified": false,
+  "capture_class": "TECHNICAL",
+  "recording_actor": "codex_agent",
+  "task_outcome": "unknown",
+  "training_eligible": false,
+  "priority": "Stop optional simulator expansion; continue native Smart Swarm collection and common review boundary."
+}

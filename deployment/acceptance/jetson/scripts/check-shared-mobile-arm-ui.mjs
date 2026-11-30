@@ -6,15 +6,19 @@ import {startSimRos,stopSimRos} from './room-physics/sim-ros-prototype.mjs';
 import {startSimRviz,stopSimRviz} from './room-physics/sim-rviz-candidate.mjs';
 import {startDeployedRviz,stopDeployedRviz} from './room-physics/deployed-sim-rviz.mjs';
 import {startSimMcap,finishSimMcap} from './room-physics/deployed-sim-mcap.mjs';
+import {traceSimulation} from './room-physics/sim-transport-trace.mjs';
 import {chromium} from '/home/jetsonnx/Documents/Codex/2026-11-27/files-pasted-by-the-user-homebrain/outputs/homebrain-dataset-machine/frontend/node_modules/playwright/index.mjs';
 const stage=JSON.parse(fs.readFileSync('work/deployment-stage.json')),cfg=JSON.parse(fs.readFileSync(stage.release+'/config.local.json'));
 const base='http://127.0.0.1:8090',out='outputs/verification/shared-mobile-arm-recording-'+new Date().toISOString().replaceAll(':','-');fs.mkdirSync(out,{recursive:true});
 const report={source:stage.revision,scope:'Actual deployed shared MuJoCo UI; versioned mobile ROSMASTER arm,three virtual robots and fixed cameras; TECHNICAL codex check; no physical actuation',requests:[],blocked:[],errors:[],measurements:[],replays:[]};
 report.short_scene_recording_check=process.env.HOMEBRAIN_TEST_SHORT==='1';
+report.viewer_close_diagnostic_only=process.env.HOMEBRAIN_TEST_CLOSE_DIAGNOSTIC==='1';
+if(report.viewer_close_diagnostic_only)assert(report.short_scene_recording_check&&process.env.HOMEBRAIN_TEST_RVIZ==='1'&&process.env.HOMEBRAIN_TEST_MCAP==='1');
 let rosPrototype=null;
 let rvizCandidate=null;
 let deployedRviz=null;
 let simMcap=null;
+let stopTrace=null;
 const progress=setInterval(()=>fs.writeFileSync(out+'/progress.json',JSON.stringify(report,null,2)),1000);progress.unref();
 const browserArgs=['--no-sandbox','--enable-webgl',...(process.env.HOMEBRAIN_TEST_GPU==='native'?['--use-gl=angle','--use-angle=gl-egl']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'])];
 report.browser_args=browserArgs;report.native_http_errors=[];const browser=await chromium.launch({headless:true,args:browserArgs});let context,page,owner,delayNextInput=false;
@@ -23,6 +27,7 @@ try {
  report.installed=await json('/api/health');assert.equal(report.installed.source_commit,stage.revision);assert(report.installed.frontend.matches_backend);report.native_before=await physical();
  let previous='';try{previous=execFileSync('pgrep',['-f','^.*python.* -m explorer4.sim.(worker|fleet_worker)'],{encoding:'utf8'}).trim();}catch(error){if(error.status!==1)throw error;}assert.equal(previous,'','Preserve an existing simulation owner');
  page=await context.newPage();page.setDefaultTimeout(30000);await page.route('**/*',guard);page.on('pageerror',error=>report.errors.push(String(error)));
+ if(process.env.HOMEBRAIN_TEST_TRACE==='1')stopTrace=await traceSimulation(page,context,report,'shared');
  page.on('response',async response=>{if(response.request().method()==='POST'&&response.url().includes('/api/lab/v1/simulation/')&&!response.ok())report.native_http_errors.push({status:response.status(),url:response.url(),command:response.request().postDataJSON()?.command,arguments:response.request().postDataJSON()?.arguments,wall_time_ms:Date.now(),body:await response.text().catch(String)});});
  console.log('phase: deployed shared world');await page.goto(base+'/lab');await page.locator('.robot-entry').filter({has:page.getByRole('heading',{name:'SO101',exact:true})}).getByRole('button',{name:'Simulation',exact:true}).click();
  await page.getByLabel('Simulation world').selectOption('shared');await page.getByRole('button',{name:'Open simulation',exact:true}).click();
@@ -40,7 +45,7 @@ try {
  const canvas=page.frameLocator('iframe').locator('canvas').first();await canvas.scrollIntoViewIfNeeded();const b=await canvas.boundingBox();await page.mouse.move(b.x+b.width*.5,b.y+b.height*.5);await page.mouse.down({button:'right'});await page.mouse.move(b.x+b.width*.57,b.y+b.height*.54,{steps:2});await page.mouse.up({button:'right'});await page.waitForTimeout(300);const camera=await state();assert(camera.recording);assert.equal(camera.owner,owner);report.camera_navigation=compact(camera);
  if(process.env.HOMEBRAIN_TEST_EXPIRY==='1')await expiryCheck();
  if(process.env.HOMEBRAIN_TEST_MCAP==='1'){assert(deployedRviz,'The MCAP check requires the deployed native SIM sensor source');simMcap=await startSimMcap(context,page,recording,out,cfg.native_data_root);report.sim_mcap_started=simMcap;}
- await jog('SO101','negative','Minus',0,-.03);
+ if(!report.viewer_close_diagnostic_only)await jog('SO101','negative','Minus',0,-.03);
  if(!report.short_scene_recording_check){
  await page.getByLabel('Shared simulation robot').selectOption('rosmaster');await waitState(s=>s.selected==='rosmaster');await jog('ROSMASTER mobile base + arm','positive','Equal',3,.03);await jog('ROSMASTER mobile base + arm','negative','Minus',3,-.03);
  for(const [direction,key,index,threshold] of [['backward','KeyS',0,-.001],['forward','KeyW',0,.001],['strafe left','KeyQ',1,.001],['strafe right','KeyE',1,-.001],['turn left','KeyA',2,.001],['turn right','KeyD',2,-.001]])await jog('ROSMASTER mobile base + arm',direction,key,index,threshold,'rosmaster');
@@ -62,9 +67,9 @@ try {
  await page.getByRole('button',{name:'Close simulation',exact:true}).click({timeout:60000});await page.getByRole('button',{name:'Recordings',exact:true}).click();await page.reload();await page.getByRole('button',{name:'Recordings',exact:true}).click();
  const card=page.locator('.shared-episode').filter({hasText:group.group_episode_id});await card.waitFor();
  for(const name of ['SO101','ROSMASTER','TANK']){await card.getByRole('button',{name:`Replay ${name} camera`,exact:true}).click();await replay(name);await page.getByRole('button',{name:'Close',exact:true}).click();}
- report.reopened_group_after_reload=true;await page.screenshot({path:out+'/shared-group-after-reload.png',timeout:60000});report.native_after=await physical();assert.deepEqual(report.native_after,report.native_before);assert.equal(report.blocked.length,0);assert.equal(report.errors.length,0);report.expected_native_rejections=classifyReleasedInputs(report);assert.equal(report.expected_native_rejections.length,report.native_http_errors.length);report.status='PASS_ACTUAL_SHARED_SIMULATION_CONTROLS_NATIVE_GROUP_SAVE_RELOAD_REPLAY';
+ report.reopened_group_after_reload=true;await page.screenshot({path:out+'/shared-group-after-reload.png',timeout:60000});report.native_after=await physical();assert.deepEqual(report.native_after,report.native_before);assert.equal(report.blocked.length,0);assert.equal(report.errors.length,0);report.expected_native_rejections=classifyReleasedInputs(report);assert.equal(report.expected_native_rejections.length,report.native_http_errors.length);report.status=report.viewer_close_diagnostic_only?'PASS_SCOPED_VIEWER_CLOSE_DIAGNOSTIC_NO_RECORDED_CONTROL_QUALIFICATION':'PASS_ACTUAL_SHARED_SIMULATION_CONTROLS_NATIVE_GROUP_SAVE_RELOAD_REPLAY';
 }catch(error){report.error=String(error);report.visible_errors=page?await page.locator('[role=alert],.error').allTextContents().catch(()=>[]):[];fs.writeFileSync(out+'/failure-interim.json',JSON.stringify(report,null,2));console.log('CHECK FAILED: '+String(error));if(page){if(await page.getByRole('button',{name:'Close simulation',exact:true}).count())await cleanup();await page.screenshot({path:out+'/failure.png',timeout:60000}).catch(()=>{});}process.exitCode=1;}
-finally {if(rosPrototype)report.ros_observer=await stopSimRos(rosPrototype);if(rvizCandidate)report.rviz_candidate=await stopSimRviz(rvizCandidate).catch(e=>({error:String(e)}));if(deployedRviz)report.deployed_rviz=await stopDeployedRviz(deployedRviz,page).catch(e=>({error:String(e)}));if(page&&!page.isClosed()){await page.getByRole('button',{name:'Close',exact:true}).click({timeout:1000}).catch(()=>{});const close=page.getByRole('button',{name:'Close simulation',exact:true});if(await close.count()&&await close.isEnabled())await close.click({timeout:90000}).catch(()=>{});}clearInterval(progress);fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({status:report.status,error:report.error,report:out+'/report.json'}));await browser.close();}
+finally {if(stopTrace&&page&&!page.isClosed())await stopTrace();if(rosPrototype)report.ros_observer=await stopSimRos(rosPrototype);if(rvizCandidate)report.rviz_candidate=await stopSimRviz(rvizCandidate).catch(e=>({error:String(e)}));if(deployedRviz)report.deployed_rviz=await stopDeployedRviz(deployedRviz,page).catch(e=>({error:String(e)}));if(page&&!page.isClosed()){await page.getByRole('button',{name:'Close',exact:true}).click({timeout:1000}).catch(()=>{});const close=page.getByRole('button',{name:'Close simulation',exact:true});if(await close.count()&&await close.isEnabled())await close.click({timeout:90000}).catch(()=>{});}clearInterval(progress);fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,2));console.log(JSON.stringify({status:report.status,error:report.error,report:out+'/report.json'}));await browser.close();}
 async function json(path){const r=await context.request.get(base+path);assert(r.ok(),path+' '+r.status()+': '+(await r.text()).slice(0,300));return r.json();}
 async function state(){return json('/api/lab/v1/simulation/shared');}
 function compact(s){const {rgb,world,...rest}=s;return {...rest,world:{time_s:world?.time_s,robots:world?.robots,operator:world?.operator}};}

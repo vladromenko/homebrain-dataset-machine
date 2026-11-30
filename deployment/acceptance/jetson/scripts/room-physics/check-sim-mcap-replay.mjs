@@ -33,7 +33,7 @@ async function checkModel(robot){
  const card=page.locator('.task-row').filter({hasText:id});await card.getByLabel('MCAP replay robot').selectOption(robot);
  await card.getByRole('button',{name:'Open MCAP in RViz',exact:true}).click();await ready(robot);
  const initial=await state();assert.equal(initial.domain,'REPLAY');assert.equal(initial.ros_domain,75);assert(initial.use_sim_time);assert.equal(initial.capture_id,id);assert(!initial.simulation);assert(initial.simulation_replay);
- if(robot==='so101'){
+ if(report.cases.length===0){
   receiveReplay();await page.reload();await sensors();await card.getByLabel('MCAP replay robot').selectOption(robot);await card.getByRole('button',{name:'Open MCAP in RViz',exact:true}).click();await ready(robot);
   assert.equal((await state()).session_id,initial.session_id,'Reload should reopen the same native replay session');
  }

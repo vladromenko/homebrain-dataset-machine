@@ -1,0 +1,362 @@
+{
+  "status": "PASS_SCOPED_INDIVIDUAL_SIM_RECORD_AND_MCAP_AT_RECORDED_REVISIONS",
+  "cases": {
+    "so101": {
+      "status": "PASS_SCOPED_ACTUAL_INDIVIDUAL_SO101_SIM_MCAP_NATIVE_RECORD_SAVE_AND_REPLAY",
+      "common": "5cc6ce74d24b5ed627cc77b7ca38c49d085bd9ef",
+      "native_adapter": "f6ab9aabb9c0e737298a0924befa42741a948f37",
+      "episode_id": "6d024ddc32734241b4c7b531864bb885",
+      "capture_id": "082cbebde3b143d1bad1715d3a5f9d03",
+      "world_id": "d79444027a7c4189bd4fef7d683b82ef",
+      "timeline_id": "1ab14efbb9694c6ead7109f30458e914",
+      "native_capture_id": "9446f5b903554253a78a172d5a0172b6",
+      "decoded_native_frames": 635,
+      "native_fps": 30,
+      "official_mcap_topics": 6,
+      "official_mcap_messages": 833,
+      "native_state_joins": 260,
+      "maximum_joint_error_deg": 3.397185906806044e-06,
+      "minimum_available_gib": 8.04300308227539,
+      "pulses": [
+        {
+          "kind": "control_before_recording",
+          "displacement_deg": 1.1988868713378906
+        },
+        {
+          "kind": "during_recording",
+          "displacement_deg": -1.5346994400024414
+        }
+      ],
+      "camera_writer_retained_through_mcap_save_and_rviz_close": true,
+      "saved_camera_reopened_after_reload": true,
+      "saved_mcap_reopened_without_live_simulator": true,
+      "actual_rviz_rgb_and_model_visually_inspected": true,
+      "replay_original_clock_single_publisher_domain75": true,
+      "quality": {
+        "schema": "explorer.sensor-quality.v1",
+        "status": "needs_review",
+        "scope": "Saved SIM diagnostics, receive-time continuity and native source stamps; no physical synchronization claim",
+        "training_eligible": false,
+        "gap_review_threshold_s": 1.5,
+        "issues": [
+          {
+            "code": "message_gap",
+            "topic": "/homebrain_sim/individual/so101/rgb",
+            "max_gap_s": 1.505
+          },
+          {
+            "code": "constant_image_payload_needs_review",
+            "topic": "/homebrain_sim/individual/so101/rgb"
+          }
+        ],
+        "streams": {
+          "/homebrain_sim/individual/so101/rgb": {
+            "count": 15,
+            "frame_ids": [
+              "homebrain_sim/individual/w_d79444027a7c4189bd4fef7d683b82ef/t_1ab14efbb9694c6ead7109f30458e914/so101/wrist_cam_optical"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 7400000000,
+            "first_log_ns": 1796048911091154400,
+            "source_max_gap_ns": 1500000000,
+            "log_max_gap_ns": 1505131727,
+            "source_missing": 0,
+            "last_source_ns": 17600000000,
+            "last_log_ns": 1796048921778963200,
+            "distinct_image_payloads": 1
+          }
+        },
+        "cause": "not_inferred",
+        "hardware_synchronized": false,
+        "checked_at": 1796048922.8538547,
+        "domain": "SIM",
+        "source_clock": "native simulation nanoseconds; zero is valid",
+        "paused_clock_semantics": "Repeated source timestamps remain review items; correlate them with the recorded /clock stream"
+      },
+      "recording_actor": "codex_agent",
+      "capture_class": "TECHNICAL",
+      "task_outcome": "unknown",
+      "training_eligible": false,
+      "physical_generations_unchanged": true,
+      "physical_motion_verified": false,
+      "evidence": [
+        "outputs/verification/individual-so101-ui-2026-11-30T14-27-49.726Z/report.json",
+        "outputs/verification/individual-so101-mcap-readback-20261130T143030Z/report.json",
+        "outputs/verification/sim-mcap-replay-2026-11-30T14-30-29.539Z/report.json",
+        "outputs/verification/individual-so101-mcap-native-inspection.json"
+      ],
+      "remaining": "Scope is individual SO101 shoulder-pan both directions, pre-record STOP/release and recorded RGB/joints/TF/clock. Physical SO101, other individual robot sensors, abrupt producer/timeline failure and actual clients require separate evidence."
+    },
+    "rosmaster": {
+      "status": "PASS_SCOPED_ACTUAL_INDIVIDUAL_ROSMASTER_SIM_MCAP_NATIVE_RECORD_SAVE_AND_REPLAY",
+      "common": "647704eb4a7c5cf43c7d5be45ae5bd3c1605fa2d",
+      "native_adapter": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
+      "episode_id": "7205cca121c8492293d322a0a15ef03c",
+      "capture_id": "e7c09fd71d7c43c6b536f0696b73bc7a",
+      "world_id": "3afb44e6a7ed41b3a66c9746c57c3b58",
+      "timeline_id": "7da771d6837148f6be73c9064df01f69",
+      "native_capture_id": "61c6958a81874cbdad072af959a1f47d",
+      "decoded_native_frames": 383,
+      "native_fps": 20,
+      "official_mcap_topics": 13,
+      "official_mcap_messages": 1347,
+      "native_state_joins": 234,
+      "maximum_joint_error_deg": 7.460391344693562e-06,
+      "maximum_privileged_base_pose_error": 0.0,
+      "arm_coordinate_conversion": "Native RosmasterPickPlace.from_radians: +90degree offset and first-axis sign inversion; gripper/mimic joints excluded from this degree comparison",
+      "minimum_available_gib": 6.396595001220703,
+      "pulses": [
+        {
+          "kind": "control_before_recording",
+          "key": "KeyS",
+          "displacement_m": -0.026641893055999726
+        },
+        {
+          "kind": "during_recording",
+          "key": "KeyW",
+          "displacement_m": 0.006114112557135981
+        }
+      ],
+      "camera_writer_retained_through_mcap_save_and_rviz_close": true,
+      "saved_camera_reopened_after_reload": true,
+      "saved_mcap_reopened_without_live_simulator": true,
+      "actual_rviz_rgb_model_scan_depth_visually_inspected": true,
+      "replay_original_clock_single_publisher_domain75": true,
+      "quality": {
+        "schema": "explorer.sensor-quality.v1",
+        "status": "needs_review",
+        "scope": "Saved SIM diagnostics, receive-time continuity and native source stamps; no physical synchronization claim",
+        "training_eligible": false,
+        "gap_review_threshold_s": 1.5,
+        "issues": [
+          {
+            "code": "message_gap",
+            "topic": "/homebrain_sim/individual/rosmaster/rgb",
+            "max_gap_s": 2.113
+          },
+          {
+            "code": "message_gap",
+            "topic": "/homebrain_sim/individual/rosmaster/depth",
+            "max_gap_s": 2.122
+          }
+        ],
+        "streams": {
+          "/homebrain_sim/individual/rosmaster/scan": {
+            "count": 26,
+            "frame_ids": [
+              "homebrain_sim/individual/w_3afb44e6a7ed41b3a66c9746c57c3b58/t_7da771d6837148f6be73c9064df01f69/rosmaster/laser0_frame"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 3650000000,
+            "first_log_ns": 1796050524664018700,
+            "source_max_gap_ns": 900000000,
+            "log_max_gap_ns": 1055177167,
+            "source_missing": 0,
+            "last_source_ns": 15300000000,
+            "last_log_ns": 1796050538411947000
+          },
+          "/homebrain_sim/individual/rosmaster/scan_rear": {
+            "count": 26,
+            "frame_ids": [
+              "homebrain_sim/individual/w_3afb44e6a7ed41b3a66c9746c57c3b58/t_7da771d6837148f6be73c9064df01f69/rosmaster/laser1_frame"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 3650000000,
+            "first_log_ns": 1796050524664768000,
+            "source_max_gap_ns": 900000000,
+            "log_max_gap_ns": 1054808066,
+            "source_missing": 0,
+            "last_source_ns": 15300000000,
+            "last_log_ns": 1796050538412524300
+          },
+          "/homebrain_sim/individual/rosmaster/rgb": {
+            "count": 18,
+            "frame_ids": [
+              "homebrain_sim/individual/w_3afb44e6a7ed41b3a66c9746c57c3b58/t_7da771d6837148f6be73c9064df01f69/rosmaster/front_cam_optical"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 4100000000,
+            "first_log_ns": 1796050525192577000,
+            "source_max_gap_ns": 1800000000,
+            "log_max_gap_ns": 2113118498,
+            "source_missing": 0,
+            "last_source_ns": 15300000000,
+            "last_log_ns": 1796050538403311900,
+            "distinct_image_payloads": 7
+          },
+          "/homebrain_sim/individual/rosmaster/depth": {
+            "count": 14,
+            "frame_ids": [
+              "homebrain_sim/individual/w_3afb44e6a7ed41b3a66c9746c57c3b58/t_7da771d6837148f6be73c9064df01f69/rosmaster/front_cam_optical"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 4100000000,
+            "first_log_ns": 1796050525199650800,
+            "source_max_gap_ns": 1800000000,
+            "log_max_gap_ns": 2121827642,
+            "source_missing": 0,
+            "last_source_ns": 15300000000,
+            "last_log_ns": 1796050538409291500,
+            "distinct_image_payloads": 4
+          }
+        },
+        "cause": "not_inferred",
+        "hardware_synchronized": false,
+        "checked_at": 1796050539.6780825,
+        "domain": "SIM",
+        "source_clock": "native simulation nanoseconds; zero is valid",
+        "paused_clock_semantics": "Repeated source timestamps remain review items; correlate them with the recorded /clock stream"
+      },
+      "recording_actor": "codex_agent",
+      "capture_class": "TECHNICAL",
+      "task_outcome": "unknown",
+      "training_eligible": false,
+      "physical_generations_unchanged": true,
+      "physical_motion_verified": false,
+      "evidence": [
+        "outputs/verification/mobile-arm-ui-2026-11-30T14-54-43.493Z/report.json",
+        "outputs/verification/individual-rosmaster-mcap-readback-20261130T145721Z/report.json",
+        "outputs/verification/sim-mcap-replay-2026-11-30T14-57-22.488Z/report.json",
+        "outputs/verification/individual-rosmaster-mcap-native-inspection.json"
+      ],
+      "remaining": "Scope is individual virtual ROSMASTER base backward/forward, pre-record STOP/release and recorded cameras/state/TF/clock/IMU/depth/scans. Earlier all9control-channel evidence is separate; current arm input under MCAP, individual Tank, abrupt producer/timeline failure and physical controllers remain unqualified."
+    },
+    "tank": {
+      "status": "PASS_SCOPED_ACTUAL_INDIVIDUAL_TANK_SIM_MCAP_NATIVE_RECORD_SAVE_AND_REPLAY",
+      "common": "647704eb4a7c5cf43c7d5be45ae5bd3c1605fa2d",
+      "native_adapter": "14314f2cf1e3f2718c1c09d5653cfa240d92b300",
+      "episode_id": "7f0511b5b6b341079900949ba7e831a5",
+      "capture_id": "f02fbad38f8f40b5a313e21f324deba1",
+      "world_id": "212d6d76152b42f5a707a90033300c9b",
+      "timeline_id": "51b3c9f0ae344a8283dc3f96530ee3f9",
+      "native_capture_id": "404fb77411d84e9f9784051abfdd223e",
+      "decoded_native_frames": 427,
+      "native_fps": 20,
+      "official_mcap_topics": 12,
+      "official_mcap_messages": 1517,
+      "native_state_joins": 276,
+      "maximum_joint_error_deg": null,
+      "maximum_privileged_base_pose_error": 0.0,
+      "minimum_available_gib": 7.674633026123047,
+      "pulses": [
+        {
+          "kind": "control_before_recording",
+          "key": "KeyS",
+          "displacement_m": -0.0313785786482181
+        },
+        {
+          "kind": "during_recording",
+          "key": "KeyW",
+          "displacement_m": 0.017811513771355945
+        }
+      ],
+      "camera_writer_retained_through_mcap_save_and_rviz_close": true,
+      "saved_camera_reopened_after_reload": true,
+      "saved_mcap_reopened_without_live_simulator": true,
+      "actual_rviz_rgb_model_scan_depth_visually_inspected": true,
+      "replay_original_clock_single_publisher_domain75": true,
+      "quality": {
+        "schema": "explorer.sensor-quality.v1",
+        "status": "needs_review",
+        "scope": "Saved SIM diagnostics, receive-time continuity and native source stamps; no physical synchronization claim",
+        "training_eligible": false,
+        "gap_review_threshold_s": 1.5,
+        "issues": [
+          {
+            "code": "message_gap",
+            "topic": "/homebrain_sim/individual/tank/depth",
+            "max_gap_s": 2.1
+          },
+          {
+            "code": "message_gap",
+            "topic": "/homebrain_sim/individual/tank/rgb",
+            "max_gap_s": 1.55
+          }
+        ],
+        "streams": {
+          "/homebrain_sim/individual/tank/scan": {
+            "count": 23,
+            "frame_ids": [
+              "homebrain_sim/individual/w_212d6d76152b42f5a707a90033300c9b/t_51b3c9f0ae344a8283dc3f96530ee3f9/tank/lidar_frame"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 4250000000,
+            "first_log_ns": 1796050767026757382,
+            "source_max_gap_ns": 1050000000,
+            "log_max_gap_ns": 1051147523,
+            "source_missing": 0,
+            "last_source_ns": 17800000000,
+            "last_log_ns": 1796050780185050827
+          },
+          "/homebrain_sim/individual/tank/depth": {
+            "count": 18,
+            "frame_ids": [
+              "homebrain_sim/individual/w_212d6d76152b42f5a707a90033300c9b/t_51b3c9f0ae344a8283dc3f96530ee3f9/tank/front_cam_optical"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 4750000000,
+            "first_log_ns": 1796050767580933744,
+            "source_max_gap_ns": 2100000000,
+            "log_max_gap_ns": 1613117278,
+            "source_missing": 0,
+            "last_source_ns": 17800000000,
+            "last_log_ns": 1796050780182965697,
+            "distinct_image_payloads": 6
+          },
+          "/homebrain_sim/individual/tank/rgb": {
+            "count": 15,
+            "frame_ids": [
+              "homebrain_sim/individual/w_212d6d76152b42f5a707a90033300c9b/t_51b3c9f0ae344a8283dc3f96530ee3f9/tank/front_cam_optical"
+            ],
+            "source_regressions": 0,
+            "log_regressions": 0,
+            "source_duplicates": 0,
+            "first_source_ns": 7400000000,
+            "first_log_ns": 1796050770184451942,
+            "source_max_gap_ns": 1550000000,
+            "log_max_gap_ns": 1109559963,
+            "source_missing": 0,
+            "last_source_ns": 17800000000,
+            "last_log_ns": 1796050780178219672,
+            "distinct_image_payloads": 4
+          }
+        },
+        "cause": "not_inferred",
+        "hardware_synchronized": false,
+        "checked_at": 1796050781.6993518,
+        "domain": "SIM",
+        "source_clock": "native simulation nanoseconds; zero is valid",
+        "paused_clock_semantics": "Repeated source timestamps remain review items; correlate them with the recorded /clock stream"
+      },
+      "recording_actor": "codex_agent",
+      "capture_class": "TECHNICAL",
+      "task_outcome": "unknown",
+      "training_eligible": false,
+      "physical_generations_unchanged": true,
+      "physical_motion_verified": false,
+      "evidence": [
+        "outputs/verification/individual-tank-ui-2026-11-30T14-58-46.494Z/report.json",
+        "outputs/verification/individual-tank-mcap-readback-20261130T150132Z/report.json",
+        "outputs/verification/individual-tank-mcap-native-inspection.json",
+        "outputs/verification/sim-mcap-replay-2026-11-30T15-01-32.622Z/report.json"
+      ],
+      "remaining": "Individual virtual Tank forward/backward only. No physical driving, dynamics, current shared-world control or actual-device qualification."
+    }
+  },
+  "checked_at": 1796052499.5012357,
+  "remaining": "SO101 must repeat on current native143/common647. Shared-world heartbeat/input regression, failure boundaries, physical controls and actual clients remain unqualified."
+}
