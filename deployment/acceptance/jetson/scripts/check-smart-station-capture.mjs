@@ -16,10 +16,11 @@ try{
   const action=path==='/api/lab/v1/actions'&&b?.project_id==='smart-swarm'&&b?.target_id==='station-setup'&&['capture_station','readiness'].includes(b?.action);if(path==='/api/lab/v1/actions')report.actions.push({action:b?.action,at_ms:Date.now()});
   if(q.method()!=='GET'&&!['/api/lab/v1/select','/api/lab/v1/view-context'].includes(path)&&!action){report.blocked.push({path,action:b?.action});return route.abort('blockedbyclient');}await route.continue();});
  await page.goto(base+'/lab?project=smart-swarm&task=station-setup');
- await page.getByText('Other available project steps',{exact:true}).waitFor();await page.waitForTimeout(1500);
+ await page.getByText('Other available project steps',{exact:true}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('.project-actions button:not([disabled])'),{},{timeout:60000});
  await page.getByText('Other available project steps',{exact:true}).click();
  await page.getByLabel('Available project step').selectOption('capture_station');
- assert(await page.getByRole('button',{name:'Capture current station views',exact:true}).isEnabled(),'Capture button is disabled: '+await page.locator('main').innerText());
+ await page.waitForFunction(()=>[...document.querySelectorAll('.project-actions button')].some(b=>b.textContent==='Capture current station views'&&!b.disabled),{},{timeout:30000});
  const [response]=await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/api/lab/v1/actions')&&r.request().postDataJSON()?.action==='capture_station'),page.getByRole('button',{name:'Capture current station views',exact:true}).click()]);
  report.action=await response.json();
  report.initial_action=report.action;const until=Date.now()+90000;

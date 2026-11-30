@@ -34,7 +34,9 @@ def test_station_capture_calls_native_preview_only_in_an_allowed_project_phase(t
     from homebrain.lab.project_dispatch import dispatch
     from homebrain.lab.contracts import ActionRequest
     lab=Lab({'runtime':str(tmp_path)})
-    lab.snapshot=AsyncMock(return_value={'revision':1,'project_state':{},'permitted_actions':['capture_station'] if permitted else []})
+    project={'session_id':'station-setup','revision':1,'project_state':{},'permitted_actions':['capture_station'] if permitted else []}
+    lab.journal.save_session(project)
+    lab.snapshot=AsyncMock(return_value={**project,'permitted_actions':[]})
     lab.studio=SimpleNamespace(setup_preview=AsyncMock())
     lab.project_control=AsyncMock()
     lab.swarm=SimpleNamespace(call=AsyncMock(return_value={'operation_id':'peer-fixture','native_acknowledgement':{}}))

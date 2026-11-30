@@ -32,7 +32,7 @@ async def dispatch(lab,operation,request):
         await yield_inference(lab)
     bind(lab,operation,request)
     if request.action=='capture_station':
-        if request.action not in session['permitted_actions']:raise PermissionError('Station capture is unavailable in this project phase.')
+        if request.action not in lab.journal.session(request.session_id)['permitted_actions']:raise PermissionError('Station capture is unavailable in this project phase.')
         await lab.studio.setup_preview()
     await lab.project_control(request)
     if request.action=='enable_control':
