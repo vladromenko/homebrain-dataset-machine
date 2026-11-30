@@ -1,6 +1,6 @@
 {
   "schema": "homebrain.sim-observer-lock.v1",
-  "native_revision": "87240ef8bd6d51ea1846b7a8fb452f008a068c1c",
+  "native_revision": "ae2ac39ee80ea2595c0db8ff57ba8faf46487794",
   "files": {
     "explorer4/sim/ros_observer.py": "a583edc5b15a49877df8e5cc39f9350406ece4da8cd4dffdcb1284678475bf91",
     "explorer4/sim/ros_observer_source.py": "dbfd4754232563fc58ae2b106abb46336c2f1d66e499c6376e973feb3d4e2d04",
