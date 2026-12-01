@@ -1,6 +1,6 @@
 """Coordinate common resource/geometry checks without implementing scientific phases."""
 from .fencing import project_request
-from .project_effects import component,reviewed,bind
+from .project_effects import component,reviewed,bind,raw_leader_capture
 
 
 async def dispatch(lab,operation,request):
@@ -25,12 +25,13 @@ async def dispatch(lab,operation,request):
         receipt=await review_viewpoint(lab,session,request.arguments)
         return lab.result(operation,'accepted',request.expected_revision,'Current pilot framing reviewed; scientific qualification is unchanged.',receipt)
     if request.action in ('start_recording','start_mobile','mark','grant_relocation','predict','reveal'):
-        if geometry.get('requires_recheck') and not (component(session) and reviewed(geometry)):
+        raw_capture=request.action=='start_recording' and raw_leader_capture(session)
+        if geometry.get('requires_recheck') and not (component(session) and reviewed(geometry)) and not raw_capture:
             raise PermissionError('Review current pilot framing or capture and confirm the required distributed station views.')
     if request.action in ('prepare_session','enable_control','start_recording','submit_job','start_mobile','predict'):
         from .workload import yield_inference
         await yield_inference(lab)
-    bind(lab,operation,request)
+    bind(lab,operation,request,session)
     if request.action=='capture_station':
         if request.action not in lab.journal.session(request.session_id)['permitted_actions']:raise PermissionError('Station capture is unavailable in this project phase.')
         await lab.studio.setup_preview()
