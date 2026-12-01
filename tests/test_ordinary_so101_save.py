@@ -80,18 +80,71 @@ def test_completed_auto_finish_is_idempotent_read_only_and_preserves_exact_sourc
 def test_auto_end_and_reload_reach_same_saved_episode_without_partial_or_native_replay(ordinary):
     lab,session,status,rows=ordinary
     asyncio.run(recovery.refresh(lab,session))
-    assert session['state']=='checking' and session['native_ids']['episode_id']=='ep-owned'
+    assert session['state']=='saved' and session['native_ids']['episode_id']=='ep-owned'
     assert not session['blockers'] and len(session['receipts'])==1
     saved=lab.journal.session(session['session_id'])
     resumed=Lab(lab.config)
     resumed.native=lab.native;resumed.studio=lab.studio;resumed.controls=lab.controls
-    resumed.native.request=AsyncMock(side_effect=[deepcopy(status),{'id':'validation-fixture','state':'completed'}])
+    resumed.native.request=AsyncMock(side_effect=AssertionError('A saved raw attempt must not enqueue or poll validation'))
     asyncio.run(recovery.refresh(resumed,saved))
     assert saved['state']=='saved' and saved['native_ids']['episode_id']=='ep-owned'
     assert saved['permitted_actions']==['confirm_outcome','retry_validation']
     assert saved['project_state']['native_save_snapshot']==session['project_state']['native_save_snapshot']
     assert all(call.args[2:] in ((),(None,)) for call in lab.native.request.await_args_list)
+    lab.studio.validate.assert_not_awaited()
     lab.studio.stop_owned.assert_not_awaited()
+
+
+def test_unvalidated_raw_demo_allows_observed_outcome_and_next_without_technical_credit(ordinary):
+    from homebrain.lab.progress import demonstrations,technically_valid,successful_motor
+    lab,session,status,rows=ordinary
+    rows[0]['metadata'].update(source='hardware',test_only=False)
+    session['project_state']['started_at']=1
+    asyncio.run(recovery.refresh(lab,session))
+    lab.studio.validate.assert_not_awaited()
+    assert session['pending_work']==[] and 'technical_validation' not in session['project_state']
+    assert 'Native validation has not run' in session['instruction']
+    asyncio.run(transitions.outcome(lab,session,{'outcome':'success','assisted':False}))
+    assert session['permitted_actions']==['next_task','retry_validation']
+    assert not technically_valid(session) and not successful_motor(session)
+    asyncio.run(transitions.next_task(lab,session,{}))
+    lab.journal.save_session(session)
+    progress=demonstrations(lab.journal)
+    assert progress['saved_raw']==1 and progress['technically_valid']==0
+    assert progress['successful_unassisted_motor']==0
+    assert progress['source_groups']['scientific_admission']=='not_assessed'
+    assert session['native_ids']['episode_id']=='ep-owned'
+    assert all(call.args[2:] in ((),(None,)) for call in lab.native.request.await_args_list)
+
+
+@pytest.mark.parametrize('job_state',['completed','failed'])
+def test_explicit_batch_validation_still_controls_technical_credit(ordinary,job_state):
+    from homebrain.lab.progress import technically_valid,successful_motor
+    lab,session,status,rows=ordinary
+    rows[0]['metadata'].update(source='hardware',test_only=False)
+    asyncio.run(recovery.refresh(lab,session))
+    asyncio.run(transitions.outcome(lab,session,{'outcome':'success','assisted':False}))
+    assert not technically_valid(session) and not successful_motor(session)
+    asyncio.run(transitions.validate(lab,session,{}))
+    lab.studio.validate.assert_awaited_once_with(session,retry=True)
+    assert session['state']=='checking' and not technically_valid(session)
+    lab.native.request=AsyncMock(return_value={'id':'validation-fixture','state':job_state})
+    asyncio.run(recovery.validation(lab,session,status))
+    assert technically_valid(session) is (job_state=='completed')
+    assert successful_motor(session) is (job_state=='completed')
+    assert session['native_ids']['episode_id']=='ep-owned'
+    assert 'scientific_admission' not in session['project_state']
+
+
+@pytest.mark.parametrize('project,task',[('demonstrations','so101-technical-hardware-check'),
+                                        ('smart-swarm','component-pilot-1')])
+def test_other_recording_routes_keep_automatic_native_validation(ordinary,project,task):
+    lab,session,status,rows=ordinary
+    session.update(project_id=project,task_id=task,state='saving')
+    asyncio.run(recovery.studio_saving(lab,session))
+    lab.studio.validate.assert_awaited_once_with(session)
+    assert session['state']=='checking'
+    assert session['pending_work']==[{'kind':'native_validation','native_job':{'id':'validation-fixture','state':'queued'}}]
 
 
 def test_writer_open_without_samples_does_not_instruct_operator_to_demonstrate(ordinary):

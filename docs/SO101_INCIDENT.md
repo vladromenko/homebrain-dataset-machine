@@ -47,3 +47,9 @@ Leader separation passed 111 focused Smart tests, common360 tests, three fronten
 Remaining: inspect the first actual human Physical leader save; verify still-unproven ROSMASTER controls within attended bounds; investigate elbow interior response only if needed for the new manual mode. Distributed histories and scientific admission follow a successful human collection with real observations. Shared sensor collection still has an unresolved ROSMASTER source omission and Tank camera gaps; it is not fully qualified.
 
 Prior detail is preserved in [the incident archive](acceptance/archive/SO101-incident-before-scoped-restoration-20261130.md). No complete-laboratory acceptance or scientific result is claimed.
+
+## Ordinary collection and deferred batch validation
+
+The Common adapter previously submitted native dataset-wide validation immediately after every ordinary SO101 raw save. That validator holds the native dataset lease while reading all images, so it can delay or reject the next recording even after the motors have stopped. The native collection workflow records a batch before requesting that validation.
+
+For `demonstrations` cards with `human_motor_demonstration` intent, recovery now retains the exact authoritative save and enables saved-frame review, the observed outcome and the next independent attempt without submitting that job. Its instruction explicitly says native validation has not run. The existing Retry validation action still requests the native batch job. A raw save or an observed success alone earns no technical-pass or successful-motor credit; native training validation and scientific admission remain separate. Technical-check and Smart Swarm routes retain their existing behavior. This is a source change, not a deployment or physical acceptance result.
