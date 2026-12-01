@@ -39,7 +39,7 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
     {!!session.blockers.length && <div role="alert" className="notice warning">
       {session.blockers.join(' · ')}{session.recovery && <p>{session.recovery}</p>}
     </div>}
-    <ViewpointReview session={session} onAction={onAction} busy={busy}/>
+    <ViewpointReview session={session} task={task} onAction={onAction} busy={busy}/>
     <RecordingStatus session={session}/><CameraGrid session={session} task={task}/>
     {session.robot_id==='so101'&&['station','component_pilot'].includes(session.project_state.operator?.task_kind)&&!controlPermitted(session)&&
       <PreparationInputMode {...{session,inputMode,setInputMode,busy}}/>}
@@ -155,10 +155,11 @@ function Diagnostics({ session }: {session: Session}) {
   </Dialog>;
 }
 
-export function ViewpointReview({session, onAction, busy}: any) {
+export function ViewpointReview({session, task, onAction, busy}: any) {
   const [checked, setChecked] = useState(false);
   const geometry = session.project_state.overview_geometry || {};
   useEffect(()=>setChecked(false),[geometry.revision,geometry.change_id]);
+  if(session.project_id==='demonstrations'&&session.robot_id==='so101'&&task?.dataset_intent==='human_motor_demonstration')return null;
   const pilot=['component_pilot','technical_hardware_check'].includes(session.project_state.operator?.task_kind)||session.task_id.startsWith('component-pilot-');
   if ((session.robot_id!=='so101' && session.project_id!=='smart-swarm') || !geometry.requires_recheck ||
     (geometry.generic_reviewed_revision === geometry.revision && geometry.generic_reviewed_change_id === geometry.change_id)) return null;

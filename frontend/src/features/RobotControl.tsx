@@ -67,7 +67,7 @@ function RecordingOptions({session, task, control, actions, openTask, start,inpu
   return <section className="operator-recording" aria-label="Recording and retained review"><h3>Record a dataset attempt</h3>
     <p>{session.project_state.control_only ? 'Manual control creates no dataset. Record begins a native development demonstration.' : task?.title || session.task_id}</p>
     <RecordingStatus session={session}/>
-    <ViewpointReview session={session} onAction={actions.act} busy={actions.busy}/>
+    <ViewpointReview session={session} task={task} onAction={actions.act} busy={actions.busy}/>
     {session.state==='complete' && <Button onClick={openTask}>Choose next recording</Button>}
     {!['enabled','starting','recording','prepared','complete'].includes(session.state) &&
       <SessionActions session={session} busy={actions.busy} onAction={actions.act} enableReady={control.connected} nextLabel={session.project_state.control_only?'Close control session':'Next task'} {...{inputMode,datasetChoice}}/>}
