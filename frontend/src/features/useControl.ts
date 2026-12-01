@@ -4,11 +4,13 @@ import { tankKeys, robotKey, typing, standardPad, neutralPad, rosInput } from '.
 import { installScreenInput } from './screenInput';
 import {installSo101Input} from './so101Input';
 import {rosmasterAccess,resetRosmasterProfile,type RosmasterAccess} from './rosmasterProfile';
+import {useControlFocus,controlWindowFocused} from './useControlFocus';
 type Send = (value: unknown) => void;
 type InputState = { keys: Set<string>; screen: Set<string>; locked: Set<string>; padBlocked: boolean; buttons: Set<number>;profile?:string };
 const modal = () => !!document.querySelector('[role="dialog"]');
 
 export function useControl(session: Session | null) {
+  const focused=useControlFocus();
   const socket = useRef<WebSocket | null>(null); const precision = useRef(true);
   const proof = useRef({time: 0, epoch: '',window:''});
   const snapshot=useRef(session);snapshot.current=session;
@@ -17,13 +19,14 @@ export function useControl(session: Session | null) {
   const paused=useRef(false);const [released,setReleased]=useState(false);
   const [epoch, setEpoch] = useState(0);
   const [native, setNative] = useState<any>({}); const [connected, setConnected] = useState(false);
+  useEffect(()=>{paused.current=false;setReleased(false);},[session?.session_id]);
   useEffect(() => {
-    if (!session || session.domain !== 'physical') return;
-    proof.current = {time: 0, epoch: '',window:''};paused.current=false;setReleased(false);
+    if (!session || session.domain !== 'physical' || paused.current || !focused || !controlWindowFocused()) return;
+    proof.current = {time: 0, epoch: '',window:''};setReleased(false);
     const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${lab}/control/${session.session_id}`);
     let retry: ReturnType<typeof setTimeout>;
-    socket.current = ws; ws.onopen = () => setConnected(true);
-    ws.onclose = () => { proof.current.time = 0; setConnected(false);if(!paused.current)retry = setTimeout(() => setEpoch(value => value + 1), 2000); };
+    socket.current = ws; ws.onopen = () => {if(!controlWindowFocused()){ws.close();return;}setConnected(true);};
+    ws.onclose = () => { proof.current.time = 0; setConnected(false);if(!paused.current&&controlWindowFocused())retry = setTimeout(() => {if(controlWindowFocused())setEpoch(value => value + 1);}, 2000); };
     ws.onmessage = event => { const message = JSON.parse(event.data); if (message.data) {observed.current=message.data;setNative(message.data);manual.current=message.data.manual;ws.dispatchEvent(new Event('homebrain-rosmaster-profile'));}
       if(message.kind==='manual_rearm_required'&&message.input_epoch===proof.current.epoch)window.dispatchEvent(new Event('homebrain-clear-control-inputs'));
       if(message.kind==='control_released'){paused.current=true;setReleased(true);proof.current.time=0;}
@@ -31,10 +34,10 @@ export function useControl(session: Session | null) {
     const cleanupManual=session.robot_id==='so101'?installSo101Input(ws,precision,()=>({session:snapshot.current,manual:manual.current||snapshot.current?.readiness.manual,proof:proof.current})):()=>{};
     const cleanup = installInputs(ws, session.robot_id, precision,()=>rosmasterAccess(snapshot.current,observed.current));
     return () => { ws.onclose = null; clearTimeout(retry);cleanupManual(); cleanup(); ws.close(); socket.current = null; manual.current=null;observed.current={};setConnected(false); setNative({}); };
-  }, [session?.session_id, epoch]);
+  }, [session?.session_id, epoch,focused]);
   function send(packet: unknown) { if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(packet)); }
-  return { native,rosmaster:rosmasterAccess(session,native), connected, send,released,reconnect:()=>setEpoch(value=>value+1),handoff:()=>{socket.current?.dispatchEvent(new Event('homebrain-clear-inputs'));send({kind:'handoff'});}, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
-    ready: () => socket.current?.readyState === WebSocket.OPEN && Date.now() - proof.current.time < 500 ? proof.current.epoch : null,
+  return { native,rosmaster:rosmasterAccess(session,native), connected, send,released,reconnect:()=>{paused.current=false;setEpoch(value=>value+1);},handoff:()=>{socket.current?.dispatchEvent(new Event('homebrain-clear-inputs'));send({kind:'handoff'});}, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
+    ready: () => controlWindowFocused() && socket.current?.readyState === WebSocket.OPEN && Date.now() - proof.current.time < 500 ? proof.current.epoch : null,
     screenKey: (code: string, pressed: boolean) => socket.current?.dispatchEvent(new CustomEvent('homebrain-screen-key', {detail: {code, pressed}})),
     manualKey:(joint:string,direction:number,pressed:boolean)=>socket.current?.dispatchEvent(new CustomEvent('homebrain-manual-input',{detail:{joint,direction,pressed,source:`screen:${joint}:${direction}`}})),
     setPrecision: (value: boolean) => { precision.current = value; } };
