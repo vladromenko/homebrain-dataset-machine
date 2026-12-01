@@ -36,7 +36,8 @@ async def studio(lab, session):
             incomplete(session,'The native episode identity changed; retained evidence needs review.')
             return
         session['native_ids']['episode_id'] = recording['episode_id']
-    if belongs and session["state"] == "starting" and recording.get("state") == "recording":
+    if (belongs and session["state"] == "starting" and recording.get("state") == "recording"
+            and type(recording.get('frames_written')) is int and recording['frames_written']>0):
         mode=session['project_state'].get('input_mode','leader')
         instruction='Use the native manual joint/gripper controls.' if mode=='manual' else 'Perform the task with the native leader arm.'
         state(session, "recording", instruction+' Finish when the attempt ends.', ["finish_recording"])
