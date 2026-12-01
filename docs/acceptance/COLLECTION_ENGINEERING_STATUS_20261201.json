@@ -4,10 +4,12 @@
   "scope": "Engineering collection, source preservation, native export/intake and software deployment; no research or full UI acceptance claim",
   "versions": {
     "canonical_auth_implementation": "78fea8768d980c6ea3869f7874e789449bd2faa7",
-    "installed_common": "56d10352a73a2cd009377b9ead3692c06c75eddc",
+    "installed_common": "ae8a5045a1336e7dbbb7e1607a222fecac883860",
     "installed_previous_save_hotfix": "56871a70672e69f44ab628c8a27b74f4b1f91664",
     "deployment_source_branch": "codex/deployed-20261201",
-    "contract": "homebrain.lab.v1"
+    "contract": "homebrain.lab.v1",
+    "previous_auth_release": "56d10352a73a2cd009377b9ead3692c06c75eddc",
+    "canonical_component_default": "4f35523a8db43399a7f8c926b5738c6cf5104563"
   },
   "physical_leader_collection": {
     "complete_episodes": 3,
@@ -83,5 +85,16 @@
     "real-batch-acceptance.json": "d673c35bbe7a07a9aaee3e2edccb0985843ddfe8e7e5c6bc91c05ea453e779fb",
     "post-hotfix-saved-reopen.json": "68ee1b625332179b4bf939e23f86a82664ac707e74a2a9752dbe777dc661259d"
   },
-  "reproduction_boundary": "Compare operator-held authoritative manifests and raw-file hashes, run the existing native integrity/export and official loader checks, then reopen the same export through Smart intake. Retain all admission flags and excluded captures. These checks do not substitute for attended collection or actual browser use."
+  "reproduction_boundary": "Compare operator-held authoritative manifests and raw-file hashes, run the existing native integrity/export and official loader checks, then reopen the same export through Smart intake. Retain all admission flags and excluded captures. These checks do not substitute for attended collection or actual browser use.",
+  "smart_component_preparation": {
+    "existing_task": "component-pilot-2",
+    "input_mode": "leader",
+    "deployed_common_api_operation": "accepted",
+    "readback_state": "prepared",
+    "start_recording_action_available": true,
+    "native_control_enabled": false,
+    "new_episode_recorded": false,
+    "ordinary_episodes_reassigned": false,
+    "actual_visible_ui_verified": false
+  }
 }
