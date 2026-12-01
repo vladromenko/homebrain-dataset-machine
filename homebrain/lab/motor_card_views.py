@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 def reference(lab, digest, role):
     if not re.fullmatch(r'[a-f0-9]{64}', digest) or role not in ('top', 'wrist'):
         raise ValueError('Unknown motor-card reference')
-    root = Path(lab.swarm.descriptor()['data_root']).resolve() / 'native-motor-intake/card-views'
+    root = Path(lab.swarm.registration()['data_root']).resolve() / 'native-motor-intake/card-views'
     manifest = root / (digest + '.json')
     content = manifest.read_bytes()
     if len(content) > 100_000 or hashlib.sha256(content).hexdigest() != digest:

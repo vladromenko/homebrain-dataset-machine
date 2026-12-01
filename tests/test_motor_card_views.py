@@ -2,6 +2,8 @@
 import hashlib
 import json
 from types import SimpleNamespace
+from unittest.mock import Mock
+from homebrain.project_adapters.swarm import Swarm
 import pytest
 from homebrain.lab.motor_card_views import reference
 
@@ -12,7 +14,7 @@ def fixture(tmp_path, file='top.jpg'):
     image=root/'top.jpg';image.write_bytes(b'captured-reference-fixture')
     body=json.dumps({'views':[{'role':'top','file':file,'sha256':hashlib.sha256(image.read_bytes()).hexdigest()}]}).encode()
     digest=hashlib.sha256(body).hexdigest();(root/(digest+'.json')).write_bytes(body)
-    lab=SimpleNamespace(swarm=SimpleNamespace(descriptor=lambda:{'data_root':str(tmp_path)}))
+    lab=SimpleNamespace(swarm=Mock(spec=Swarm,registration=Mock(return_value={'data_root':str(tmp_path)})))
     return lab,root,image,digest
 
 
