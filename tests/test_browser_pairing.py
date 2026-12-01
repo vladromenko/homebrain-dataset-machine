@@ -55,3 +55,29 @@ def test_exact_trusted_https_origin_and_pair_post(tmp_path):
         assert result.status_code == 303 and 'Secure' in result.headers['set-cookie']
         assert 'code' not in result.headers['location']
         assert client.post('/pair', data={'code':code}).status_code == 401
+
+
+def test_pairing_preserves_the_requested_task_without_external_redirects(tmp_path):
+    auth = boundary(tmp_path)
+    app = FastAPI()
+    install(app, auth)
+    destination = '/lab?project=smart-swarm&task=component-pilot-1'
+    with TestClient(app, base_url='https://homebrain.local:8443') as client:
+        page = client.get('/pair', params={'return_to':destination})
+        assert 'name="return_to"' in page.text and 'component-pilot-1' in page.text
+        result = client.post('/pair', data={'code':auth.issue_pairing()['code'], 'return_to':destination}, follow_redirects=False)
+        assert result.headers['location'] == destination
+        assert client.get('/pair', params={'return_to':destination}, follow_redirects=False).headers['location'] == destination
+        for unsafe in ('https://external.example/lab', '//external.example/lab', '/other', '/lab\r\nX-Test: yes'):
+            result = client.post('/pair', data={'code':auth.issue_pairing()['code'], 'return_to':unsafe}, follow_redirects=False)
+            assert result.headers['location'] == '/lab'
+
+
+def test_pair_return_parameter_cannot_inject_form_markup(tmp_path):
+    auth = boundary(tmp_path)
+    app = FastAPI()
+    install(app, auth)
+    with TestClient(app, base_url='https://homebrain.local:8443') as client:
+        page = client.get('/pair', params={'return_to':'/lab?task=" autofocus onfocus="alert(1)'})
+        assert 'task=&quot; autofocus onfocus=&quot;' in page.text
+        assert 'task=" autofocus' not in page.text

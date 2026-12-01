@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse
 from fastapi import FastAPI,Request,HTTPException
-from fastapi.responses import FileResponse,Response,StreamingResponse,JSONResponse,HTMLResponse
+from fastapi.responses import FileResponse,Response,StreamingResponse,JSONResponse,HTMLResponse,RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel,Field,ConfigDict
 from .config import load,ROOT
@@ -205,6 +205,10 @@ async def guard(request, call_next):
     if origin and origin != str(request.base_url).rstrip("/") and not (handoff and origin == "null"):
         return JSONResponse({"error":"Cross-origin request denied"},403)
     public = request.url.path in ("/","/lab","/station","/pair","/legacy","/api/login","/api/health","/api/launcher/handoff") or request.url.path.startswith(("/static/","/lab-assets/"))
+    if request.method == 'GET' and request.url.path in ('/lab', '/station') and not browser_auth.authorized(request.headers.get('authorization',''), request.cookies.get('homebrain','')):
+        from urllib.parse import quote
+        destination = request.url.path + ('?' + request.url.query if request.url.query else '')
+        return RedirectResponse('/pair?return_to=' + quote(destination, safe=''), status_code=303)
     if not public and not browser_auth.authorized(request.headers.get('authorization',''), request.cookies.get('homebrain','')):
         return JSONResponse({"error":"Authentication required"},401)
     response = await call_next(request)
