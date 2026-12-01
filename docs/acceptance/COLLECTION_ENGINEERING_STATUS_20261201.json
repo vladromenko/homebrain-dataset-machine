@@ -4,12 +4,14 @@
   "scope": "Engineering collection, source preservation, native export/intake and software deployment; no research or full UI acceptance claim",
   "versions": {
     "canonical_auth_implementation": "78fea8768d980c6ea3869f7874e789449bd2faa7",
-    "installed_common": "ae8a5045a1336e7dbbb7e1607a222fecac883860",
+    "installed_common": "688364ff251d283b540684867c48da0cba891a18",
     "installed_previous_save_hotfix": "56871a70672e69f44ab628c8a27b74f4b1f91664",
     "deployment_source_branch": "codex/deployed-20261201",
     "contract": "homebrain.lab.v1",
     "previous_auth_release": "56d10352a73a2cd009377b9ead3692c06c75eddc",
-    "canonical_component_default": "4f35523a8db43399a7f8c926b5738c6cf5104563"
+    "canonical_component_default": "4f35523a8db43399a7f8c926b5738c6cf5104563",
+    "previous_group_release": "ae8a5045a1336e7dbbb7e1607a222fecac883860",
+    "canonical_leader_independence": "689b7df20425476d7c507ef7510d565731ad792d"
   },
   "physical_leader_collection": {
     "complete_episodes": 3,
@@ -96,5 +98,12 @@
     "new_episode_recorded": false,
     "ordinary_episodes_reassigned": false,
     "actual_visible_ui_verified": false
+  },
+  "leader_manual_separation": {
+    "optional_jog_capabilities_required_for_leader_start": false,
+    "authoritative_native_status_failure_handling_unchanged": true,
+    "manual_failure_handling_unchanged": true,
+    "software_tests_passed": 482,
+    "physical_handover_retested": false
   }
 }

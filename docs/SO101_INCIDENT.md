@@ -4,7 +4,7 @@ As of 1 December 2026, three user Physical leader demonstrations are saved, expo
 
 ## Installed software and authentication
 
-The installed Common backend/frontend source is `ae8a5045a1336e7dbbb7e1607a222fecac883860`, published on `codex/deployed-20261201`. This adds the Smart Swarm component-task default from canonical `4f35523a8db43399a7f8c926b5738c6cf5104563` to auth release `56d10352a73a2cd009377b9ead3692c06c75eddc`. The auth implementation is the scoped cherry-pick of canonical commit `78fea8768d980c6ea3869f7874e789449bd2faa7` onto the previously installed save hotfix `56871a70672e69f44ab628c8a27b74f4b1f91664`. These are distinct source histories; the complete canonical development branch was not deployed. A documentation commit does not change the installed release.
+The installed Common backend/frontend source is `688364ff251d283b540684867c48da0cba891a18`, published on `codex/deployed-20261201`. This adds the Physical Leader independence fix from canonical `689b7df20425476d7c507ef7510d565731ad792d` to the group-default release `ae8a5045a1336e7dbbb7e1607a222fecac883860`. That preceding release adds the Smart Swarm component-task default from canonical `4f35523a8db43399a7f8c926b5738c6cf5104563` to auth release `56d10352a73a2cd009377b9ead3692c06c75eddc`. The auth implementation is the scoped cherry-pick of canonical commit `78fea8768d980c6ea3869f7874e789449bd2faa7` onto the previously installed save hotfix `56871a70672e69f44ab628c8a27b74f4b1f91664`. These are distinct source histories; the complete canonical development branch was not deployed. A documentation commit does not change the installed release.
 
 Installed health reports the expected source revision, a clean source tree and matching verified frontend assets. Configuration, adapter registrations and the existing shared runtime were preserved. The auth activation restarted Common only. It did not restart native controllers or edit browser-session records manually.
 
@@ -21,6 +21,8 @@ Ordinary `human_motor_demonstration` capture retains pending geometry context wi
 Save recovery binds the authoritative native save and exact completed episode, frame count and ledger hash. Repeated Finish is read-only for a matching closed save. Foreign, changed or incomplete outputs are not admitted. Starting remains pending until positive authoritative native samples arrive.
 
 The ordinary-save hotfix is installed. It no longer automatically submits exclusive dataset-wide validation between ordinary attempts. Saved-frame review, the observed outcome and the next independent attempt can proceed after the authoritative raw save. Retry validation remains an explicit native batch action. This does not grant training eligibility or scientific credit. Technical-check and Smart project routes retain their separate behavior.
+
+Physical Leader Start no longer requires the optional manual-jog joint list. Failure of that auxiliary capability read is reported as unavailable without releasing a healthy Leader controller. Manual-mode failures and failures of the authoritative native status retain their existing handling. The capability endpoint was healthy during this audit; this separation is not asserted as the sole historical cause. The scoped change passed the 482-test Python suite, JavaScript syntax and rebuilt frontend identity checks.
 
 ## Prepared Smart component route
 
