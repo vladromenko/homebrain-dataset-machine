@@ -94,6 +94,18 @@ def test_auto_end_and_reload_reach_same_saved_episode_without_partial_or_native_
     lab.studio.stop_owned.assert_not_awaited()
 
 
+def test_writer_open_without_samples_does_not_instruct_operator_to_demonstrate(ordinary):
+    lab,session,status,rows=ordinary
+    session.update(state='starting',permitted_actions=['finish_recording'])
+    status['recording'].update(active=True,state='recording',hardware_open=True,frames_written=0)
+    asyncio.run(recovery.studio(lab,session))
+    assert session['state']=='starting' and session['permitted_actions']==['finish_recording']
+    status['recording']['frames_written']=1
+    asyncio.run(recovery.studio(lab,session))
+    assert session['state']=='recording' and 'native leader arm' in session['instruction']
+    assert all(call.args[2:] in ((),(None,)) for call in lab.native.request.await_args_list)
+
+
 @pytest.mark.parametrize('failure',['foreign_session','foreign_dataset','no_start','other_episode','prior_episode',
     'quarantine','partial','other_catalog_session','other_catalog_dataset','other_catalog_episode',
     'missing_hash','zero_frames','ambiguous','hardware_open','stop_error'])
