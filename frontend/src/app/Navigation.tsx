@@ -46,7 +46,7 @@ export function Projects(props: any) {
 function ProjectCards({ overview, project, setProject, setGroup }: any) {
   return <div className="project-grid">{overview?.projects.map((item: any) =>
     <button className={`project-card ${project === item.project_id ? 'selected' : ''}`}
-      key={item.project_id} onClick={() => {setProject(item.project_id); setGroup('');}}>
+      key={item.project_id} onClick={() => {setProject(item.project_id); setGroup(item.project_id==='smart-swarm'?'component_pilot':'');}}>
       <div className="project-icon">{item.project_id === 'smart-swarm' ? <Zap/> : <Boxes/>}</div>
       <h2>{item.title}</h2>
       <p>{item.project_id === 'smart-swarm' ? 'Staged visual stories · project-owned scientific gates' : 'SO101, Tank and ROSMASTER · native human demonstrations'}</p>
