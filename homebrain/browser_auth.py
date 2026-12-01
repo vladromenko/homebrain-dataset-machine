@@ -7,6 +7,9 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+SESSION_TTL = 28800
+REFRESH_WINDOW = 3600
+
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
@@ -49,8 +52,27 @@ class BrowserAuth:
         value = secrets.token_urlsafe(32)
         with self.journal.db() as db:
             db.execute('DELETE FROM browser_sessions WHERE expires<?', (time.time(),))
-            db.execute('INSERT INTO browser_sessions VALUES(?,?)', (digest(value), time.time()+28800))
-        response.set_cookie('homebrain', value, httponly=True, secure=secure, samesite='strict', max_age=28800)
+            db.execute('INSERT INTO browser_sessions VALUES(?,?)', (digest(value), time.time()+SESSION_TTL))
+        response.set_cookie('homebrain', value, httponly=True, secure=secure, samesite='strict', max_age=SESSION_TTL)
+        return response
+
+    def refresh(self, request, response):
+        cookie = request.cookies.get('homebrain', '')
+        origin = request.headers.get('origin')
+        if (not cookie or 'set-cookie' in response.headers or not self.trusted(request.url)
+                or (origin and origin != str(request.base_url).rstrip('/'))):
+            return response
+        now = time.time()
+        if not now < self.expires(cookie) < now + REFRESH_WINDOW:
+            return response
+        with self.journal.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            now = time.time()
+            changed = db.execute('UPDATE browser_sessions SET expires=? WHERE digest=? AND expires>? AND expires<?',
+                                 (now + SESSION_TTL, digest(cookie), now, now + REFRESH_WINDOW)).rowcount
+        if changed:
+            response.set_cookie('homebrain', cookie, httponly=True, secure=request.url.scheme == 'https',
+                                samesite='strict', max_age=SESSION_TTL)
         return response
 
     def issue_pairing(self):
@@ -99,6 +121,18 @@ pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
 <button type="submit">Pair and open Homebrain</button></form>
 <p>Opening Homebrain does not enable robot control.</p></html>'''
 
+MAC_RECONNECT_PAGE = '''<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Reconnect Homebrain</title>
+<style>body{font:20px system-ui;max-width:32rem;margin:10vh auto;padding:1rem;background:#101820;color:#fff}
+a{color:#9edbff}</style>
+<h1>Reconnect Homebrain on this Mac</h1>
+<p>Open the installed Homebrain app again, even if it is already running.
+It refreshes your browser session through the saved secure connection.</p>
+<p>Use the same browser selected in Homebrain Settings. After the app opens Homebrain there,
+return to your task or <a href="RETURN_LINK">retry opening Homebrain Lab</a>.</p>
+<p>Pairing codes are for connecting another device through the trusted HTTPS address.
+Reconnecting does not enable robot control.</p></html>'''
+
 
 def install(app, auth):
     @app.post('/api/lab/v1/auth/pairing')
@@ -110,6 +144,8 @@ def install(app, auth):
         destination = return_path(return_to)
         if auth.authorized('', request.cookies.get('homebrain', '')):
             return RedirectResponse(destination, status_code=303)
+        if request.url.scheme == 'http' and request.url.hostname in ('localhost', '127.0.0.1'):
+            return HTMLResponse(MAC_RECONNECT_PAGE.replace('RETURN_LINK', html.escape(destination, quote=True)))
         field = '<input type="hidden" name="return_to" value="' + html.escape(destination, quote=True) + '">'
         return HTMLResponse(PAIR_PAGE.replace('RETURN_FIELD', field))
 
