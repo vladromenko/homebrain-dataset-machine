@@ -4,7 +4,7 @@ The active deliverable is the existing SO101 physical-leader collection workflow
 
 ## Installed state and entry
 
-Installed Common backend/frontend: `665f7c9c73f182e8b31d77ece24b6fd01e6949c2`. The scoped release excludes the separately preserved, pending Tank-preview changes in the integration branch. Smart Swarm is pinned to `9ed0f18640b5386ad4a45f2c3c844989d2c94c3a`.
+Installed Common backend/frontend: `5262a790183e8ac1da7cf567e9751b3e5281ade8`. The scoped release excludes the separately preserved, pending Tank-preview changes in the integration branch. Smart Swarm is pinned to `9ed0f18640b5386ad4a45f2c3c844989d2c94c3a`.
 
 Studio's original installed Git baseline is `5c5c804` with preserved overlays. Thirteen runtime files match reviewed Studio source `1070d3d5aec38027213175b9ea8995290142e732`; its own environment reports LeRobot `0.6.1`. Original leader HardwareSource and teleoperation stop/handover functions are unchanged from the baseline. Do not equate an overlay receipt with resetting an installed checkout to that source HEAD.
 
@@ -33,7 +33,7 @@ The installed browser opened both original cameras, sought to frame 849 and reop
 - episode manifest SHA256: `4a3a01147d2fb67f843b1a5be20a79b1ce3810d376a5de6fd58f7c66cef14c9b`
 - frame ledger SHA256: `e966e6d49c73ba819b0b4b47c18fdfb840c459e45ded5343b0e98f1aa09f11ba`
 
-Actual deployed non-actuating checks passed: ordinary task preparation in Physical leader, dataset binding, reload, saved-frame replay/seek/reload and expired-cookie return to the same task. Private receipt: `outputs/verification/immediate-installed-2026-12-01T02-33-37.890Z/report.json`. These were an authorized developer browser; the final installed Mac launcher still requires rechecking once reachable. Software regression coverage includes 420 Common Python tests and targeted browser cases; these are not physical evidence.
+Actual deployed non-actuating checks passed: ordinary task preparation in Physical leader, dataset binding, reload, saved-frame replay/seek/reload and expired-cookie return to the same task. Private receipt: `outputs/verification/immediate-installed-2026-12-01T02-33-37.890Z/report.json`. These were an authorized developer browser; the final installed Mac launcher still requires rechecking once reachable. Software regression coverage includes 421 Common Python tests and targeted browser cases; these are not physical evidence.
 
 The separate 140-frame technical episode `ep_20261130T205941_d5928d0a4e` remains preserved. Its 2.316-point gripper displacement exceeded the private verifier's 1.5-point guard; that guard did not pass. Earlier partial joint measurements do not qualify every control or establish an elbow motor defect.
 
@@ -52,3 +52,14 @@ Tank's persistent hum was reproduced through the original factory movement/relea
 A documented reset-release delay allowed read-only ROM identification: bootloader 0x31, PID 0x0413. The flash-size register request was outside the documented ROM-readable System-memory range; its generic error does not prove read protection. Tank then became unreachable after stock-service restoration; causation is not established. Next: restore network access, read the documented application flash, preserve two identical complete mapped-range backups and option-byte observations, verify the exact OEM identity and recovery procedure, then review the minimal repair. Never unprotect, blindly flash a compiler rebuild or invent SDK duty opcodes. The Mac is also currently unreachable; one physical wake/power request is pending.
 
 Native controllers, camera ownership, calibration, datasets, models, STOP/watchdogs and numerical motion limits are preserved. No repository reset, backend replacement or complete-laboratory claim is made. The remaining work is actual attended recording acceptance, final Mac entry verification and a backup-qualified Tank repair.
+
+
+## Resumed work with Tank powered off
+
+Tank is intentionally off by the user. It is not a prerequisite for independent SO101 or ROSMASTER work. The Mac is required only for its final launcher/retained-browser acceptance, not independent implementation or deployed-page checks. The user resumed the active goal.
+
+ROSMASTER's computer was reachable but its inert native agent unit was disabled and inactive. The existing user unit is now enabled and started; linger was already enabled. No acquire or motor command was issued. Native health/camera now return HTTP200, with read-only observation, zero measured velocity and no actuator ownership. The Common charging indication was synchronized to the already active native charging policy; motion remains inhibited.
+
+Actual deployed stationary capture `62721cff10eb46d49f6976eb0fc57cf7` completed 30 seconds, saved and reopened after reload in the native sensor replay. It includes ROSMASTER RGB34/depth37 frames, both lidar streams58 samples each, IMU, servo feedback, odometry and battery. Actor is codex_agent, motion_commands_sent=false, training eligibility=false. Quality remains needs_review: RGB maximum gap2.56s and depth1.533s exceed the existing1.5s diagnostic review threshold. This does not qualify motion, training data or scientific histories. Private receipt: `outputs/verification/rosmaster-stationary-current-2026-12-01T02-56-09.769Z/report.json`.
+
+Ordinary SO101 recovery now keeps the starting state until a positive authoritative native frame count exists; an open writer with zero samples must not prompt the operator to demonstrate. Finish remains available. The added regression and full421-test suite passed. No native driver, watchdog or movement limit changed.
