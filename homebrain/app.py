@@ -208,6 +208,7 @@ async def guard(request, call_next):
     if not public and not browser_auth.authorized(request.headers.get('authorization',''), request.cookies.get('homebrain','')):
         return JSONResponse({"error":"Authentication required"},401)
     response = await call_next(request)
+    response = browser_auth.refresh(request, response)
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
