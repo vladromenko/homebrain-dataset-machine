@@ -27,40 +27,60 @@ async def refresh(lab, session):
 async def studio(lab, session):
     observed = await lab.native.request("studio", "/api/lab/status")
     recording = observed["recording"]
-    belongs = recording.get('session_id') == session['native_ids'].get('native_session_id') and recording.get('dataset_id') == session['native_ids'].get('dataset_id')
+    belongs = bool(session['native_ids'].get('native_session_id')) and recording.get('session_id') == session['native_ids'].get('native_session_id') and recording.get('dataset_id') == session['native_ids'].get('dataset_id')
     session['recording'] = recording if belongs else {'active':False,'state':'No native recording bound'}
     if session['state']=='enabled' and not observed['teleoperation'].get('active'):
         state(session,'prepared','Native control stopped. Explicitly enable it again before another recording.',['enable_control'])
     if belongs and recording.get('episode_id'):
+        if session['native_ids'].get('episode_id') not in (None,recording['episode_id']):
+            incomplete(session,'The native episode identity changed; retained evidence needs review.')
+            return
         session['native_ids']['episode_id'] = recording['episode_id']
     if belongs and session["state"] == "starting" and recording.get("state") == "recording":
         mode=session['project_state'].get('input_mode','leader')
         instruction='Use the native manual joint/gripper controls.' if mode=='manual' else 'Perform the task with the native leader arm.'
         state(session, "recording", instruction+' Finish when the attempt ends.', ["finish_recording"])
     if session['state'] in ('starting','recording') and (not belongs or not recording.get('active')) and not session['project_state'].get('finish_requested'):
-        retained = recording if belongs else {'state':'ownership_changed','session_id':session['native_ids'].get('native_session_id')}
-        session['receipts'].append({'source':'Studio stop/partial receipt','native_recording':retained})
-        incomplete(session,'Native control or capture stopped before Finish. Partial evidence is retained; do not restart this attempt blindly.')
+        if belongs and completed_studio(session,recording):
+            state(session,'saving','Native recording ended automatically. Confirming its exact saved episode.',[])
+        else:
+            retained = recording if belongs else {'state':'ownership_changed','session_id':session['native_ids'].get('native_session_id')}
+            session['receipts'].append({'source':'Studio stop/partial receipt','native_recording':retained})
+            incomplete(session,'Native control or capture stopped before Finish. Partial evidence is retained; do not restart this attempt blindly.')
     if session["state"] == "saving":
-        try:
-            receipt = await lab.studio.saved(session)
-        except ValueError as error:
-            incomplete(session,str(error))
-            return
-        if receipt:
-            lab.controls.leases.complete(session["session_id"])
-            session["receipts"].append(receipt)
-            session["native_ids"]["episode_id"] = receipt["native_episode"]["episode_id"]
-            job = await lab.studio.validate(session)
-            session["pending_work"] = [{"kind": "native_validation", "native_job": job}]
-            if job.get("unknown"):
-                state(session, "needs_review", job["message"], ["retry_validation"])
-                return
-            state(session, "checking", "Raw data saved. Native validation is running.", [])
+        await studio_saving(lab,session)
     if session["state"] == "checking":
         await validation(lab, session, observed)
     if belongs and recording.get("state") in ("failed", "error"):
         incomplete(session, recording.get("error", "Native writer failed; partial evidence retained"))
+
+
+def completed_studio(session,recording):
+    last=recording.get('last_episode') or {}
+    return (recording.get('active') is False and recording.get('hardware_open') is False and not recording.get('stop_errors')
+            and recording.get('state') in ('idle','ready','stopped') and last.get('status')=='complete'
+            and last.get('dataset_id')==session['native_ids'].get('dataset_id')
+            and last.get('session_id')==session['native_ids'].get('native_session_id')
+            and bool(recording.get('episode_id')) and recording['episode_id']==last.get('episode_id'))
+
+
+async def studio_saving(lab,session):
+    try:
+        receipt=await lab.studio.saved(session)
+    except ValueError as error:
+        incomplete(session,str(error))
+        return
+    if receipt is None:
+        return
+    lab.controls.leases.complete(session['session_id'])
+    session['receipts'].append(receipt)
+    session['native_ids']['episode_id']=receipt['native_episode']['episode_id']
+    job=await lab.studio.validate(session)
+    session['pending_work']=[{'kind':'native_validation','native_job':job}]
+    if job.get('unknown'):
+        state(session,'needs_review',job['message'],['retry_validation'])
+        return
+    state(session,'checking','Raw data saved. Native validation is running.',[])
 
 
 async def validation(lab, session, observed):
