@@ -1,5 +1,19 @@
 import {test,expect} from '@playwright/test';
 
+test('ordinary motor collection link prepares and reloads the same task without native Start',async({page,context,request,baseURL})=>{
+ await request.post('/fixture/reset');await context.addCookies([{name:'homebrain',value:'fixture-token',url:baseURL!}]);
+ await page.goto('/lab?project=demonstrations&task=so101-placement');
+ await expect(page.getByRole('heading',{name:'Place a cube in the marked box',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Prepare session',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Enable control',exact:true})).toBeVisible();
+ const session=await page.evaluate(()=>localStorage.getItem('homebrain-session'));
+ await page.reload();await expect(page.getByRole('button',{name:'Enable control',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('homebrain-session'))).toBe(session);
+ await expect(page).toHaveURL(/project=demonstrations&task=so101-placement/);
+ const calls=await(await request.get('/fixture/calls')).json();
+ expect(calls.some((row:any)=>row.path==='/api/record/start'||row.path.includes('/api/teleoperation/start'))).toBe(false);
+});
+
 test('direct station link opens the selected task with visible mode and no motion',async({page,context,request,baseURL})=>{
  await request.post('/fixture/reset');await context.addCookies([{name:'homebrain',value:'fixture-token',url:baseURL!}]);
  const session={contract_version:'homebrain.lab.v1',session_id:'station-setup',project_id:'smart-swarm',task_id:'station-setup',

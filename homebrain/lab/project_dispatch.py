@@ -35,16 +35,19 @@ async def dispatch(lab,operation,request):
     if request.action=='capture_station':
         if request.action not in lab.journal.session(request.session_id)['permitted_actions']:raise PermissionError('Station capture is unavailable in this project phase.')
         await lab.studio.setup_preview()
-    await lab.project_control(request)
+    if request.action=='start_recording':
+        await lab.project_control(request,session)
+    else:
+        await lab.project_control(request)
     if request.action=='enable_control':
         return lab.result(operation,'accepted',request.expected_revision,'Native control transition acknowledged.')
-    return await peer_action(lab,operation,request)
+    return await peer_action(lab,operation,request,session)
 
 
-async def peer_action(lab, operation, request):
+async def peer_action(lab, operation, request, session=None):
     outgoing=project_request(request)
     if request.action=='start_recording':
-        session=await lab.snapshot(request.session_id)
+        session=session if session is not None else await lab.snapshot(request.session_id)
         outgoing['arguments']['input_mode']=session.get('project_state',{}).get('input_mode','leader')
     if request.action=='finish_recording':
         outgoing['_native_finish_binding']=lab.journal.profile('finalize:'+request.session_id)

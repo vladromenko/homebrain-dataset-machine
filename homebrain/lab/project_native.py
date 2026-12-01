@@ -4,10 +4,10 @@ from .project_control_scope import require_target
 from ..native_adapters.so101_input import bind, mode
 
 
-async def control(lab, request):
+async def control(lab, request, session=None):
     if request.action not in ('enable_control','start_recording','finish_recording'):
         return
-    session = await lab.snapshot(request.session_id)
+    session = session if session is not None else await lab.snapshot(request.session_id)
     require_target(session,request.action)
     if session['revision'] != request.expected_revision:
         raise ValueError('Project revision changed; refresh before acting')

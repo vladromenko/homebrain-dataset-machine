@@ -5,6 +5,7 @@ import { installScreenInput } from './screenInput';
 import {installSo101Input} from './so101Input';
 import {rosmasterAccess,resetRosmasterProfile,type RosmasterAccess} from './rosmasterProfile';
 import {useControlFocus,controlWindowFocused} from './useControlFocus';
+import {releaseControlEditor} from './controlEditor';
 type Send = (value: unknown) => void;
 type InputState = { keys: Set<string>; screen: Set<string>; locked: Set<string>; padBlocked: boolean; buttons: Set<number>;profile?:string };
 const modal = () => !!document.querySelector('[role="dialog"]');
@@ -35,11 +36,11 @@ export function useControl(session: Session | null) {
     const cleanup = installInputs(ws, session.robot_id, precision,()=>rosmasterAccess(snapshot.current,observed.current));
     return () => { ws.onclose = null; clearTimeout(retry);cleanupManual(); cleanup(); ws.close(); socket.current = null; manual.current=null;observed.current={};setConnected(false); setNative({}); };
   }, [session?.session_id, epoch,focused]);
-  function send(packet: unknown) { if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(packet)); }
+  function send(packet: unknown) { if((packet as any)?.kind==='native_action')releaseControlEditor();if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(packet)); }
   return { native,rosmaster:rosmasterAccess(session,native), connected, send,released,reconnect:()=>{paused.current=false;setEpoch(value=>value+1);},handoff:()=>{socket.current?.dispatchEvent(new Event('homebrain-clear-inputs'));send({kind:'handoff'});}, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
     ready: () => controlWindowFocused() && socket.current?.readyState === WebSocket.OPEN && Date.now() - proof.current.time < 500 ? proof.current.epoch : null,
-    screenKey: (code: string, pressed: boolean) => socket.current?.dispatchEvent(new CustomEvent('homebrain-screen-key', {detail: {code, pressed}})),
-    manualKey:(joint:string,direction:number,pressed:boolean)=>socket.current?.dispatchEvent(new CustomEvent('homebrain-manual-input',{detail:{joint,direction,pressed,source:`screen:${joint}:${direction}`}})),
+    screenKey: (code: string, pressed: boolean) => {if(pressed)releaseControlEditor();socket.current?.dispatchEvent(new CustomEvent('homebrain-screen-key', {detail: {code, pressed}}));},
+    manualKey:(joint:string,direction:number,pressed:boolean)=>{if(pressed)releaseControlEditor();socket.current?.dispatchEvent(new CustomEvent('homebrain-manual-input',{detail:{joint,direction,pressed,source:`screen:${joint}:${direction}`}}));},
     setPrecision: (value: boolean) => { precision.current = value; } };
 }
 

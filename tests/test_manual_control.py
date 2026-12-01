@@ -47,14 +47,15 @@ def test_manual_enable_cannot_refresh_away_stop_or_focus_changes(tmp_path):
     lab.native.request.assert_not_called()
 
 
-@pytest.mark.parametrize('robot,blocked',[('tank',False),('so101',True)])
-def test_unrelated_table_view_change_does_not_gate_floor_recording(tmp_path,monkeypatch,robot,blocked):
+@pytest.mark.parametrize('task,blocked',[('tank-docking',False),('so101-placement',False),('so101-technical-hardware-check',True)])
+def test_common_geometry_scopes_ordinary_raw_and_technical_recording(tmp_path,monkeypatch,task,blocked):
     from homebrain.lab.transitions import start
     lab=Lab({'runtime':str(tmp_path)})
-    session=asyncio.run(lab.select('demonstrations','tank-docking' if robot=='tank' else 'so101-placement'))
+    session=asyncio.run(lab.select('demonstrations',task))
     lab.journal.profile('camera_geometry',{'requires_recheck':True,'revision':4})
     lab.controls=SimpleNamespace(require=lambda scope:{'owner':'fixture'})
     native=AsyncMock(return_value={'accepted':True})
+    lab.studio.start=native
     monkeypatch.setattr('homebrain.lab.transitions.tank_start',native)
     if blocked:
         with pytest.raises(ValueError,match='overview references'):asyncio.run(start(lab,session,{}))

@@ -91,10 +91,7 @@ async def start(lab, session, arguments):
     require_motion(lab.config,session['robot_id'])
     from .storage import require
     session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
-    from .project_effects import reviewed
-    geometry = lab.journal.profile('camera_geometry') or {}
-    if 'top' in card(session)['camera_roles'] and geometry.get('requires_recheck') and not reviewed(geometry):
-        raise ValueError('The overview references changed or were interrupted. Review the workspace before recording a new attempt.')
+    geometry = recording_geometry(lab,session)
     input_epoch(arguments,lab.controls.require(session))
     if session["robot_id"] == "so101":
         receipt = await lab.studio.start(session, lambda status: lab.controls.record_permit(session, status, session['native_ids']['dataset_id'], arguments))
@@ -111,9 +108,27 @@ async def start(lab, session, arguments):
             "category": "demonstration", "observing": True,
             "expected_generation": arguments.get("expected_native_generation")})
     session['native_ids']['recording_owner'] = lab.controls.require(session)['owner']
+    if geometry:
+        session['project_state']['capture_geometry']=geometry
+        session['receipts'].append(geometry)
     session["project_state"]["started_at"] = __import__("time").time()
     state(session, "starting", "Waiting for the native writer to report recording. Keep control focused.", [])
     return receipt
+
+
+def recording_geometry(lab,session):
+    from .project_effects import key,reviewed
+    task=card(session)
+    geometry=lab.journal.profile('camera_geometry') or {}
+    if 'top' not in task['camera_roles'] or not geometry.get('requires_recheck') or reviewed(geometry):
+        return None
+    ordinary=(session.get('project_id')=='demonstrations' and session['robot_id']=='so101'
+              and task.get('dataset_intent')=='human_motor_demonstration')
+    if not ordinary:
+        raise ValueError('The overview references changed or were interrupted. Review the workspace before recording a new attempt.')
+    return {'source':'homebrain_overview_observation','geometry':key(geometry),'geometry_review':'pending',
+            'metric_geometry_valid':False,'scientific_station_qualification':False,'admission':'not_assessed',
+            'meaning':'Ordinary native raw demonstration; common geometry review and scientific admission remain separate.'}
 
 
 async def finish(lab, session, arguments):

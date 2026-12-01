@@ -1,6 +1,7 @@
 """Studio remains the only SO101 controller, camera owner and dataset writer."""
 import asyncio
 import time
+import re
 
 
 class Studio:
@@ -89,17 +90,35 @@ class Studio:
         return result
 
     async def finish(self, session):
-        result = await self.native.request('studio','/api/lab/record/finish',{
-            'dataset_id':session['native_ids']['dataset_id'],
-            'session_id':session['native_ids']['native_session_id']})
+        observed=await self.native.request('studio','/api/lab/status')
+        recording=observed['recording']
+        dataset=session['native_ids']['dataset_id']
+        native_session=session['native_ids'].get('native_session_id')
+        if not native_session or recording.get('dataset_id')!=dataset or recording.get('session_id')!=native_session:
+            raise PermissionError('Native recording ownership changed; no other recording was ended')
+        if recording.get('active') is False:
+            if recording.get('hardware_open') is not False or recording.get('stop_errors') or recording.get('state') not in ('idle','ready','stopped'):
+                raise ValueError('Wait for native saving and confirmed hardware closure before Finish')
+            receipt=await self.saved(session,observed)
+            if receipt is None:
+                raise ValueError('The exact completed native episode has not been confirmed; partial evidence is retained')
+            result={'already_saved':True,'native_request_sent':False,'dataset_id':dataset,'session_id':native_session,
+                    'episode_id':receipt['native_episode']['episode_id'],'saved':receipt}
+        elif recording.get('active') is True:
+            result = await self.native.request('studio','/api/lab/record/finish',{
+                'dataset_id':dataset,'session_id':native_session})
+        else:
+            raise ValueError('The authoritative native writer state is unavailable')
         session["project_state"]["finish_requested"] = True
         return result
 
-    async def saved(self, session):
-        status = await self.native.request('studio', '/api/lab/status')
+    async def saved(self, session, status=None):
+        status = status or await self.native.request('studio', '/api/lab/status')
         recording = status['recording']
         dataset = session['native_ids']['dataset_id']
         native_session = session['native_ids'].get('native_session_id')
+        if not native_session:
+            raise ValueError('An accepted native Start session is required before binding a save')
         belongs = recording.get('dataset_id') == dataset and recording.get('session_id') == native_session
         if belongs:
             session['recording'] = recording
@@ -107,19 +126,39 @@ class Studio:
                 return None
             if recording.get('state') in ('failed', 'error'):
                 raise ValueError(recording.get('error') or 'Native writer failed; partial evidence retained')
-        identifier = session['native_ids'].get('episode_id')
-        last = recording.get('last_episode') or {}
-        if not identifier and last.get('session_id') == native_session:
-            identifier = last.get('episode_id')
+        identifier = self.saved_identifier(session,recording,belongs)
         query = f'&episode_id={identifier}' if identifier else ''
         rows = await self.native.request('studio', f'/api/episodes/{dataset}?include_frames=false'+query)
-        verified = [row for row in rows if row.get('metadata', {}).get('session_id') == native_session
-                    and row['metadata'].get('dataset_id') == dataset and row['metadata'].get('status') == 'complete']
-        if len(verified) != 1 or verified[0].get('storage') != 'episodes':
+        return self.saved_receipt(session,rows,identifier)
+
+    def saved_identifier(self,session,recording,belongs):
+        native_session=session['native_ids']['native_session_id']
+        last = recording.get('last_episode') or {}
+        last_id=last.get('episode_id') if last.get('session_id')==native_session and last.get('dataset_id')==session['native_ids']['dataset_id'] else None
+        identifiers=[value for value in (session['native_ids'].get('episode_id'),recording.get('episode_id') if belongs else None,last_id) if value]
+        previous=(session['project_state'].get('previous_episode') or {}).get('episode_id')
+        if len(set(identifiers))>1 or previous and previous in identifiers:
+            raise ValueError('The native episode identity changed or predates this attempt')
+        return identifiers[0] if identifiers else None
+
+    def saved_receipt(self,session,rows,identifier):
+        dataset=session['native_ids']['dataset_id'];native_session=session['native_ids']['native_session_id']
+        verified=[row for row in rows if row.get('storage')=='episodes' and row.get('metadata',{}).get('session_id')==native_session
+                  and row['metadata'].get('dataset_id')==dataset and row['metadata'].get('status')=='complete'
+                  and row.get('id')==row['metadata'].get('episode_id') and (identifier is None or row['id']==identifier)]
+        if len(verified)!=1:
             return None
-        await self.stop_owned(session)
+        metadata=verified[0]['metadata']
+        identity={key:metadata.get(key) for key in ('episode_id','dataset_id','session_id','frames','frames_sha256')}
+        if type(identity['frames']) is not int or identity['frames']<=0 or not re.fullmatch(r'[a-f0-9]{64}',identity['frames_sha256'] or ''):
+            raise ValueError('The completed native save lacks its frame count and ledger identity')
+        previous=session['project_state'].get('native_save_snapshot')
+        if previous is not None and previous!=identity:
+            raise ValueError('The already bound native save changed')
+        session['project_state']['native_save_snapshot']=identity
+        session['native_ids']['episode_id']=metadata['episode_id']
         return {'native_episode': verified[0]['metadata'], 'readback': verified,
-                'source': 'Studio', 'admission': 'not_assessed'}
+                'source': 'Studio', 'admission': 'not_assessed','native_snapshot':identity}
 
     async def validate(self, session, retry=False):
         dataset = session["native_ids"]["dataset_id"]
