@@ -1,24 +1,45 @@
-"""The local charging restriction can only narrow native physical authority."""
+"""Read the existing native authority; no Homebrain motion policy is persisted."""
+import asyncio
+import httpx
+
 MOBILE = ('rosmaster','tank')
+CONTRACT = 'homebrain.motion-policy.v1'
 
 
-def reason(config, robot):
-    inhibited=config.get('motion_inhibited_robots',())
-    if not isinstance(inhibited,(list,tuple)) or any(value not in MOBILE for value in inhibited):
-        inhibited=MOBILE
-    if robot in MOBILE and robot in inhibited:
-        return robot.upper()+' is charging. Physical motion is inhibited; sensors and stationary technical recording remain available.'
-    return None
+def unknown(robot):
+    return {'motion_allowed':False,'state':'unavailable','source':'native_policy_unavailable',
+        'reason':robot.upper()+' native motion policy is unavailable. Physical motion is inhibited; stationary sensors remain available.',
+        'stationary_capture_allowed':True,'requires_explicit_enable':True}
 
 
-def require_motion(config, robot):
-    message=reason(config,robot)
-    if message:
-        raise PermissionError(message)
+def native_row(data, robot):
+    row=data.get('robots',{}).get(robot) if isinstance(data.get('robots'),dict) else None
+    if (not isinstance(row,dict) or type(row.get('motion_allowed')) is not bool
+            or row.get('state') not in ('charging','released')
+            or row['motion_allowed'] and row['state']!='released'):
+        return unknown(robot)
+    if not row['motion_allowed'] and (not isinstance(row.get('reason'),str) or not row['reason'].strip()):
+        return unknown(robot)
+    return dict(row)
 
 
-def snapshot(config):
-    return {'source':'Homebrain local physical restriction; native authority remains independent',
-            'robots':{robot:{'motion_allowed':reason(config,robot) is None,
-                             'state':'charging' if reason(config,robot) else 'native_authority_required',
-                             'reason':reason(config,robot)} for robot in MOBILE}}
+async def snapshot(lab):
+    try:
+        data=await asyncio.wait_for(lab.native.request('explorer','/api/lab/motion-policy'),timeout=1)
+        if not isinstance(data,dict) or data.get('contract_version')!=CONTRACT:
+            raise ValueError('Unsupported native motion policy')
+    except (AttributeError,OSError,TimeoutError,ValueError,httpx.HTTPError):
+        data={}
+    return {'contract_version':CONTRACT,'source':'Explorer /api/lab/motion-policy',
+        'robots':{robot:native_row(data,robot) for robot in MOBILE}}
+
+
+async def reason(lab, robot):
+    if robot not in MOBILE:return None
+    policy=(await snapshot(lab))['robots'][robot]
+    return None if policy['motion_allowed'] else policy.get('reason') or robot.upper()+' motion is unavailable under native policy.'
+
+
+async def require_motion(lab, robot):
+    message=await reason(lab,robot)
+    if message:raise PermissionError(message)

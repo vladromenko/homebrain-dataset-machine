@@ -11,7 +11,7 @@ for(const robot of ['ROSMASTER','TANK']){
   await card.getByRole('button',{name:'Control',exact:true}).click();
   await expect(page.getByRole('button',{name:'Start control',exact:true})).toBeDisabled();
   await expect(page.getByRole('button',{name:'Hold to move forward',exact:true})).toBeDisabled();
-  await expect(page.getByText(/is charging. Physical motion is inhibited/).first()).toBeVisible();
+  await expect(page.getByText(/Charging: physical motion inhibited/).first()).toBeVisible();
   await card.getByRole('button',{name:'Record',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Stationary technical recording',exact:true})).toBeVisible();
   await expect(page.getByLabel('Sensor recording duration')).toHaveValue('15');

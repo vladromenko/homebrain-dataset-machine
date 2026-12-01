@@ -43,7 +43,7 @@ export function RobotViews({overview, session, retain, task, actions, openTask, 
       <TabsContent value="control"><RobotControl key={robot} robot={robot} session={session} retain={retain}
         task={task} actions={actions} openTask={openTask} control={control} onControlView={onControlView}
         controlSession={controlSession} retainControl={retainControl} onView={onView} controlActions={controlActions} view={view}
-        motionReason={overview?.motion_policy?.robots?.[robot]?.reason} onStationaryRecord={()=>choose(robot,'record')}/>
+        motionReason={overview?.motion_policy?.robots?.[robot]?.motion_allowed===false?overview.motion_policy.robots[robot].reason:null} onStationaryRecord={()=>choose(robot,'record')}/>
         <details><summary>Robot capabilities & native recovery</summary><Capability robot={robot} capability={capability}/></details></TabsContent>
       <TabsContent value="sensors"><Sensors robot={robot} capability={capability} charging={overview?.motion_policy?.robots?.[robot]?.motion_allowed===false}/></TabsContent>
       <TabsContent value="simulation"><Simulation key={robot} robot={robot}/></TabsContent>

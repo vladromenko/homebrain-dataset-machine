@@ -21,6 +21,8 @@ async def decorate(lab, session):
         session['readiness']['native_control_active'] = bool(observed.get('teleoperation',{}).get('active') or observed.get('recording',{}).get('active'))
         session['readiness']['input_mode'] = entry.get('input_mode') if entry else observed.get('teleoperation',{}).get('input_mode')
         session['readiness']['manual'] = observed.get('manual') or session['readiness'].get('manual')
+    else:
+        session['readiness']['native_control_active'] = bool(observed.get('armed') if robot=='rosmaster' else observed.get('thread_active'))
     return session
 
 

@@ -11,8 +11,9 @@ export function useOverview() {
   }, []);
   useEffect(() => {
     refresh();
+    window.addEventListener('homebrain-motion-policy-changed',refresh);
     const timer = setInterval(refresh, 4000);
-    return () => clearInterval(timer);
+    return () => {clearInterval(timer);window.removeEventListener('homebrain-motion-policy-changed',refresh);};
   }, [refresh]);
   return { overview, error, setError };
 }

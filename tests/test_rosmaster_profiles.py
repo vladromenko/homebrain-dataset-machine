@@ -9,6 +9,7 @@ import pytest
 
 from homebrain.native_adapters.control import Controls
 from homebrain.native_adapters.rosmaster_input import channels, mask
+from evaluation.motion_policy_fixture import policy
 
 INPUT = dict(kind='input', drive=[1, -1, .5], arm=[.3, -.2, 1], pitch=.4, roll=-.5, grip=1, slow=True)
 
@@ -51,7 +52,7 @@ def test_mask_keeps_allowed_values_and_removes_forbidden_channels(selected, actu
 
 def test_transport_masks_actual_native_profile_without_changing_stop():
     transport = SimpleNamespace(send=AsyncMock())
-    controls = Controls(SimpleNamespace())
+    controls = Controls(SimpleNamespace(native=SimpleNamespace(request=AsyncMock(return_value=policy()))))
     entry = {'native': transport, 'rosmaster_profile': 'rosmaster_manual', 'state': {'session_profile': 'rosmaster_dock'}}
     asyncio.run(controls.input({'robot_id': 'rosmaster'}, entry, INPUT))
     packet = json.loads(transport.send.await_args.args[0])
@@ -64,7 +65,7 @@ def test_enable_target_masks_before_native_ack_and_old_readback():
     session = {'session_id': 'fixture', 'robot_id': 'rosmaster'}
     entry = {'last_packet': time.monotonic(), 'native': SimpleNamespace(), 'state': {'session_profile': 'rosmaster_dock'}}
     lab = SimpleNamespace(journal=SimpleNamespace(profile=Mock()))
-    lab.native = SimpleNamespace(request=AsyncMock(side_effect=[{'generation': 3}, {'status': 'accepted'}]))
+    lab.native = SimpleNamespace(request=AsyncMock(side_effect=[policy(),{'generation': 3}, {'status': 'accepted'}]))
     controls = Controls(lab); controls.connections['fixture'] = entry
     packets = []
     async def sent(raw):

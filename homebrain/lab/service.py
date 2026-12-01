@@ -27,7 +27,7 @@ class Lab:
         self.workers = set()
 
     async def overview(self):
-        studio, explorer = await asyncio.gather(self.native.observed("studio"), self.native.observed("explorer"))
+        studio, explorer, policy = await asyncio.gather(self.native.observed("studio"), self.native.observed("explorer"), motion_policy(self))
         projects = [catalog.descriptor()]
         registration = self.swarm.registration()
         if registration:
@@ -36,7 +36,7 @@ class Lab:
             except (OSError, ValueError, TimeoutError) as error:
                 registration = {**registration, 'unavailable': str(error)}
         return {"contract_version": "homebrain.lab.v1", "projects": projects,
-            'motion_policy':motion_policy(self.config),
+            'motion_policy':policy,
             "robots": catalog.capabilities(studio["data"], explorer["data"]),
             "sessions": self.journal.sessions(), "native": {"studio": studio, "explorer": explorer},
             "project_handover": {"smart_swarm": bool(registration), 'error': (registration or {}).get('unavailable')},

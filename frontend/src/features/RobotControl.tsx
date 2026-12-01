@@ -21,7 +21,7 @@ export function RobotControl({robot, session, retain, task, actions, openTask, c
   const [inputMode,setInputMode]=useInputMode(active);
   const [datasetChoice,setDatasetChoice]=useState<any>();
   const start = useStartControl(robot, active, retainControl||retain, control,inputMode,datasetChoice);
-  const running = !motionReason&&active && ['enabled', 'starting', 'recording'].includes(active.state);
+  const running = !motionReason&&active&&active.readiness?.native_control_active!==false&&['enabled', 'starting', 'recording'].includes(active.state);
   const blocked = (!active && blocksNewControl(session)) || ['incomplete','unknown'].includes(active?.state);
   return <section className="operator-workspace" aria-label={`${robot.toUpperCase()} physical control`}>
     <div className="operator-bar"><div><h2>{robot.toUpperCase()} control</h2>

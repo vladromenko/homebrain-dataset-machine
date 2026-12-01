@@ -108,7 +108,6 @@ def lidar_state(state:str):
 
 @app.post('/fixture/reset')
 async def reset():
-    lab.config['motion_inhibited_robots']=[]
     lab.fixture_recovery.cancel()
     workers=list(lab.workers)
     for worker in workers:worker.cancel()
@@ -131,7 +130,15 @@ async def reset():
 
 @app.post('/fixture/charging')
 def charging():
-    lab.config['motion_inhibited_robots']=['rosmaster','tank']
+    lab.native.motion_states={'tank':'charging','rosmaster':'charging'}
+    return {'physical':False,'scope':'Outbound-network-denied browser fixture only'}
+
+
+@app.post('/fixture/motion-policy/{robot}/{state}')
+def motion_policy(robot:str,state:str):
+    assert robot in ('tank','rosmaster') and state in ('charging','released','unavailable')
+    lab.native.motion_policy_unavailable=state=='unavailable'
+    if state!='unavailable':lab.native.motion_states[robot]=state
     return {'physical':False,'scope':'Outbound-network-denied browser fixture only'}
 
 

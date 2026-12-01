@@ -1,0 +1,80 @@
+{
+  "schema": "homebrain.native-motion-policy-read-count.v1",
+  "source": "synthetic_test",
+  "test_only": true,
+  "physical_acceptance": false,
+  "scope": "Actual Controls adapter with inert AsyncMock Native.request. Counts are adapter request invocations, not measured network latency or robot movement.",
+  "base_revision": "f451cd4368c795f6b35aedadeb4e7f1ea51e8fcf",
+  "after_control_source_sha256": "8a91f26dee7d98cac2e0bfd59ccfe91940f45811abad0eabd32bce81b8651e82",
+  "before": [
+    {
+      "robot": "tank",
+      "kind": "key",
+      "intermediate_packets": 50,
+      "initial_reads": 1,
+      "reads_after_intermediate": 51,
+      "additional_intermediate_reads": 50,
+      "reads_after_next_heartbeat": 52,
+      "forwarded_packets": 50,
+      "policy_change_detected": true
+    },
+    {
+      "robot": "rosmaster",
+      "kind": "input",
+      "intermediate_packets": 50,
+      "initial_reads": 1,
+      "reads_after_intermediate": 51,
+      "additional_intermediate_reads": 50,
+      "reads_after_next_heartbeat": 52,
+      "forwarded_packets": 50,
+      "policy_change_detected": true
+    },
+    {
+      "robot": "rosmaster",
+      "kind": "native_action",
+      "intermediate_packets": 50,
+      "initial_reads": 1,
+      "reads_after_intermediate": 51,
+      "additional_intermediate_reads": 50,
+      "reads_after_next_heartbeat": 52,
+      "forwarded_packets": 50,
+      "policy_change_detected": true
+    }
+  ],
+  "after": [
+    {
+      "robot": "tank",
+      "kind": "key",
+      "intermediate_packets": 50,
+      "initial_reads": 1,
+      "reads_after_intermediate": 1,
+      "additional_intermediate_reads": 0,
+      "reads_after_next_heartbeat": 2,
+      "forwarded_packets": 50,
+      "policy_change_detected": true
+    },
+    {
+      "robot": "rosmaster",
+      "kind": "input",
+      "intermediate_packets": 50,
+      "initial_reads": 1,
+      "reads_after_intermediate": 1,
+      "additional_intermediate_reads": 0,
+      "reads_after_next_heartbeat": 2,
+      "forwarded_packets": 50,
+      "policy_change_detected": true
+    },
+    {
+      "robot": "rosmaster",
+      "kind": "native_action",
+      "intermediate_packets": 50,
+      "initial_reads": 1,
+      "reads_after_intermediate": 1,
+      "additional_intermediate_reads": 0,
+      "reads_after_next_heartbeat": 2,
+      "forwarded_packets": 50,
+      "policy_change_detected": true
+    }
+  ],
+  "preserved": "Native guards, explicit admission fresh read, initial missing-policy fail-closed read, STOP and existing heartbeat frequency unchanged."
+}
