@@ -30,6 +30,7 @@ export function useControl(session: Session | null) {
     ws.onclose = () => { proof.current.time = 0; setConnected(false);if(!paused.current&&controlWindowFocused())retry = setTimeout(() => {if(controlWindowFocused())setEpoch(value => value + 1);}, 2000); };
     ws.onmessage = event => { const message = JSON.parse(event.data); if (message.data) {observed.current=message.data;setNative(message.data);manual.current=message.data.manual;ws.dispatchEvent(new Event('homebrain-rosmaster-profile'));}
       if(message.kind==='manual_rearm_required'&&message.input_epoch===proof.current.epoch)window.dispatchEvent(new Event('homebrain-clear-control-inputs'));
+      if(message.kind==='motion_policy_changed'){proof.current.time=0;window.dispatchEvent(new Event('homebrain-clear-control-inputs'));window.dispatchEvent(new Event('homebrain-motion-policy-changed'));}
       if(message.kind==='control_released'){paused.current=true;setReleased(true);proof.current.time=0;}
       if (message.kind === 'browser_lease') proof.current = {time: message.focused ? Date.now() : 0, epoch: message.input_epoch,window:message.input_window||''}; };
     const cleanupManual=session.robot_id==='so101'?installSo101Input(ws,precision,()=>({session:snapshot.current,manual:manual.current||snapshot.current?.readiness.manual,proof:proof.current})):()=>{};
@@ -38,7 +39,7 @@ export function useControl(session: Session | null) {
   }, [session?.session_id, epoch,focused]);
   function send(packet: unknown) { if((packet as any)?.kind==='native_action')releaseControlEditor();if (socket.current?.readyState === WebSocket.OPEN) socket.current.send(JSON.stringify(packet)); }
   return { native,rosmaster:rosmasterAccess(session,native), connected, send,released,reconnect:()=>{paused.current=false;setEpoch(value=>value+1);},handoff:()=>{socket.current?.dispatchEvent(new Event('homebrain-clear-inputs'));send({kind:'handoff'});}, clear: () => socket.current?.dispatchEvent(new Event('homebrain-release')), clearInputs: () => socket.current?.dispatchEvent(new Event('homebrain-clear-inputs')),
-    ready: () => controlWindowFocused() && socket.current?.readyState === WebSocket.OPEN && Date.now() - proof.current.time < 500 ? proof.current.epoch : null,
+    ready: () => controlWindowFocused() && observed.current.read_only!==true && socket.current?.readyState === WebSocket.OPEN && Date.now() - proof.current.time < 500 ? proof.current.epoch : null,
     screenKey: (code: string, pressed: boolean) => {if(pressed)releaseControlEditor();socket.current?.dispatchEvent(new CustomEvent('homebrain-screen-key', {detail: {code, pressed}}));},
     manualKey:(joint:string,direction:number,pressed:boolean)=>{if(pressed)releaseControlEditor();socket.current?.dispatchEvent(new CustomEvent('homebrain-manual-input',{detail:{joint,direction,pressed,source:`screen:${joint}:${direction}`}}));},
     setPrecision: (value: boolean) => { precision.current = value; } };
@@ -50,6 +51,7 @@ function keyHandler(state: InputState, send: Send, robot: string) {
     if (pressed && (event.code === 'Escape' || (event.code === 'Space' && !typing()))) {
       event.preventDefault(); state.keys.clear(); state.padBlocked = true; send({ kind:'clear' }); return;
     }
+    if(pressed&&event.repeat&&!state.keys.has(event.code))return;
     if (pressed && (typing() || modal())) { state.locked.add(event.code); return; }
     if (state.locked.has(event.code)) return;
     if (pressed) state.keys.add(event.code);

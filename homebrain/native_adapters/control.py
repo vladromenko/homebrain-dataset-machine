@@ -41,7 +41,7 @@ class Controls:
         finally:
             if self.connections.get(identifier) is entry:
                 self.connections.pop(identifier, None)
-            await self.release(session, entry, reason)
+            await self.release(session, entry, entry.get('release_reason',reason))
 
     async def so101(self, socket, session, entry):
         tasks = [asyncio.create_task(self.browser(socket, session, entry)),
@@ -62,8 +62,7 @@ class Controls:
 
     async def mobile(self, socket, session, entry):
         robot = session["robot_id"]
-        from ..lab.motion_policy import reason
-        if reason(getattr(self.lab,'config',{}),robot):
+        if not await self.motion_input(session,entry):
             return await self.stationary(socket,session,entry)
         path = "/api/lab/control" if robot == "tank" else "/api/rosmaster/console/ws"
         async with connect("ws://127.0.0.1:8030"+path, origin="http://127.0.0.1:8030", max_size=4_000_000) as downstream:
@@ -84,6 +83,7 @@ class Controls:
         status=await self.lab.native.request('explorer',path)
         if session['robot_id']=='tank':
             status={'observation':status.get('robots',{}).get('tank'),'robot_id':'tank','read_only':True}
+        status={**status,'robot_id':session['robot_id'],'read_only':True}
         await socket.send_json({'kind':'native_status','data':status,'owner':None})
         await self.browser(socket,session,entry)
 
@@ -121,6 +121,7 @@ class Controls:
                 await self.manual(socket,session,entry,packet)
             else:
                 raise ValueError("Unsupported direct control packet")
+            if await self.policy_change(socket,entry):return
             from .so101_input import window
             await socket.send_json({'kind':'browser_lease','focused':time.monotonic()-entry['last_packet']<.7,
                                     'input_epoch':entry['input_epoch'],'input_window':window(entry)})
@@ -139,9 +140,7 @@ class Controls:
         await socket.send_json({'kind':'native_status','data':status})
 
     async def input(self, session, entry, packet):
-        from ..lab.motion_policy import reason
-        if reason(getattr(self.lab,'config',{}),session['robot_id']):
-            return
+        if not await self.motion_input(session,entry):return
         downstream = entry["native"]
         if downstream is None:
             if packet['kind']=='clear_inputs':
@@ -167,10 +166,30 @@ class Controls:
             allowed = mask(packet, entry)
             await downstream.send(json.dumps(allowed))
 
+    async def motion_input(self,session,entry):
+        from ..lab.motion_policy import reason, MOBILE
+        if session['robot_id'] not in MOBILE:return True
+        message=await reason(self.lab,session['robot_id'])
+        allowed=message is None
+        previous=entry.setdefault('motion_allowed',allowed)
+        entry['motion_reason']=message
+        if previous!=allowed:
+            entry.update(motion_allowed=allowed,motion_policy_changed=True)
+            return False
+        return allowed
+
+    async def policy_change(self,socket,entry):
+        if not entry.pop('motion_policy_changed',False):return False
+        entry.update(last_packet=0,input_epoch=uuid.uuid4().hex,release_reason='native_motion_policy_changed')
+        await socket.send_json({'kind':'motion_policy_changed','motion_allowed':entry['motion_allowed'],
+            'reason':entry['motion_reason'],'requires_explicit_enable':True})
+        await socket.close(code=4400,reason='Native motion policy changed; explicit Start required')
+        return True
+
     async def command(self, session, packet):
         from ..lab.motion_policy import require_motion
         if packet['action'] not in ('stop','release_control','record_finish'):
-            require_motion(getattr(self.lab,'config',{}),session['robot_id'])
+            await require_motion(self.lab,session['robot_id'])
         entry = self.require(session)
         if entry["native"] is None:
             raise ValueError("Native mobile connection is unavailable")

@@ -5,12 +5,14 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 from homebrain.native_adapters.control import Controls
+from .motion_policy_fixture import policy as fixture_motion_policy
 
 
 class FixtureNative:
     def __init__(self):
         self.calls=[];self.controlled=False;self.recording=False;self.finished=False;self.owner=None;self.active_operation=None;self.generation=7
         self.lidar_state='fresh'
+        self.motion_states={'tank':'released','rosmaster':'released'};self.motion_policy_unavailable=False
         self.input_mode=None;self.manual_sequence=-1;self.require_neutral=False
         self.dataset_catalog=fixture_recording_datasets();self.dataset_id='ds_'+'a'*16
         self.mobile_sequence=0;self.archives=[];self.collections={};self.operations={}
@@ -39,6 +41,9 @@ class FixtureNative:
         return self.explorer_request(path,body)
 
     def explorer_request(self,path,body=None):
+        if path=='/api/lab/motion-policy':
+            if self.motion_policy_unavailable:raise OSError('Nonphysical native policy unavailable')
+            return fixture_motion_policy(self.motion_states)
         if path=='/api/health': return {'armed':bool(self.mobile['robot']) and self.controlled,'session':{'thread_active':bool(self.mobile['robot']) and self.controlled},'jobs':[],'compute_job':None}
         if path=='/api/lab/rosmaster/status':return self.mobile_status('rosmaster')
         if path=='/api/lab/status':return self.mobile_status('tank')
@@ -207,10 +212,15 @@ class FixtureControls(Controls):
         if self.tasks:await asyncio.wait_for(asyncio.gather(*list(self.tasks),return_exceptions=True),2)
 
     async def mobile(self,socket,session,entry):
+        if not await self.motion_input(session,entry):return await self.stationary(socket,session,entry)
         entry['owner']='fixture-owner-'+session['session_id']
         if not self.lab.native.controlled:self.lab.native.owner=entry['owner']
         entry['native']=SimpleNamespace(send=lambda raw:self.packet(raw,session['robot_id'],entry['owner']),
             close=lambda:self.closed(session['robot_id'],entry['owner']))
+        status=self.lab.native.mobile_status(session['robot_id'])
+        entry['state']=({'session_profile':status['recording'].get('profile'),'enabled':status['armed'],'arm_mode':'cartesian'}
+            if session['robot_id']=='rosmaster' else status)
+        await socket.send_json({'kind':'native_status','data':entry['state'],'owner':entry['owner']})
         await self.browser(socket,session,entry)
 
     async def packet(self,raw,robot,owner):

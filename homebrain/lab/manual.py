@@ -19,7 +19,7 @@ async def select(lab, robot):
 
 async def enable(lab, session, arguments):
     from .motion_policy import require_motion
-    require_motion(lab.config,session['robot_id'])
+    await require_motion(lab,session['robot_id'])
     from .transitions import state
     entry = lab.controls.require(session)
     input_epoch(arguments,entry)
@@ -51,7 +51,7 @@ async def enable(lab, session, arguments):
 
 async def prepare_recording(lab, session, arguments):
     from .motion_policy import require_motion
-    require_motion(lab.config,session['robot_id'])
+    await require_motion(lab,session['robot_id'])
     from .storage import require
     session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     from . import catalog

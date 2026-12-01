@@ -29,7 +29,7 @@ def card(session):
 
 async def prepare(lab, session, arguments):
     from .motion_policy import require_motion
-    require_motion(lab.config,session['robot_id'])
+    await require_motion(lab,session['robot_id'])
     from .storage import require
     session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     task = card(session)
@@ -46,7 +46,7 @@ async def prepare(lab, session, arguments):
 
 async def enable(lab, session, arguments):
     from .motion_policy import require_motion
-    require_motion(lab.config,session['robot_id'])
+    await require_motion(lab,session['robot_id'])
     entry = lab.controls.require(session)
     input_epoch(arguments,entry)
     entry["owned"] = True
@@ -88,7 +88,7 @@ async def tank_start(lab, session, recording, arguments):
 
 async def start(lab, session, arguments):
     from .motion_policy import require_motion
-    require_motion(lab.config,session['robot_id'])
+    await require_motion(lab,session['robot_id'])
     from .storage import require
     session['readiness']['storage'] = require(lab,'recording',session['robot_id'])
     geometry = recording_geometry(lab,session)
