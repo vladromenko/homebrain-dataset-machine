@@ -129,12 +129,50 @@ def test_changed_authority_closes_only_the_socket_and_rotates_input_proof(before
     assert asyncio.run(controls.motion_input(session,entry))==(before=='released')
     if after=='unavailable':controls.lab.native.request.side_effect=OSError('Native unavailable')
     else:controls.lab.native.request.return_value=policy(after)
-    asyncio.run(controls.input(session,entry,{'kind':'input','drive':[1,0,0]}))
+    asyncio.run(controls.input(session,entry,{'kind':'heartbeat'}))
     socket=SimpleNamespace(send_json=AsyncMock(),close=AsyncMock())
     assert asyncio.run(controls.policy_change(socket,entry)) is True
     assert entry['last_packet']==0 and entry['input_epoch']!='obsolete'
     assert socket.send_json.await_args.args[0]['requires_explicit_enable'] is True
     socket.close.assert_awaited_once();native.send.assert_not_awaited()
+
+
+@pytest.mark.parametrize('robot,packet',[
+    ('tank',{'kind':'key','key':'up','pressed':True}),
+    ('rosmaster',{'kind':'input','drive':[1,0,0],'arm':[0,0,0],'pitch':0,'roll':0,'grip':0,'slow':True}),
+    ('rosmaster',{'kind':'native_action','action':'arm_mode','mode':'joint'}),
+])
+def test_intermediate_control_packets_add_no_policy_reads_then_heartbeat_rechecks(robot,packet):
+    controls=Controls.__new__(Controls);controls.lab=lab_with(policy('released'))
+    native=SimpleNamespace(send=AsyncMock());session={'robot_id':robot}
+    entry={'native':native,'rosmaster_profile':'rosmaster_manual','state':{},'last_packet':100,'input_epoch':'obsolete'}
+    async def packets():
+        assert await controls.motion_input(session,entry)
+        for _ in range(50):await controls.input(session,entry,packet)
+        assert controls.lab.native.request.await_count==1
+        assert native.send.await_count==50
+        controls.lab.native.request.return_value=policy()
+        await controls.input(session,entry,{'kind':'heartbeat'})
+        assert controls.lab.native.request.await_count==2 and native.send.await_count==50
+        socket=SimpleNamespace(send_json=AsyncMock(),close=AsyncMock())
+        assert await controls.policy_change(socket,entry)
+        assert entry['last_packet']==0 and entry['input_epoch']!='obsolete'
+        assert socket.send_json.await_args.args[0]['requires_explicit_enable']
+        socket.close.assert_awaited_once()
+    asyncio.run(packets())
+
+
+@pytest.mark.parametrize('available',[True,False])
+def test_first_intermediate_packet_without_policy_reads_once_and_fails_closed(available):
+    controls=Controls.__new__(Controls);controls.lab=lab_with(policy('released'))
+    if not available:controls.lab.native.request.side_effect=OSError('Native unavailable')
+    native=SimpleNamespace(send=AsyncMock());entry={'native':native};session={'robot_id':'tank'}
+    async def packets():
+        for _ in range(20):await controls.input(session,entry,{'kind':'key','key':'up','pressed':True})
+    asyncio.run(packets())
+    assert controls.lab.native.request.await_count==1
+    assert entry['motion_allowed'] is available
+    assert native.send.await_count==(20 if available else 0)
 
 
 def test_stop_does_not_depend_on_motion_policy_readback():

@@ -140,7 +140,7 @@ class Controls:
         await socket.send_json({'kind':'native_status','data':status})
 
     async def input(self, session, entry, packet):
-        if not await self.motion_input(session,entry):return
+        if not await self.motion_input(session,entry,refresh=packet['kind']=='heartbeat'):return
         downstream = entry["native"]
         if downstream is None:
             if packet['kind']=='clear_inputs':
@@ -166,9 +166,10 @@ class Controls:
             allowed = mask(packet, entry)
             await downstream.send(json.dumps(allowed))
 
-    async def motion_input(self,session,entry):
+    async def motion_input(self,session,entry,refresh=True):
         from ..lab.motion_policy import reason, MOBILE
         if session['robot_id'] not in MOBILE:return True
+        if not refresh and 'motion_allowed' in entry:return entry['motion_allowed']
         message=await reason(self.lab,session['robot_id'])
         allowed=message is None
         previous=entry.setdefault('motion_allowed',allowed)
