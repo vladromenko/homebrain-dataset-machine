@@ -10,7 +10,7 @@ import {blocksNewControl} from '@/features/controlSession';
 
 export function useOperatorModel() {
  const [page,setPage]=useOperatorPage(); const [chat,setChat]=useState(false);
- const [project,setProject]=useState(()=>taskLink()?.project||'demonstrations');const [group,setGroup]=useState(()=>project==='smart-swarm'?'component_pilot':'');
+ const [project,setProject]=useState(()=>taskLink()?.project||'demonstrations');const [group,setGroup]=useState(()=>project==='smart-swarm'?'motor_development':'');
  const [projectHome,setProjectHome]=useState(true);
  const data=useOverview();const selected=useSession();const target=useSession('homebrain-control-session','homebrain-control-session');
  const [view,setView]=useRestoredView(selected,target);

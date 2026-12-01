@@ -6,7 +6,7 @@ export const names:Record<string,string>={
  start_mobile:'Start mobile evidence',grant_relocation:'Begin relocation',predict:'Seal decision inputs',
  reveal:'Confirm evaluator outcome',close_incomplete:'Retain interrupted attempt',observe_pilot:'Confirm outcome',
  review_pilot:'Validate saved attempt',review:'Review saved evidence',refresh:'Check saved recording',
- replace_attempt:'Prepare replacement attempt',freeze_study:'Freeze qualified study plan',reconcile:'Reconcile native state',
+ review_motor_block:'Review collected block',replace_attempt:'Prepare replacement attempt',freeze_study:'Freeze qualified study plan',reconcile:'Reconcile native state',
 };
 
 export function available(session:any) {
@@ -25,7 +25,7 @@ export function completedComponent(session:any) {
    &&!!ack.session_id&&['starting','preparing','recording'].includes(ack.state);
  });
  const expected=start?.native_acknowledgement.session_id;
- return session.project_state.operator?.task_kind==='component_pilot'&&session.state==='record'
+ return ['component_pilot','motor_demonstration'].includes(session.project_state.operator?.task_kind)&&session.state==='record'
   &&recording.active===false&&recording.state==='stopped'&&Number(recording.completed_in_session)>0
   &&recording.hardware_open!==true&&!(recording.stop_errors||[]).length&&!!dataset&&!!expected
   &&recording.dataset_id===dataset&&recording.session_id===expected&&!!recording.episode_id
@@ -44,7 +44,7 @@ export function actionName(session:any,action:string) {
 }
 
 export function rawLeaderCollection(session:any,inputMode?:string) {
- return session.project_state.operator?.task_kind==='component_pilot'
+ return ['component_pilot','motor_demonstration'].includes(session.project_state.operator?.task_kind)
   &&(inputMode||session.project_state.input_mode||'leader')==='leader';
 }
 
@@ -52,7 +52,7 @@ export function blocked(session:any,action:string,values:any,busy:boolean,inputM
  const authority=session.project_state.operator?.phase_authority;
  if(busy||!action||session.pending_work.length>0&&action!=='reconcile')return 'Waiting for authoritative operation readback.';
  const qualification=session.project_state.input_mode_qualification?.[inputMode||session.project_state.input_mode||'leader'];
- if(action==='start'&&session.project_state.operator?.task_kind==='component_pilot'&&qualification?.current===false&&!rawLeaderCollection(session,inputMode))
+ if(action==='start'&&['component_pilot','motor_demonstration'].includes(session.project_state.operator?.task_kind)&&qualification?.current===false&&!rawLeaderCollection(session,inputMode))
   return qualification.reason_code==='CURRENT_NATIVE_READBACK_REQUIRED'?
    'Studio needs a current native readback for this input mode. The saved calibration is retained. Open the attended station check.':
    qualification.reason||'Complete the current attended check for this input mode before preparing the attempt.';
@@ -71,11 +71,11 @@ export function blocked(session:any,action:string,values:any,busy:boolean,inputM
 export function argumentsFor(action:string,values:any,phase:string,sha:string,session:any,inputMode?:string) {
  const fields=session.project_state.operator?.observation_fields;
  const mode=inputMode||session.project_state.input_mode||'manual';
- if(action==='start'&&session.project_state.operator?.task_kind==='component_pilot')return {input_mode:mode};
+ if(action==='start'&&['component_pilot','motor_demonstration'].includes(session.project_state.operator?.task_kind))return {input_mode:mode};
  if(action==='start_recording')return {explicit_user_start:true,...(session.robot_id==='so101'?{input_mode:mode}:{})};
  if(action==='begin_attended_check')return {input_mode:mode};
  if(action==='stop_recording')return {explicit_user_stop:true};
- if(action==='replace_attempt')return {reason_code:'technical_invalidity'};
+ if(action==='replace_attempt')return {reason_code:session.project_state.operator?.task_kind==='motor_demonstration'&&session.state==='complete'&&session.project_state.operator?.observed_outcome?.outcome!=='placement_succeeded'?'motor_development_retry':'technical_invalidity'};
  if(action==='confirm_attended_check')return {framing_tracking_stop_confirmed:values.attended===true,input_mode:mode};
  if(action==='reveal')return {outcome:values.terminal||'unknown',relations_preserved:values.preserved===true};
  if(action==='close_incomplete')return {reason:values.reason.trim()};

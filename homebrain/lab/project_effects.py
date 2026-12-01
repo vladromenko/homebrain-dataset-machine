@@ -7,7 +7,7 @@ def key(geometry):
 
 def component(session):
     kind=session.get('project_state',{}).get('operator',{}).get('task_kind')
-    return kind in ('component_pilot','technical_hardware_check') if kind else session['task_id'].startswith('component-pilot-')
+    return kind in ('component_pilot','technical_hardware_check','motor_demonstration') if kind else session['task_id'].startswith('component-pilot-')
 
 
 def reviewed(geometry):
@@ -18,7 +18,7 @@ def raw_leader_capture(session):
     state=session.get('project_state',{})
     kind=state.get('operator',{}).get('task_kind')
     return (session.get('project_id')=='smart-swarm' and session.get('robot_id')=='so101'
-            and session.get('task_id','').startswith('component-pilot-') and kind in (None,'component_pilot')
+            and (kind=='motor_demonstration' or session.get('task_id','').startswith('component-pilot-') and kind in (None,'component_pilot'))
             and state.get('input_mode')=='leader' and state.get('input_mode_bound') is True)
 
 
