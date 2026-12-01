@@ -11,9 +11,11 @@ async def control(lab, request):
     require_target(session,request.action)
     if session['revision'] != request.expected_revision:
         raise ValueError('Project revision changed; refresh before acting')
+    native = await lab.native.request('studio','/api/lab/status')
+    if request.action == 'finish_recording' and native['recording'].get('active') is False:
+        return saved_finish(lab,session,native)
     entry = lab.controls.require(session)
     input_epoch(request.arguments,entry)
-    native = await lab.native.request('studio','/api/lab/status')
     if request.action == 'enable_control':
         return await enable(lab,session,entry,native,request.arguments)
     dataset = session['native_ids'].get('studio_dataset_id') or session['readiness'].get('component',{}).get('native_dataset_id')
@@ -26,6 +28,24 @@ async def control(lab, request):
         await lab.controls.record_permit(session,native,dataset,request.arguments)
         return
     finish(lab,session,native,dataset)
+
+
+def saved_finish(lab, session, native):
+    recording=native['recording']
+    dataset=session['native_ids'].get('studio_dataset_id')
+    episode=recording.get('last_episode') or {}
+    starts=[row.get('native_acknowledgement',{}) for row in session['project_state'].get('homebrain_operations',[])
+            if row.get('status')=='accepted']
+    owned=any(row.get('active') is True and row.get('dataset_id')==dataset
+              and row.get('session_id')==recording.get('session_id') for row in starts)
+    if (not owned or recording.get('dataset_id')!=dataset or recording.get('hardware_open') is not False or recording.get('stop_errors')
+            or recording.get('state')!='stopped' or episode.get('status')!='complete'
+            or episode.get('dataset_id')!=dataset or episode.get('session_id')!=recording.get('session_id')
+            or not recording.get('episode_id') or recording['episode_id']!=episode.get('episode_id')
+            or not isinstance(episode.get('frames'),int) or episode['frames']<=0):
+        raise PermissionError('The completed native save does not match this attempt and its accepted Start')
+    lab.journal.profile('finalize:'+session['session_id'],{'dataset_id':dataset,
+        'session_id':recording['session_id'],'episode_id':recording['episode_id'],'finish_intent':True})
 
 
 async def enable(lab, session, entry, native, arguments):
