@@ -205,7 +205,8 @@ async def guard(request, call_next):
     if origin and origin != str(request.base_url).rstrip("/") and not (handoff and origin == "null"):
         return JSONResponse({"error":"Cross-origin request denied"},403)
     public = request.url.path in ("/","/lab","/station","/pair","/legacy","/api/login","/api/health","/api/launcher/handoff") or request.url.path.startswith(("/static/","/lab-assets/"))
-    if request.method == 'GET' and request.url.path in ('/lab', '/station') and not browser_auth.authorized(request.headers.get('authorization',''), request.cookies.get('homebrain','')):
+    browser_entry = request.method == 'GET' and request.url.path in ('/lab', '/station') and 'text/html' in request.headers.get('accept','').lower()
+    if browser_entry and not browser_auth.authorized(request.headers.get('authorization',''), request.cookies.get('homebrain','')):
         from urllib.parse import quote
         destination = request.url.path + ('?' + request.url.query if request.url.query else '')
         return RedirectResponse('/pair?return_to=' + quote(destination, safe=''), status_code=303)
