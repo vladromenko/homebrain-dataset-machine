@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 SUFFIXES = {'.py', '.md', '.rst', '.txt', '.toml', '.json', '.yaml', '.yml', '.ts', '.tsx'}
-EXCLUDED = {'runtime', 'local-data', 'datasets', 'node_modules', '.venv', 'data', 'work', 'secrets'}
+EXCLUDED = {'runtime', 'local-data', 'datasets', 'node_modules', '.venv', 'data', 'work', 'secrets', 'archive', 'archives'}
 
 
 def sources(root):
