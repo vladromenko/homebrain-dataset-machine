@@ -1,5 +1,5 @@
 {
-  "status": "frozen_until_so101_incident_qualified",
+  "status": "productive_collection_and_deadline_science_priority",
   "items": {
     "observed_unix_s": 1795963032.9770823,
     "completion": {
@@ -8,22 +8,22 @@
       "ROSMASTER": "inert_agent_restored_fresh_camera_physical_checks_pending",
       "Tank": "online_fresh_observer_preview_and_scan_verified_no_motion",
       "assistant": "typed_guidance_memory_background_166_tests_passed_inference_pool_fenced",
-      "Smart_Swarm": "manual_mode_and_staged_workflow_software_ready_station_sightlines_pending",
+      "Smart_Swarm": "productive native motor intake; existing3 trainG01 admitted after current user annotation; Mac route acceptance pending",
       "training": "ACT_and_evidence_technical_pause_resume_passed_real_motor_requires_10_train_groups_and_validation",
       "SmolVLA": "software_shape_fixed_training_feasibility_blocked_by_preserved_8GiB_reserve"
     },
     "physical_blockers": [
-      "SO101 manual arm+gripper movement/STOP then one saved/reviewed attempt and one interruption",
-      "ROSMASTER current camera points at floor/cabinet/chair; relevant tabletop positions absent; reorient existing floor camera toward marked table edge and recheck actual sightline",
-      "Tank preview source current but full table sightline requires operator setup check",
-      "Recording versus assistant physical concurrency comparison and real tablet audio/touch pending"
+      "Actual selected Mac-browser Control→Record→Finish→Replay→Next validation remains required",
+      "Historical attendance/charging is not a current physical measurement; consolidate needed physical actions after preparation",
+      "Mobile viewpoint and driver stability remain local checks; tabletop visibility cannot be inferred from fresh floor images"
     ],
-    "next_collection_task": "Smart Swarm / SO101 component placement 1 of 4; development technical pilot only"
+    "next_collection_task": "motor-train-g02-t01; native Physical Leader motor development; remaining27train+6validation"
   },
   "media_and_archive_preferences": {
     "recorded_unix_s": 1795973734.045171,
     "archive": "Keep unused generated intermediates in a separate archive folder; preserve live sources, calibration, native data and recovery configuration.",
     "media": "If a restarted algorithm produces current images or GIFs, use them in place of corresponding existing illustrations without comparative or replacement wording; preserve prior assets in archive.",
     "scope": "Conditional media replacement does not request a model experiment or change the active SO101 incident scope."
-  }
+  },
+  "deadline_scope": "1December consolidated instruction: finite RSS/HRI diagnostic comparisons allowed; no broad laboratory migration, new scenes/LLM/firmware, or public manuscripts"
 }
