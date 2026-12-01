@@ -13,7 +13,24 @@ export function available(session:any) {
  return session.permitted_actions.filter((name:string)=>names[name]
   && !(name==='start_recording'&&session.recording.active)
   && !(['finish_recording','stop_recording'].includes(name)&&!session.recording.active
-    && !(name==='finish_recording'&&interruptedTechnical(session))));
+    && !(name==='finish_recording'&&(interruptedTechnical(session)||completedComponent(session)))));
+}
+
+export function completedComponent(session:any) {
+ const recording=session.recording||{},episode=recording.last_episode||{};
+ const dataset=session.native_ids?.studio_dataset_id;
+ const start=(session.project_state.homebrain_operations||[]).find((operation:any)=>{
+  const ack=operation.native_acknowledgement||{};
+  return operation.status==='accepted'&&ack.active===true&&ack.dataset_id===dataset
+   &&!!ack.session_id&&['starting','preparing','recording'].includes(ack.state);
+ });
+ const expected=start?.native_acknowledgement.session_id;
+ return session.project_state.operator?.task_kind==='component_pilot'&&session.state==='record'
+  &&recording.active===false&&recording.state==='stopped'&&Number(recording.completed_in_session)>0
+  &&recording.hardware_open!==true&&!(recording.stop_errors||[]).length&&!!dataset&&!!expected
+  &&recording.dataset_id===dataset&&recording.session_id===expected&&!!recording.episode_id
+  &&episode.episode_id===recording.episode_id&&episode.dataset_id===dataset&&episode.session_id===expected
+  &&episode.status==='complete'&&Number(episode.frames)>0;
 }
 
 export function interruptedTechnical(session:any) {
