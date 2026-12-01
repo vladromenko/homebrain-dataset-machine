@@ -76,12 +76,24 @@ async def studio_saving(lab,session):
     lab.controls.leases.complete(session['session_id'])
     session['receipts'].append(receipt)
     session['native_ids']['episode_id']=receipt['native_episode']['episode_id']
+    if ordinary_demonstration(session):
+        state(session,'saved','Raw episode saved. Review the observed outcome or record the next attempt. '
+              'Native validation has not run; use Retry validation after collecting the batch.',
+              ['confirm_outcome','retry_validation'])
+        return
     job=await lab.studio.validate(session)
     session['pending_work']=[{'kind':'native_validation','native_job':job}]
     if job.get('unknown'):
         state(session,'needs_review',job['message'],['retry_validation'])
         return
     state(session,'checking','Raw data saved. Native validation is running.',[])
+
+
+def ordinary_demonstration(session):
+    from .catalog import tasks
+    return (session['project_id']=='demonstrations' and session['robot_id']=='so101'
+            and any(task['task_id']==session['task_id'] and task['dataset_intent']=='human_motor_demonstration'
+                    for task in tasks()))
 
 
 async def validation(lab, session, observed):
