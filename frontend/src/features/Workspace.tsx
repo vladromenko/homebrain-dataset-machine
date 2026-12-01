@@ -30,7 +30,7 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
       <h1>{task?.title || session.task_id}</h1>
     </div><Diagnostics session={session}/></div>
     {session.project_state.operator?<ProjectWorkflow {...{session,onSelectTask,busy}}/>:<Journey session={session}/>}
-    {session.project_state.operator&&session.project_state.operator.task_kind!=='technical_hardware_check'&&<Progress project={session.project_id} scope={session.project_state.operator.task_kind==='station'?'component_pilot':session.project_state.operator.task_kind} revision={session.revision}/>}
+    {session.project_state.operator&&session.project_state.operator.task_kind!=='technical_hardware_check'&&<Progress project={session.project_id} scope={session.project_state.operator.task_kind==='station'?'component_pilot':session.project_state.operator.task_kind==='motor_demonstration'?'motor_development':session.project_state.operator.task_kind} revision={session.revision}/>}
     <Card className="instruction"><div><span className="eyebrow">CURRENT INSTRUCTION</span>
       <h2>{session.instruction}</h2>
       <p>{session.robot_id.toUpperCase()} · {task?.control_profile || 'Project native profile'} ·
@@ -41,7 +41,7 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
     </div>}
     <ViewpointReview session={session} task={task} onAction={onAction} busy={busy}/>
     <RecordingStatus session={session}/><CameraGrid session={session} task={task}/>
-    {session.robot_id==='so101'&&['station','component_pilot'].includes(session.project_state.operator?.task_kind)&&!controlPermitted(session)&&
+    {session.robot_id==='so101'&&['station','component_pilot','motor_demonstration'].includes(session.project_state.operator?.task_kind)&&!controlPermitted(session)&&
       <PreparationInputMode {...{session,inputMode,setInputMode,busy}}/>}
     <div className="workspace-bottom"><Setup task={task}/>{controlPermitted(session)?<ControlCard {...{session,control,inputMode,setInputMode,busy}}/>:<Card><p>No new motion in this phase. Wait for native save and STOP readback. STOP remains available.</p></Card>}</div>
     {session.robot_id==='so101'&&session.project_id==='demonstrations'&&task?.dataset_intent==='human_motor_demonstration'&&
@@ -72,7 +72,7 @@ function PreparationInputMode({session,inputMode,setInputMode,busy}:any) {
 }
 
 function projectControlReason(session:any,control:any,inputMode?:string) {
- if(session.project_state.operator?.task_kind==='component_pilot'&&session.project_state.input_mode_bound===false)return 'Prepare this pilot in the selected input mode before Start control.';
+ if(['component_pilot','motor_demonstration'].includes(session.project_state.operator?.task_kind)&&session.project_state.input_mode_bound===false)return 'Prepare this pilot in the selected input mode before Start control.';
  if(!Number.isInteger(session.readiness.native_stop_generation))return 'Waiting for the native STOP generation before Start control.';
  if(!control.connected||!control.ready?.())return 'Keep this workspace focused and wait for its control lease before Start control.';
  const capabilities=control.native?.manual||session.readiness.manual;
@@ -161,7 +161,7 @@ export function ViewpointReview({session, task, onAction, busy}: any) {
   const geometry = session.project_state.overview_geometry || {};
   useEffect(()=>setChecked(false),[geometry.revision,geometry.change_id]);
   if(session.project_id==='demonstrations'&&session.robot_id==='so101'&&task?.dataset_intent==='human_motor_demonstration')return null;
-  const pilot=['component_pilot','technical_hardware_check'].includes(session.project_state.operator?.task_kind)||session.task_id.startsWith('component-pilot-');
+  const pilot=['component_pilot','technical_hardware_check','motor_demonstration'].includes(session.project_state.operator?.task_kind)||session.task_id.startsWith('component-pilot-');
   if ((session.robot_id!=='so101' && session.project_id!=='smart-swarm') || !geometry.requires_recheck ||
     (geometry.generic_reviewed_revision === geometry.revision && geometry.generic_reviewed_change_id === geometry.change_id)) return null;
   return <Card className="settings-card"><h3>Workspace references need recheck</h3>

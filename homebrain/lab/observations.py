@@ -20,6 +20,8 @@ def install(api, lab):
     install_lidar(api, lab)
     from .studio_preview import install as install_preview
     install_preview(api,lab)
+    from .motor_card_views import install as install_motor_views
+    install_motor_views(api,lab)
     @api.get('/api/lab/v1/sensors')
     async def sensors():
         value = await lab.native.observed('explorer', '/api/fleet/live')

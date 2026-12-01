@@ -46,6 +46,20 @@ def test_unreviewed_prepared_leader_reaches_existing_native_boundary_and_keeps_p
     assert lab.journal.operations(session['session_id'])[0]['receipts']==[receipt]
 
 
+def test_productive_motor_capture_uses_same_native_owner_without_scientific_promotion(raw_pilot):
+    lab,session,geometry,request=raw_pilot
+    session['task_id']='motor-train-g02-t01'
+    session['project_state']['operator']['task_kind']='motor_demonstration'
+    lab.journal.save_session(session)
+    request=request.model_copy(update={'target_id':session['task_id']})
+    result=asyncio.run(lab.action(request))
+    assert result['status']=='accepted'
+    lab.project_control.assert_awaited_once_with(request,session)
+    assert result['receipts'][0]['motor_training_eligible'] is False
+    assert result['receipts'][0]['scientific_station_qualification'] is False
+    assert lab.journal.profile('camera_geometry')==geometry
+
+
 @pytest.mark.parametrize('change',[{'input_mode':'manual'},{'input_mode_bound':False},
     {'kind':'technical_hardware_check'},{'kind':'distributed_story'},{'robot_id':'tank'},
     {'task_id':'development-1'},{'project_id':'demonstrations'}])

@@ -16,18 +16,23 @@ export function rememberTaskLink(snapshot:any) {
 }
 
 export function useTaskLink({selected,target,overview,select,resume,setError}:any) {
- const opening=useRef(false),opened=useRef(false),attempts=useRef(0);
+ const retry=useRef({key:'',opening:false,opened:false,after:0});
  useEffect(()=>{
   const link=taskLink();
-  if(opening.current||opened.current||attempts.current>=2||!link||!selected.loaded||!target.loaded||!overview)return;
+  if(!link||!selected.loaded||!target.loaded||!overview)return;
+  const key=link.project+'/'+link.task;
+  if(retry.current.key!==key)retry.current={key,opening:false,opened:false,after:0};
+  const state=retry.current;
+  if(state.opening||state.opened||Date.now()<state.after)return;
   const studio=overview.native?.studio?.data||{};
   const explorer=overview.native?.explorer?.data||{};
   const active=studio.recording?.active||studio.teleoperation?.active||explorer.collector?.active||explorer.control?.active;
-  if(active){setError('A native operation is active. Finish or stop it before opening the linked task.');return;}
   const retained=[selected.session,...(overview.sessions||[])].find(value=>value?.project_id===link.project&&value.task_id===link.task);
-  opening.current=true;attempts.current++;
+  if(active&&!retained){setError('A native operation is active. Finish or stop it before opening a different linked task.');return;}
+  state.opening=true;
   Promise.resolve(retained?resume(retained):select({project_id:link.project,task_id:link.task}))
-   .then(success=>{opened.current=success===true;})
-   .finally(()=>{opening.current=false;});
+   .then(success=>{state.opened=success===true;})
+   .catch(error=>setError(String(error)))
+   .finally(()=>{state.opening=false;state.after=Date.now()+2000;});
  },[selected.loaded,target.loaded,overview]);
 }
