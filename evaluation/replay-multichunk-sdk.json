@@ -1,0 +1,38 @@
+{
+  "scope": "Actual installed Rerun0.44 SDK and official CLI readback of synthetic finalized MCAP chunks only; no native capture/service/UI action",
+  "source": "synthetic_test",
+  "recordings": 1,
+  "message_log_time": [
+    "1970-01-01T00:00:01",
+    "1970-01-01T00:00:02"
+  ],
+  "original_payloads": [
+    {
+      "f": 1,
+      "e": "A"
+    },
+    {
+      "f": 2,
+      "e": "B"
+    }
+  ],
+  "source_files": [
+    {
+      "file": "bag_0.mcap",
+      "bytes": 898,
+      "sha256": "db346ef0207e4ea7cb1a1e0307b72ada55e60e80638bf52f2fb84139b14a378d"
+    },
+    {
+      "file": "bag_1.mcap",
+      "bytes": 898,
+      "sha256": "efe4c59d8c1b7fcab8472eb998317e4149565a32854cefc3d786f9bf1294ea45"
+    }
+  ],
+  "training_eligible": false,
+  "physical_acceptance": false,
+  "schema": "homebrain.replay-multichunk-sdk.v1",
+  "sdk_version": "0.44.0",
+  "derive_source_sha256": "9130d98bc538adbbd38301716df5f1ef66e01189e3c7fb5e167ffad754cab07f",
+  "fixture_generator": "Official mcap1.3.0 Writer; two synthetic JSON frame/event messages, compressionNONE, finalized summary",
+  "fixture_generator_wheel_sha256": "6262a68cd5a9ed7f8fe8fa6330412a87949842782ab42a4800cd033d0f38e4cd"
+}

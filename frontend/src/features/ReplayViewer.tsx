@@ -43,21 +43,31 @@ function Replay({identifier}: {identifier: string}) {
   const [state, setState] = useState<any>({state: 'pending'});
   const [url, setUrl] = useState('');
   useEffect(() => {
-    let active = true, blob = '', pending = false;
-    api(`${lab}/replays/${identifier}`, {}).then(setState).catch(error => setState({state: 'failed', message: String(error)}));
+    let active = true, blob = '', pending = false, accepted=false;
+    const fail=(error:unknown)=>{accepted=false;if(active)setState({state:'failed',message:String(error)});};
+    const apply=async(value:any)=>{
+      if(!active)return;
+      setState(value);
+      if(value.state==='failed')accepted=false;
+      if(value.state==='ready'&&!blob){
+        accepted=false;const response=await fetch(value.url,{credentials:'same-origin'});
+        if(!response.ok)throw new Error('Native derived view unavailable');
+        const data=await response.blob();if(active){blob=URL.createObjectURL(data);setUrl(blob);}
+      }
+    };
+    api(`${lab}/replays/${identifier}`, {}).then(value=>{
+      if(!active)return;
+      if(!['pending','ready'].includes(value.state))throw new Error(value.message||'Replay preparation was not accepted');
+      accepted=true;return apply(value);
+    }).catch(fail);
     const timer = setInterval(async () => {
-      if (pending) return;
+      if (!accepted||pending) return;
       pending = true;
       try {
         const value = await api(`${lab}/replays/${identifier}`);
-        if (active) setState(value);
-        if (active && value.state === 'ready' && !blob) {
-          const response = await fetch(value.url, {credentials: 'same-origin'});
-          if (!response.ok) throw new Error('Native derived view unavailable');
-          blob = URL.createObjectURL(await response.blob());
-          if (active) setUrl(blob);
-        }
-      } catch (error) {if (active) setState({state: 'failed', message: String(error)});}
+        if(!['pending','ready','failed'].includes(value.state))throw new Error('Accepted replay job is unavailable; reopen it explicitly to retry.');
+        await apply(value);
+      } catch (error) {fail(error);}
       finally {pending = false;}
     }, 1500);
     return () => {active = false; clearInterval(timer); if (blob) URL.revokeObjectURL(blob);};

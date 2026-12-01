@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 import psutil
+import yaml
 from ..config import ROOT
 
 
@@ -35,12 +36,10 @@ class Replay:
         if psutil.virtual_memory().available/2**30 < self.lab.config['min_available_gb']:
             raise ValueError('Replay derivation deferred by the existing memory reservation')
         native_root = Path(self.lab.config['native_data_root']).resolve()
-        files = list((native_root/'fleet-captures'/identifier/'bag').glob('bag_*.mcap'))
-        if len(files) != 1 or files[0].is_symlink() or not files[0].resolve().is_relative_to(native_root):
-            raise ValueError('Expected one finalized native MCAP; the raw artifact is retained')
+        files = native_sources(native_root,identifier)
         record = {'id': identifier, 'state': 'pending', 'kind': 'derived_view', 'training_eligible': False}
         self.lab.journal.profile('replay:'+identifier, record)
-        task = asyncio.create_task(self.run(identifier, files[0]))
+        task = asyncio.create_task(self.run(identifier, files))
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
         return record
@@ -50,8 +49,9 @@ class Replay:
         process = None
         try:
             interpreter = self.lab.config['view_python']
+            sources=[source] if isinstance(source,Path) else source
             process = await asyncio.create_subprocess_exec(interpreter, str(ROOT/'homebrain/lab/derive.py'),
-                str(source), str(destination), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+                *map(str,sources), str(destination), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
             stdout, stderr = await asyncio.wait_for(process.communicate(), 120)
             if process.returncode:
                 raise ValueError(stderr.decode()[-1500:])
@@ -67,6 +67,32 @@ class Replay:
                 process.kill()
                 await process.wait()
         self.lab.journal.profile('replay:'+identifier, result)
+
+
+def native_sources(root,identifier):
+    if not re.fullmatch('[0-9a-f]{32}',identifier):raise ValueError('Invalid native capture identity')
+    folder=root/'fleet-captures'/identifier;bag=folder/'bag'
+    paths=[root/'fleet-captures',folder,bag,folder/'manifest.json',bag/'metadata.yaml']
+    if any(path.is_symlink() or not path.resolve().is_relative_to(root) for path in paths):
+        raise ValueError('Invalid native MCAP capture path; raw artifacts retained')
+    try:
+        manifest=json.loads((folder/'manifest.json').read_text())
+        if manifest.get('id')!=identifier or manifest.get('phase')!='complete':
+            raise ValueError('Native MCAP manifest does not match this completed capture')
+        info=yaml.safe_load((bag/'metadata.yaml').read_text())['rosbag2_bagfile_information']
+        names=info['relative_file_paths']
+        if (info.get('storage_identifier')!='mcap' or not isinstance(names,list) or not names
+                or any(not isinstance(name,str) or not re.fullmatch(r'bag_(0|[1-9][0-9]*)\.mcap',name) for name in names)
+                or len(set(names))!=len(names)):
+            raise ValueError('Invalid finalized native MCAP chunk list')
+        if {path.name for path in bag.iterdir()}!=set(names)|{'metadata.yaml'}:
+            raise ValueError('Native MCAP bag contains missing or undeclared storage files')
+        files=[bag/name for name in names]
+        if any(path.is_symlink() or not path.is_file() or path.resolve().parent!=bag.resolve() for path in files):
+            raise ValueError('Invalid native MCAP chunk path; raw artifacts retained')
+        return sorted(files,key=lambda path:int(path.stem.removeprefix('bag_')))
+    except (OSError,KeyError,TypeError,yaml.YAMLError) as error:
+        raise ValueError('Finalized native MCAP metadata is unavailable; raw artifacts retained') from error
 
 
 def install(api, lab):
