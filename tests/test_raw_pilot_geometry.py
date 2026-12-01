@@ -34,7 +34,7 @@ def test_unreviewed_prepared_leader_reaches_existing_native_boundary_and_keeps_p
     original=deepcopy(session)
     result=asyncio.run(lab.action(request))
     assert result['status']=='accepted'
-    lab.project_control.assert_awaited_once_with(request)
+    lab.project_control.assert_awaited_once_with(request,session)
     method,outgoing=lab.swarm.call.await_args.args
     assert method=='action' and outgoing['arguments']=={'explicit_user_start':True,'input_mode':'leader'}
     receipt,=result['receipts']

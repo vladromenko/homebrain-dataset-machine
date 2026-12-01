@@ -146,9 +146,9 @@ class Lab:
             self.journal.complete(operation, result)
             return result
 
-    async def project_control(self, request):
+    async def project_control(self, request, session=None):
         from .project_native import control
-        return await control(self,request)
+        return await control(self,request,session)
 
     def result(self, identifier, state, revision, message="Reconcile the authoritative snapshot before retrying.", acknowledgement=None):
         return ActionResult(status=state, operation_id=identifier, revision=revision,
