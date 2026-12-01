@@ -1,49 +1,54 @@
-# Native control and recording incident: scoped restoration
+# Native collection integration incident
 
-The previous long-term laboratory goal is blocked and has not been resumed. Current scope is the existing native controls and collection. The user confirms current attendance, mobile robots unplugged and sequential bounded tests. Native STOP, watchdogs, calibration, motor settings and numerical movement limits remain unchanged. Later explicit requests cover larger camera panes and the mini-screen; independent Tank lidar switching was cancelled before deployment.
+The active deliverable is the existing SO101 physical-leader collection workflow, then useful motor demonstrations and the appropriate Smart Swarm task. The broader laboratory acceptance programme is not a prerequisite. This incident is not closed: a current motion recording and final Mac-launcher acceptance remain outstanding.
 
-## First Physical leader recording
+## Installed state and entry
 
-`https://homebrain.local:8443/lab?project=smart-swarm&task=component-pilot-1`
+Installed Common backend/frontend: `665f7c9c73f182e8b31d77ece24b6fd01e6949c2`. The scoped release excludes the separately preserved, pending Tank-preview changes in the integration branch. Smart Swarm is pinned to `9ed0f18640b5386ad4a45f2c3c844989d2c94c3a`.
 
-The real deployed page prepared Physical leader with existing dataset `ds_a39ef3637e834250`; preparation survives reload. Start control is enabled, and Start recording waits for native control. The operator sequence is **Start control → Start recording → Finish and save → STOP SO101**. A human recording has not yet been saved or invented by the agent.
+Studio's original installed Git baseline is `5c5c804` with preserved overlays. Thirteen runtime files match reviewed Studio source `1070d3d5aec38027213175b9ea8995290142e732`; its own environment reports LeRobot `0.6.1`. Original leader HardwareSource and teleoperation stop/handover functions are unchanged from the baseline. Do not equate an overlay receipt with resetting an installed checkout to that source HEAD.
 
-Smart `7bdbcb8` removes the added scientific station prerequisite from raw component-pilot leader collection. Native ownership, camera/device validation, dataset and mode binding, STOP generation and explicit Start remain authoritative. Unqualified saves retain their actual native output and remain scientifically pending and training-ineligible. Other modes and distributed gates are unchanged. The actual-page preparation and settled reload evidence is under private `outputs/verification/so101-leader-raw-prepare-*` and `so101-leader-prepared-settled-*`.
+Use the native Mac launcher and its supported origin:
 
-## Real SO101 evidence
+`http://127.0.0.1:18490/lab?project=demonstrations&task=so101-placement`
 
-Studio adapter remains `1070d3d`, LeRobot `0.6.1`. Original leader and recording mechanisms are retained. The human independently ran native leader following for 489 samples and closed control without a native error. This is native readback, not a fabricated operator confirmation or saved human demonstration.
+The LAN HTTPS origin has a separate browser cookie and must not be substituted into Mac instructions. API authentication remains required. Expired authentication retains the task and never replays control or recording.
 
-Technical dataset `ds_c7f2ad4347a844a6`, episode `ep_20261130T205941_d5928d0a4e`, saved **140 real frames / 4.849 s**. Wrist-roll and gripper inputs, measured state and applied actions were recorded. Owner continuity, authoritative native save, camera/state/action readback, actual common playback/seek and reload passed. Actor=Codex, outcome=unknown, operator labels empty, training excluded. Gripper displacement 2.316 percentage points exceeded the verifier's 1.5-unit total-displacement guard; the native limit was unchanged. Do not describe that guard as passed.
+## Corrected integration boundaries
 
-Separate bounded checks measured both directions of shoulder pan/lift, wrist flex/roll and gripper, neutral-target stability and STOP closure. Elbow response near its upper boundary remains small: negative peak −0.351648°, settled −0.087912°; positive +0.087912°. Status was zero. This does not establish a motor fault or qualify interior-range response. No recalibration, PID change or limit increase occurred.
+Homebrain's geometry prerequisite rejected ordinary raw recording after native control and preparation succeeded. Ordinary `human_motor_demonstration` capture now retains the pending geometry context without requiring scientific confirmation. Native device, calibration, ownership, STOP and recording checks remain authoritative. Distributed scientific admission is unchanged.
 
-Public evidence: `deployment/acceptance/jetson/so101-current-scoped-hardware.json` and `so101-current-remaining-joints.json`.
+Completed native recordings previously lost Finish in the frontend or were rejected because the writer was inactive. Current recovery binds the accepted native dataset/session and exact completed episode, frame count and ledger hash. Repeated Finish is read-only for an already closed matching save; foreign, changed and incomplete outputs are not admitted. Ordinary automatic completion follows the existing saving/validation/review flow.
 
-## ROSMASTER boundary
+Unfocused tabs previously competed for the singleton control socket. They now release it and reconnect only the socket on focus, with no automatic native Start. Explicit native actions release retained editor focus; actual typing remains protected. Native ROSMASTER rejection details are displayed unchanged. Recording status waits for increasing native samples and displays the actual native duration. Ordinary task links and Smart saved-frame review before outcome confirmation now work.
 
-A failed serial handoff retained a same-boot ownership snapshot. Native `ae2ac39` uses existing verified restore before a new explicit acquire, preserves snapshots on failure, rejects foreign serial owners and rolls back constructor failures. Only the reviewed functions were overlaid onto the older installed agent; unrelated differences were preserved.
+Smart Start reuses one authoritative Common project snapshot instead of three. Fresh native status, input epoch, STOP generation and lease checks remain. Current GET measurements account for approximately 1.1–1.2 seconds of avoidable reads. The earlier measured server-intent-to-first-sample delay was 16.864 seconds, including 12.835 seconds before peer dispatch; that historical delay is not fully explained, and actual Mac click latency remains unmeasured.
 
-The original bridge hung on default SIGTERM until its 90-second service timeout. A neutral SIGINT shutdown exited in 0.439 s. Its backed-up service drop-in now selects SIGINT; the installed old bridge received only the existing source's guard against duplicate `rclpy.shutdown()`. Command watchdogs and the native controller were not changed. Actual Homebrain Enable then succeeded. Encoder displacement was observed forwards/backwards/left/right; the first yaw check did not qualify, and opposite yaw remains untested. The user independently confirmed seeing ROSMASTER drive. Do not claim every control verified.
+## Saved output and actual verification
 
-Original CubeBot Console 8090 remains a recovery mechanism. Its short forward request was rejected by the native obstacle guard (free distance −0.05825 m); zero output was not successful movement. Private backups, exact file hashes and logs are under `work/incident/mobile-sensor-boundary/`. The actual Homebrain report is `outputs/verification/rosmaster-attended-base-2026-11-30T18-51-04.606Z/report.json`.
+Native dataset `ds_a39ef3637e834250`, session `session_d1caef110723437b`, episode `ep_20261201T041944_bfecd937c4`: 849 frames / 30.01520455 seconds. Start and Finish commands were issued by Codex; native actor metadata is absent. All measured/requested/applied joint vectors are constant. All camera frames were compared and twelve positions throughout both camera sequences visually inspected; no placement is evidenced. This is a technical capture, not a human demonstration, successful placement, scientific history or eligible training sample.
 
-## Tank, cameras and station
+The installed browser opened both original cameras, sought to frame 849 and reopened the same episode after reload. The Smart attempt was retained with the truthful technical reason and no invented outcome. Original native files are unchanged:
 
-The user personally tested Tank and reported that it drives. No precise displacement or complete direction matrix is inferred. Native recovery pointer buttons had lost inline handlers through NiceGUI sanitization; `eff25fe` reconnects standard pointer bindings and preserves release/cancel/STOP. Its isolated real NiceGUI/Chromium check is UI evidence, not an additional physical-motion claim.
+- episode manifest SHA256: `4a3a01147d2fb67f843b1a5be20a79b1ce3810d376a5de6fd58f7c66cef14c9b`
+- frame ledger SHA256: `e966e6d49c73ba819b0b4b47c18fdfb840c459e45ded5343b0e98f1aa09f11ba`
 
-Idle Tank inspection found one Oradar owner, no competing motor controller/serial owner, zero last motor command and closed audio devices. The hardware fan ran at 2545 RPM, PWM75/255, 47.95°C. Fan and lidar are plausible audible sources; process data cannot prove the exact sound source. No cooling or lidar settings were changed. Cancelled toggle edits are preserved privately under `work/incident/deferred-lidar-toggle/`.
+Actual deployed non-actuating checks passed: ordinary task preparation in Physical leader, dataset binding, reload, saved-frame replay/seek/reload and expired-cookie return to the same task. Private receipt: `outputs/verification/immediate-installed-2026-12-01T02-33-37.890Z/report.json`. These were an authorized developer browser; the final installed Mac launcher still requires rechecking once reachable. Software regression coverage includes 420 Common Python tests and targeted browser cases; these are not physical evidence.
 
-The mini-screen had an expired browser session and stale cameras/task. The existing observer-only Firefox process was closed gracefully, and the original local launcher obtained a fresh one-use handoff. A real screen capture then showed live ROSMASTER video and status refreshing every two seconds. Display remains 1024×600, inverted for its mounting. No robot service was restarted for this repair.
+The separate 140-frame technical episode `ep_20261130T205941_d5928d0a4e` remains preserved. Its 2.316-point gripper displacement exceeded the private verifier's 1.5-point guard; that guard did not pass. Earlier partial joint measurements do not qualify every control or establish an elbow motor defect.
 
-Camera CSS removes the 250/280-pixel caps and lets lone cameras span the recording grid. Native acquisition remains unchanged. Preview checks cover desktop/mini/phone layouts, STOP visibility and overflow; deployed verification is recorded separately.
+## Next useful collection
 
-## Tests, preservation and remaining work
+Card: `demonstrations/so101-placement`, “Place a cube in the marked box”. Prepared dataset: `ds_21e27774c25f4ff5`, “Homebrain Lab / development demonstrations”, top+wrist, Physical leader. Preserve source group `development` and split `unallocated`. The intended first batch is three separate pickup/carry/release/withdraw episodes, each within the native 30-second limit. Full task buttons are Enable control → Start recording → Finish recording → Review saved frames → Confirm outcome → Next task.
 
-No repository reset or old-main checkout was used. Dirty installed checkouts, recovery interfaces, calibration, SDK environments and saved data are retained. `/api/health` identifies the installed common backend/frontend; `deployment/components.json` pins review sources. Private overlay receipts record the actual installed hashes.
+One setup fact needs an actual observation: identify the marked target box and a repeatable existing cube start reference. Coordinates and a successful outcome must not be invented. Reset only after native save and stop. This is useful native motor collection; distributed Smart Swarm admission has separate real station and observation prerequisites.
 
-Leader separation passed 111 focused Smart tests, common360 tests, three frontend guard cases, syntax checks and the frontend build. Native pending-handoff changes passed 33 affected checks and reproduced both regressions against prior source. Native pointer and shutdown fixtures passed. Software fixtures are distinct from physical evidence.
+## ROSMASTER and Tank
 
-Remaining: inspect the first actual human Physical leader save; verify still-unproven ROSMASTER controls within attended bounds; investigate elbow interior response only if needed for the new manual mode. Distributed histories and scientific admission follow a successful human collection with real observations. Shared sensor collection still has an unresolved ROSMASTER source omission and Tank camera gaps; it is not fully qualified.
+ROSMASTER is charging and remains stationary. The existing remote pending-handoff fix was already present. The older Jetson packaging could have reintroduced the previous-enable error; only the reviewed `ae2ac39` agent/handoff patch was reconciled locally. Other installed dirty files, charging policy, kinematics and staged changes were preserved. Exact receipt is reviewed in Native `99b2babf4cb2f547fdbf85e6579a578bcf7824e4`. Twenty-four isolated installed-package checks passed; no new remote deployment or physical acceptance is claimed. Native recovery remains available.
 
-Prior detail is preserved in [the incident archive](acceptance/archive/SO101-incident-before-scoped-restoration-20261130.md). No complete-laboratory acceptance or scientific result is claimed.
+Tank's persistent hum was reproduced through the original factory movement/release/STOP channel despite zero commands. The pinned Lite source's retained PWM at zero target is a supported firmware hypothesis; the live image is not yet identified. Offline source and OEM-preserving candidates exist, but no MCU firmware has been written.
+
+A documented reset-release delay allowed read-only ROM identification: bootloader 0x31, PID 0x0413. The flash-size register request was outside the documented ROM-readable System-memory range; its generic error does not prove read protection. Tank then became unreachable after stock-service restoration; causation is not established. Next: restore network access, read the documented application flash, preserve two identical complete mapped-range backups and option-byte observations, verify the exact OEM identity and recovery procedure, then review the minimal repair. Never unprotect, blindly flash a compiler rebuild or invent SDK duty opcodes. The Mac is also currently unreachable; one physical wake/power request is pending.
+
+Native controllers, camera ownership, calibration, datasets, models, STOP/watchdogs and numerical motion limits are preserved. No repository reset, backend replacement or complete-laboratory claim is made. The remaining work is actual attended recording acceptance, final Mac entry verification and a backup-qualified Tank repair.
