@@ -7,6 +7,8 @@ for(const state of ['observe','retained'])test(`Smart ${state} exposes its exact
  session.native_ids.studio_dataset_id=session.native_ids.dataset_id;session.recording={state:'stopped',active:false};
  session.permitted_actions=['close_incomplete'];
  await page.route('**/api/lab/v1/sessions/'+session.session_id,route=>route.fulfill({json:session}));
+ await page.route('**/api/lab/v1/task-card?*',route=>route.fulfill({json:{project_id:'smart-swarm',task_id:session.task_id,
+  title:'Saved component fixture',setup:[],camera_roles:['top','wrist']}}));
  await page.addInitScript(id=>{localStorage.setItem('homebrain-session',id);localStorage.setItem('homebrain-page','Projects');},session.session_id);
  await page.goto('/lab');
  await page.getByRole('button',{name:'Resume current attempt',exact:true}).click();
