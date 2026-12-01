@@ -66,3 +66,9 @@ The canonical auth implementation passed the full 470-test Python suite. The ins
 The SO101 batch has completed engineering collection/export/intake verification. Remaining work includes actual Mac launcher and retained-browser use, observed Smart project navigation and any separately authorized task or research admission. No full-laboratory, human-study, policy-training or scientific-history completion is claimed.
 
 Tank remains a separate acceptance boundary. Original firmware is preserved; no MCU firmware was written. The installed factory ROS manual route passed a zero-only consumer, passive camera and cleanup check with unchanged factory controller processes. Nonzero keyboard/UI behavior, physical stopping and audible hum resolution remain unverified. A valid offline firmware candidate does not establish that firmware replacement is necessary.
+
+## Productive collection update
+
+The operator subsequently confirmed no manual scene or Follower assistance within the three saved demonstrations. New immutable motor admission receipts admit all three to one conservative retrospective train group; previous engineering receipts remain unchanged. No scientific history or independent validation group is inferred. The remaining starter cohort is 27 successful train demonstrations and six validation demonstrations. Native ACT adaptation has not started: the corpus has one train group and no validation groups.
+
+The productive task `motor-train-g02-t01` is prepared with Physical Leader through the existing native recorder. Installed Common 228ccb4 passed source/frontend identity and authenticated readback checks. Actual Mac browser acceptance and a new recording remain unverified; the operator reports the Mac unavailable. No physical commands were issued for this update.

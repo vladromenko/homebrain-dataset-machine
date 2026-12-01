@@ -105,5 +105,24 @@
     "manual_failure_handling_unchanged": true,
     "software_tests_passed": 482,
     "physical_handover_retested": false
+  },
+  "productive_collection_update": {
+    "installed_common_before_guidance_patch": "228ccb4530c870292d560f2b89dd33121ec7f4f7",
+    "new_operator_statement": "User confirmed no manual scene/follower assistance during all three episodes; between-episode resets permitted",
+    "admitted_motor_demonstrations": 3,
+    "conservative_train_source_groups": 1,
+    "validation_source_groups": 0,
+    "scientific_stories_admitted": 0,
+    "previous_engineering_receipts": "Retained unchanged; new immutable motor admissions do not rewrite historical flags",
+    "remaining_successful_demonstrations": {
+      "train": 27,
+      "validation": 6
+    },
+    "next_task": "motor-train-g02-t01",
+    "native_input_mode": "leader",
+    "motor_training_started": false,
+    "actual_mac_browser_verified": false,
+    "current_mac_dependency": "User reports Mac unavailable",
+    "new_physical_commands_sent": 0
   }
 }
