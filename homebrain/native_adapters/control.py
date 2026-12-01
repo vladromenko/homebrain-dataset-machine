@@ -3,6 +3,7 @@ import asyncio
 import json
 import time
 import uuid
+import httpx
 from fastapi import WebSocketDisconnect
 from websockets.asyncio.client import connect
 from ..lab.native_lease import NativeLeases
@@ -136,7 +137,13 @@ class Controls:
     async def so101_status(self, socket, session, entry):
         from .so101_input import capabilities
         status = await self.lab.native.request('studio','/api/lab/status')
-        status['manual'] = await capabilities(self.lab,session)
+        try:
+            status['manual'] = await capabilities(self.lab,session)
+        except (OSError,ValueError,httpx.HTTPError) as error:
+            mode = entry.get('input_mode') or session.get('project_state',{}).get('input_mode','leader')
+            if mode != 'leader':
+                raise
+            status['manual'] = {'available':False,'joints':[],'error':str(error)}
         await socket.send_json({'kind':'native_status','data':status})
 
     async def input(self, session, entry, packet):

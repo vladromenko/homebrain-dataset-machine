@@ -55,7 +55,7 @@ export function Workspace({ session, task, control, busy, onAction,onSelectTask 
 }
 
 function ProjectControlStart({session,control,busy,onAction,inputMode}:any) {
- const reason=projectControlReason(session,control);
+ const reason=projectControlReason(session,control,inputMode);
  const active=session.readiness.native_control_active===true;
  return <div><Button variant="outline" disabled={busy||!!reason||active||!!session.recording.active||!!session.pending_work.length}
   onClick={()=>onAction('enable_control',{input_mode:inputMode})}>{active?'Native control enabled':'Start control'}</Button>
@@ -71,12 +71,13 @@ function PreparationInputMode({session,inputMode,setInputMode,busy}:any) {
    'Choose the input mode before Prepare attempt. Each mode keeps its own attended check.'}</p></Card>;
 }
 
-function projectControlReason(session:any,control:any) {
+function projectControlReason(session:any,control:any,inputMode?:string) {
  if(session.project_state.operator?.task_kind==='component_pilot'&&session.project_state.input_mode_bound===false)return 'Prepare this pilot in the selected input mode before Start control.';
  if(!Number.isInteger(session.readiness.native_stop_generation))return 'Waiting for the native STOP generation before Start control.';
  if(!control.connected||!control.ready?.())return 'Keep this workspace focused and wait for its control lease before Start control.';
  const capabilities=control.native?.manual||session.readiness.manual;
- if(session.robot_id==='so101'&&!capabilities?.joints?.length)return 'Waiting for native SO101 joint capabilities before Start control.';
+ const mode=inputMode||session.project_state.input_mode||session.project_state.operator?.input_mode?.selected||'leader';
+ if(session.robot_id==='so101'&&mode!=='leader'&&!capabilities?.joints?.length)return 'Waiting for native SO101 joint capabilities before Start control.';
  return null;
 }
 
