@@ -4,7 +4,12 @@ export async function api<T = any>(path: string, body?: unknown, signal?: AbortS
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body), signal });
   const data = await response.json();
-  if (!response.ok) throw new Error(response.status === 401 ? 'Session expired. Reopen Homebrain from the Mac icon or pair this device again.' : data.detail || data.error || 'Request failed');
+  if (response.status === 401) {
+    const destination=location.pathname+location.search;
+    location.replace('/pair?return_to='+encodeURIComponent(destination));
+    throw new Error('Sign in to resume this task. Robot control remains stopped.');
+  }
+  if (!response.ok) throw new Error(data.detail || data.error || 'Request failed');
   return data;
 }
 export const lab = '/api/lab/v1';

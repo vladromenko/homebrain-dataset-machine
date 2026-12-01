@@ -1,5 +1,6 @@
 """Short-lived pairing and independent, durable browser sessions behind trusted TLS."""
 import hashlib
+import html
 import secrets
 import time
 from urllib.parse import urlsplit
@@ -9,6 +10,19 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def return_path(value):
+    text = str(value)
+    if len(text) > 2048 or any(ord(char) < 32 for char in text):
+        return '/lab'
+    try:
+        parsed = urlsplit(text)
+    except ValueError:
+        return '/lab'
+    if parsed.scheme or parsed.netloc or parsed.path not in ('/lab', '/station'):
+        return '/lab'
+    return parsed.path + ('?' + parsed.query if parsed.query else '')
 
 
 class BrowserAuth:
@@ -80,7 +94,7 @@ PAIR_PAGE = '''<!doctype html><html lang="en"><meta charset="utf-8">
 input,button{font:inherit;padding:.8rem;width:100%;box-sizing:border-box;margin:.5rem 0}</style>
 <h1>Pair this device</h1><p>On your connected Mac, open Homebrain Settings and press Pair device.
 Enter the one-time code shown there. It expires after three minutes.</p>
-<form method="post" action="/pair"><label>Pairing code<input name="code" inputmode="numeric"
+<form method="post" action="/pair">RETURN_FIELD<label>Pairing code<input name="code" inputmode="numeric"
 pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label>
 <button type="submit">Pair and open Homebrain</button></form>
 <p>Opening Homebrain does not enable robot control.</p></html>'''
@@ -92,8 +106,12 @@ def install(app, auth):
         return auth.issue_pairing()
 
     @app.get('/pair')
-    def page():
-        return HTMLResponse(PAIR_PAGE)
+    def page(request: Request, return_to: str = '/lab'):
+        destination = return_path(return_to)
+        if auth.authorized('', request.cookies.get('homebrain', '')):
+            return RedirectResponse(destination, status_code=303)
+        field = '<input type="hidden" name="return_to" value="' + html.escape(destination, quote=True) + '">'
+        return HTMLResponse(PAIR_PAGE.replace('RETURN_FIELD', field))
 
     @app.post('/pair')
     async def pair(request: Request):
@@ -101,4 +119,4 @@ def install(app, auth):
             raise HTTPException(403, 'Pairing requires the trusted HTTPS entry.')
         form = await request.form()
         auth.consume_pairing(str(form.get('code', '')), request.client.host if request.client else 'unknown')
-        return auth.session(RedirectResponse('/lab', status_code=303), secure=True)
+        return auth.session(RedirectResponse(return_path(form.get('return_to', '/lab')), status_code=303), secure=True)

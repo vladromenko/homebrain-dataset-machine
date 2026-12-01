@@ -19,7 +19,7 @@ test('direct station link opens the selected task with visible mode and no motio
  page.on('request',request=>{if(request.method()==='POST'&&request.url().includes('/api/'))actions.push(new URL(request.url()).pathname);});
  await page.goto('/lab?project=smart-swarm&task=station-setup');
  await expect(page.getByRole('heading',{name:'Verify the SO101 station',exact:true})).toBeVisible();
- await expect(page.getByLabel('SO101 input mode',{exact:true})).toHaveValue('manual');
+ await expect(page.getByLabel('SO101 input mode',{exact:true})).toHaveValue('leader');
  await expect(page.getByRole('button',{name:'Capture current station views',exact:true})).toBeEnabled();
  await expect(page.getByRole('button',{name:'Start control',exact:true})).toHaveCount(0);
  expect(selections).toBe(1);expect(actions.filter(path=>path!=='/api/lab/v1/view-context')).toEqual(['/api/lab/v1/select']);

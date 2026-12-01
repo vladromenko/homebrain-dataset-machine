@@ -15,16 +15,19 @@ export function rememberTaskLink(snapshot:any) {
  const search=query.toString();history.replaceState(history.state,'',location.pathname+(search?'?'+search:'')+location.hash);
 }
 
-export function useTaskLink({selected,target,overview,select,setError}:any) {
- const opened=useRef(false);
+export function useTaskLink({selected,target,overview,select,resume,setError}:any) {
+ const opening=useRef(false),opened=useRef(false),attempts=useRef(0);
  useEffect(()=>{
   const link=taskLink();
-  if(opened.current||!link||!selected.loaded||!target.loaded||!overview)return;
-  opened.current=true;
+  if(opening.current||opened.current||attempts.current>=2||!link||!selected.loaded||!target.loaded||!overview)return;
   const studio=overview.native?.studio?.data||{};
   const explorer=overview.native?.explorer?.data||{};
   const active=studio.recording?.active||studio.teleoperation?.active||explorer.collector?.active||explorer.control?.active;
   if(active){setError('A native operation is active. Finish or stop it before opening the linked task.');return;}
-  select({project_id:link.project,task_id:link.task});
+  const retained=[selected.session,...(overview.sessions||[])].find(value=>value?.project_id===link.project&&value.task_id===link.task);
+  opening.current=true;attempts.current++;
+  Promise.resolve(retained?resume(retained):select({project_id:link.project,task_id:link.task}))
+   .then(success=>{opened.current=success===true;})
+   .finally(()=>{opening.current=false;});
  },[selected.loaded,target.loaded,overview]);
 }
