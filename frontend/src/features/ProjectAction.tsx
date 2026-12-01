@@ -26,8 +26,8 @@ export function ProjectAction({session,busy,onAction,inputMode,onSelectTask}:any
   {action===preferred&&operator?.recommended_action?.prerequisites?.length>0&&<p>{operator.recommended_action.prerequisites.join(' · ')}</p>}
   {reason&&<p role="status">{reason}</p>}
   {rawLeaderCollection(session,inputMode)&&qualification?.current===false&&
-   <p>Native leader recording is available. Scientific qualification is pending; the raw recording is ineligible for training.</p>}
-  {action==='start'&&['component_pilot','motor_demonstration'].includes(session.project_state.operator?.task_kind)&&qualification?.current===false&&onSelectTask&&
+   <p>{operator?.task_kind==='motor_demonstration'?'Native leader recording is available. Motor-development admission is reviewed separately; scientific station qualification remains separate.':'Native leader recording is available. Scientific qualification is pending; this technical pilot is ineligible for training.'}</p>}
+  {action==='start'&&session.project_state.operator?.task_kind==='component_pilot'&&qualification?.current===false&&onSelectTask&&
    <Button variant="outline" disabled={busy} onClick={()=>onSelectTask('station-setup')}>Open station check</Button>}
   <Button disabled={!!reason} onClick={()=>onAction(action,argumentsFor(action,values,phase,sha,session,inputMode))}>
    {actionName(session,action)||'Awaiting project readback'}</Button>
