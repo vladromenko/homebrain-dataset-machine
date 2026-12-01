@@ -59,3 +59,19 @@ test('explicit replacement selection updates the link and survives reload withou
  expect(selections.at(-1)).toBe(child);
  const calls=await(await request.get('/fixture/calls')).json();expect(calls.some((call:any)=>call.path==='/api/record/start'||call.path.includes('/api/teleoperation/start'))).toBe(false);
 });
+
+test('completed ordinary full task offers an explicit next attempt without starting hardware',async({page,context,request,baseURL})=>{
+ await request.post('/fixture/reset');await context.addCookies([{name:'homebrain',value:'fixture-token',url:baseURL!}]);
+ const prior=await(await request.post('/fixture/retained/needs_review')).json();
+ await page.goto('/lab?project=demonstrations&task=so101-placement');
+ await page.getByRole('button',{name:'Confirm outcome',exact:true}).click();
+ await page.getByRole('button',{name:'Next task',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Recording tasks',exact:true})).toBeVisible();
+ await page.locator('.task-row').filter({has:page.getByRole('heading',{name:'Place a cube in the marked box',exact:true})}).getByRole('button',{name:'Open task',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Prepare session',exact:true})).toBeVisible();
+ const next=await page.evaluate(()=>localStorage.getItem('homebrain-session'));expect(next).not.toBe(prior.session_id);
+ await page.reload();await expect(page.getByRole('button',{name:'Prepare session',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>localStorage.getItem('homebrain-session'))).toBe(next);
+ const calls=await(await request.get('/fixture/calls')).json();
+ expect(calls.some((row:any)=>row.path==='/api/record/start'||row.path.includes('/api/teleoperation/start'))).toBe(false);
+});

@@ -1,0 +1,12 @@
+{
+  "scope": "Synthetic loopback browser fixture, no robot connection. Current unchanged runtime supports Next task -> task queue -> Open task -> new session -> reload. Not physical recording evidence.",
+  "stats": {
+    "startTime": "2026-12-01T04:11:21.979Z",
+    "duration": 5366.599,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "test": "completed ordinary full task offers an explicit next attempt without starting hardware"
+}
