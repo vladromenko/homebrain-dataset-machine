@@ -1,6 +1,8 @@
 import { api, lab, type Session } from '@/lib/api';
+import {releaseControlEditor} from './controlEditor';
 
 export async function startControl(robot: string, current: Session | null, callbacks: any, signal: AbortSignal) {
+  releaseControlEditor();
   focused(signal);
   let session = current?.permitted_actions.includes('enable_control') ? current :
     await api<Session>(`${lab}/control-sessions`, {robot_id: robot}, signal);
@@ -21,6 +23,7 @@ export async function startControl(robot: string, current: Session | null, callb
 }
 
 export async function recordFromControl(session: Session, callbacks: any, signal: AbortSignal) {
+  releaseControlEditor();
   focused(signal);
   const generation = session.readiness.native_stop_generation;
   if(typeof generation!=='number'||!Number.isInteger(generation))throw new Error('Fresh native control status is required before Record.');
@@ -39,6 +42,7 @@ export async function recordFromControl(session: Session, callbacks: any, signal
 }
 
 export async function operation(session: Session, action: string, arguments_: any, signal?: AbortSignal) {
+  if(['enable_control','start_recording'].includes(action))releaseControlEditor();
   let result = await api(`${lab}/actions`, {action, project_id: session.project_id, session_id: session.session_id,
     target_id: session.task_id, expected_revision: session.revision, idempotency_key: crypto.randomUUID(), arguments: arguments_}, signal);
   const operationId = result.operation_id;

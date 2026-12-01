@@ -9,10 +9,23 @@ export function NativeControl({robot, control, enabled = false,session,mode}: an
     {robot === 'so101' ? <So101Control {...{control,enabled,session,mode}}/> :
       robot === 'tank' ? <p>WASD / arrows or a standard gamepad. Reverse arcs and configured speed limits use the native Tank controller.</p> :
       <fieldset disabled={!enabled || !control.connected}><RosmasterControl control={control}/></fieldset>}
+    {robot==='rosmaster'&&<RosmasterNativeStatus control={control}/>}
     <p className="muted">Escape clears control. Return the gamepad to neutral after focus loss. Native calibration remains authoritative.</p>
     {control.released?<Button variant="outline" onClick={control.reconnect}>Reconnect controls</Button>:
       <Button variant="outline" disabled={!control.connected} onClick={control.handoff}>Release to another screen</Button>}
   </div>;
+}
+
+export function RosmasterNativeStatus({control}:any) {
+ const native=control.native||{},robot=native.robot_id||native.robot;
+ if(!control.connected||(robot&&robot!=='rosmaster'))return null;
+ const rows=[['Native notice',native.notice],['Native guard',native.guard],
+  ['Native arm jog',native.jog_blocked],['Native leader / mirror',native.mirror?.blocked]]
+  .filter(([,value])=>value!=null&&value!==''&&value!==false&&(!Array.isArray(value)||value.length));
+ if(!rows.length)return null;
+ return <dl aria-label="ROSMASTER native status">{rows.map(([label,value])=><div key={String(label)}>
+  <dt>{label}</dt><dd>{typeof value==='string'?value:JSON.stringify(value)}</dd>
+ </div>)}</dl>;
 }
 
 function RosmasterControl({control}: any) {
