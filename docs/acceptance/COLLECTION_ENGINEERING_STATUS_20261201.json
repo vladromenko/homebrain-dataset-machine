@@ -1,0 +1,87 @@
+{
+  "schema": "homebrain.engineering-status.v1",
+  "as_of": "2026-12-01",
+  "scope": "Engineering collection, source preservation, native export/intake and software deployment; no research or full UI acceptance claim",
+  "versions": {
+    "canonical_auth_implementation": "78fea8768d980c6ea3869f7874e789449bd2faa7",
+    "installed_common": "56d10352a73a2cd009377b9ead3692c06c75eddc",
+    "installed_previous_save_hotfix": "56871a70672e69f44ab628c8a27b74f4b1f91664",
+    "deployment_source_branch": "codex/deployed-20261201",
+    "contract": "homebrain.lab.v1"
+  },
+  "physical_leader_collection": {
+    "complete_episodes": 3,
+    "frames_per_episode": [
+      890,
+      890,
+      890
+    ],
+    "total_frames": 2670,
+    "duration_seconds": [
+      30.016820002,
+      30.019059887,
+      30.018329326
+    ],
+    "input_mode": "leader",
+    "rgb_cameras": [
+      "top",
+      "wrist"
+    ],
+    "operator_actions": "Pickup, carry, release and withdraw; separate manual resets declared",
+    "saved_view_observation": "Cube in target box and arm withdrawn in saved views; complete absence of assistance not verified frame by frame",
+    "stationary_or_technical_captures_included": false
+  },
+  "native_export_and_preservation": {
+    "official_loader": "lerobot.datasets.lerobot_dataset.LeRobotDataset",
+    "lerobot_version": "0.6.1",
+    "frames_verified": 2670,
+    "measured_states_and_transmitted_action_rows_verified": 2670,
+    "rgb_pixels_bit_exact": true,
+    "measured_and_monotonic_timestamps_preserved": true,
+    "task_and_episode_boundaries_verified": true,
+    "raw_files_compared": 7139,
+    "raw_files_unchanged": true,
+    "preserved_archive_reopened": true,
+    "action_semantics": "Actually transmitted quantized targets; neither per-motor acknowledgement nor achieved position"
+  },
+  "smart_intake": {
+    "native_export_validation_passed": true,
+    "preserved_export_reopened": true,
+    "engineering_integrity_verified": true,
+    "policy_training_eligible": false,
+    "scientific_admission": "not_assessed",
+    "new_operator_labels_added": false,
+    "actual_smart_project_route_ui_verified": false
+  },
+  "authentication": {
+    "installed_health_and_frontend_identity_verified": true,
+    "valid_cookie_renewal_window_seconds": 3600,
+    "renewed_session_lifetime_seconds": 28800,
+    "expired_unknown_or_revoked_cookie_revived": false,
+    "bearer_only_request_mints_cookie": false,
+    "lan_pairing_https_single_use_and_rate_limits_preserved": true,
+    "loopback_expired_session_guidance": "Reopen existing Mac launcher in its selected browser, then retry the retained task",
+    "control_socket_expiry_and_native_stop_unchanged": true,
+    "actual_mac_browser_ui_verified": false,
+    "mac_network_check": "Unavailable during final bounded check; not a browser acceptance result"
+  },
+  "software_verification": {
+    "canonical_python_tests_passed": 470,
+    "installed_release_targeted_auth_tests_passed": 18,
+    "frontend_asset_identity_verified": true,
+    "native_services_restarted_by_common_auth_activation": false
+  },
+  "not_established": [
+    "Policy quality or training success",
+    "Scientific or distributed-story admission",
+    "Complete frame-by-frame absence of assistance",
+    "Current Mac launcher/browser visual and control acceptance",
+    "Actual Smart Swarm project-route UI acceptance"
+  ],
+  "private_receipt_fingerprints": {
+    "three-leader-demonstrations.json": "a926f38162483b657fb22121631ff1cc4d295b29f0f5a2f5a225e4b6e82a9c69",
+    "real-batch-acceptance.json": "d673c35bbe7a07a9aaee3e2edccb0985843ddfe8e7e5c6bc91c05ea453e779fb",
+    "post-hotfix-saved-reopen.json": "68ee1b625332179b4bf939e23f86a82664ac707e74a2a9752dbe777dc661259d"
+  },
+  "reproduction_boundary": "Compare operator-held authoritative manifests and raw-file hashes, run the existing native integrity/export and official loader checks, then reopen the same export through Smart intake. Retain all admission flags and excluded captures. These checks do not substitute for attended collection or actual browser use."
+}

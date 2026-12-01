@@ -1,71 +1,62 @@
-# Native collection integration incident
+# Native collection integration status
 
-The active deliverable is the existing SO101 physical-leader collection workflow, then useful motor demonstrations and the appropriate Smart Swarm task. The broader laboratory acceptance programme is not a prerequisite. This incident is not closed: a current motion recording and final Mac-launcher acceptance remain outstanding.
+As of 1 December 2026, three user Physical leader demonstrations are saved, exported through the original native workflow and reopened through Smart intake. Each has 890 frames, for 2,670 frames in total. This establishes engineering collection and export integrity. Policy quality, scientific admission and final Mac/browser acceptance remain separate outstanding checks.
 
-## Installed state and entry
+## Installed software and authentication
 
-Installed Common backend/frontend: `5262a790183e8ac1da7cf567e9751b3e5281ade8`. The scoped release excludes the separately preserved, pending Tank-preview changes in the integration branch. Smart Swarm is pinned to `9ed0f18640b5386ad4a45f2c3c844989d2c94c3a`.
+The installed Common backend/frontend source is `56d10352a73a2cd009377b9ead3692c06c75eddc`, published on `codex/deployed-20261201`. Its auth implementation is the scoped cherry-pick of canonical commit `78fea8768d980c6ea3869f7874e789449bd2faa7` onto the previously installed save hotfix `56871a70672e69f44ab628c8a27b74f4b1f91664`. These are distinct source histories; the complete canonical development branch was not deployed. A documentation commit does not change the installed release.
 
-Studio's original installed Git baseline is `5c5c804` with preserved overlays. Thirteen runtime files match reviewed Studio source `1070d3d5aec38027213175b9ea8995290142e732`; its own environment reports LeRobot `0.6.1`. Original leader HardwareSource and teleoperation stop/handover functions are unchanged from the baseline. Do not equate an overlay receipt with resetting an installed checkout to that source HEAD.
+Installed health reports the expected source revision, a clean source tree and matching verified frontend assets. Configuration, adapter registrations and the existing shared runtime were preserved. The auth activation restarted Common only. It did not restart native controllers or edit browser-session records manually.
 
-Use the native Mac launcher and its supported origin:
+An active, currently valid browser cookie renews to eight hours when less than one hour remains. Renewal requires the trusted origin and same-origin activity. Expired, unknown, deleted or revoked sessions are not restored; an administrative Bearer request alone does not create a browser cookie. Cookie security attributes, trusted HTTPS LAN pairing, single-use codes and rate limits remain in place. Native control socket expiry, leases, STOP and explicit enable behavior are unchanged.
 
-`http://127.0.0.1:18490/lab?project=demonstrations&task=so101-placement`
+An expired Mac loopback session now displays instructions to reopen the existing Homebrain app in its selected browser, plus a safe link back to the retained task. It no longer offers the pairing-code form that requires HTTPS. An already expired credential still needs one normal launcher reopening; pairing codes are for another device. Reopening does not enable robot control.
 
-The LAN HTTPS origin has a separate browser cookie and must not be substituted into Mac instructions. API authentication remains required. Expired authentication retains the task and never replays control or recording.
+The installed launcher contains its run and reopen handlers. The final bounded network check could not reach the Mac, so actual Safari/Chrome page entry, camera rendering and control UI have not been accepted. Server/API checks are not a substitute for that observation.
 
-## Corrected integration boundaries
+## Corrected collection boundaries
 
-Homebrain's geometry prerequisite rejected ordinary raw recording after native control and preparation succeeded. Ordinary `human_motor_demonstration` capture now retains the pending geometry context without requiring scientific confirmation. Native device, calibration, ownership, STOP and recording checks remain authoritative. Distributed scientific admission is unchanged.
+Ordinary `human_motor_demonstration` capture retains pending geometry context without requiring scientific confirmation. Original native device, calibration, ownership, STOP and recording checks remain authoritative. Scientific admission retains its separate prerequisites.
 
-Completed native recordings previously lost Finish in the frontend or were rejected because the writer was inactive. Current recovery binds the accepted native dataset/session and exact completed episode, frame count and ledger hash. Repeated Finish is read-only for an already closed matching save; foreign, changed and incomplete outputs are not admitted. Ordinary automatic completion confirms the saved raw episode before review; dataset validation is an explicit batch action rather than an automatic job between attempts.
+Save recovery binds the authoritative native save and exact completed episode, frame count and ledger hash. Repeated Finish is read-only for a matching closed save. Foreign, changed or incomplete outputs are not admitted. Starting remains pending until positive authoritative native samples arrive.
 
-Unfocused tabs previously competed for the singleton control socket. They now release it and reconnect only the socket on focus, with no automatic native Start. Explicit native actions release retained editor focus; actual typing remains protected. Native ROSMASTER rejection details are displayed unchanged. Recording status waits for increasing native samples and displays the actual native duration. Ordinary task links and Smart saved-frame review before outcome confirmation now work.
+The ordinary-save hotfix is installed. It no longer automatically submits exclusive dataset-wide validation between ordinary attempts. Saved-frame review, the observed outcome and the next independent attempt can proceed after the authoritative raw save. Retry validation remains an explicit native batch action. This does not grant training eligibility or scientific credit. Technical-check and Smart project routes retain their separate behavior.
 
-Smart Start reuses one authoritative Common project snapshot instead of three. Fresh native status, input epoch, STOP generation and lease checks remain. Current GET measurements account for approximately 1.1–1.2 seconds of avoidable reads. The earlier measured server-intent-to-first-sample delay was 16.864 seconds, including 12.835 seconds before peer dispatch; that historical delay is not fully explained, and actual Mac click latency remains unmeasured.
+## Completed engineering batch
 
-## Saved output and actual verification
+The user performed Physical leader pickup, carry, release and withdraw actions with separate manual resets. Saved views support the cube being in the target box and the arm withdrawn for all three included episodes. No additional human outcome confirmation or complete frame-by-frame absence of assistance is inferred.
 
-Native dataset `ds_a39ef3637e834250`, session `session_d1caef110723437b`, episode `ep_20261201T041944_bfecd937c4`: 849 frames / 30.01520455 seconds. Start and Finish commands were issued by Codex; native actor metadata is absent. All measured/requested/applied joint vectors are constant. All camera frames were compared and twelve positions throughout both camera sequences visually inspected; no placement is evidenced. This is a technical capture, not a human demonstration, successful placement, scientific history or eligible training sample.
+| Included episode | Frames | Native duration |
+| --- | ---: | ---: |
+| 1 | 890 | 30.016820002 s |
+| 2 | 890 | 30.019059887 s |
+| 3 | 890 | 30.018329326 s |
+| Total | 2,670 | Three separate episodes |
 
-The installed browser opened both original cameras, sought to frame 849 and reopened the same episode after reload. The Smart attempt was retained with the truthful technical reason and no invented outcome. Original native files are unchanged:
+Earlier stationary and short technical captures remain preserved and excluded from this demonstration batch. They are not relabeled as human demonstrations.
 
-- episode manifest SHA256: `4a3a01147d2fb67f843b1a5be20a79b1ce3810d376a5de6fd58f7c66cef14c9b`
-- frame ledger SHA256: `e966e6d49c73ba819b0b4b47c18fdfb840c459e45ded5343b0e98f1aa09f11ba`
+The native export and official LeRobot `0.6.1` loader checks verified all 2,670 numeric rows and both RGB streams. Image pixels match the raw source exactly; measured and precise monotonic timestamps, task identity and episode boundaries were retained. All 7,139 compared raw files remained byte-identical before and after the checks. The preserved export archive was reopened successfully.
 
-Actual deployed non-actuating checks passed: ordinary task preparation in Physical leader, dataset binding, reload, saved-frame replay/seek/reload and expired-cookie return to the same task. Private receipt: `outputs/verification/immediate-installed-2026-12-01T02-33-37.890Z/report.json`. These were an authorized developer browser; the final installed Mac launcher still requires rechecking once reachable. Software regression coverage includes 421 Common Python tests and targeted browser cases; these are not physical evidence.
+Actions represent actually transmitted quantized targets. They are not per-motor acknowledgements or proof of achieved position. Direct Physical leader semantics were retained; integrity checks do not establish smoothness or policy performance.
 
-The separate 140-frame technical episode `ep_20261130T205941_d5928d0a4e` remains preserved. Its 2.316-point gripper displacement exceeded the private verifier's 1.5-point guard; that guard did not pass. Earlier partial joint measurements do not qualify every control or establish an elbow motor defect.
+Smart intake validated and reopened the same native export. It remains in the engineering verification scope: `policy_training_eligible=false`, scientific admission is not assessed, and no new operator labels were invented. Installed Common APIs reopened all three saved rows and their first/last images. The actual Smart Swarm project-route UI and a new scientific task journey are not verified by those API checks.
 
-## Next useful collection
+## Reproducible evidence boundary
 
-Card: `demonstrations/so101-placement`, “Place a cube in the marked box”. Prepared dataset: `ds_21e27774c25f4ff5`, “Homebrain Lab / development demonstrations”, top+wrist, Physical leader. Preserve source group `development` and split `unallocated`. The intended first batch is three separate pickup/carry/release/withdraw episodes, each within the native 30-second limit. Full task buttons are Enable control → Start recording → Finish recording → Review saved frames → Confirm outcome → Next task.
+The [sanitized engineering summary](acceptance/COLLECTION_ENGINEERING_STATUS_20261201.json) records version identifiers, counts, verification flags and SHA256 fingerprints of private receipts. It contains no personal machine addresses, absolute private paths, access tokens, private episode identifiers, dataset media or manuscript data.
 
-One setup fact needs an actual observation: identify the marked target box and a repeatable existing cube start reference. Coordinates and a successful outcome must not be invented. Reset only after native save and stop. This is useful native motor collection; distributed Smart Swarm admission has separate real station and observation prerequisites.
+An authorized operator with the preserved source artifacts can repeat the engineering audit:
 
-## ROSMASTER and Tank
+1. Identify the same three closed native Physical leader episodes and retain the excluded stationary/technical captures separately.
+2. Compare authoritative raw-file manifests before and after the existing native integrity/export workflow.
+3. Open every exported row with the official native loader; verify both image streams, measured state, transmitted targets, timestamps and task/episode boundaries.
+4. Reopen that exact preserved export through Smart intake, retaining its training and scientific admission flags.
+5. Check installed source/frontend identity and authenticated saved-row/image APIs independently of actual browser acceptance.
 
-ROSMASTER is charging and remains stationary. The existing remote pending-handoff fix was already present. The older Jetson packaging could have reintroduced the previous-enable error; only the reviewed `ae2ac39` agent/handoff patch was reconciled locally. Other installed dirty files, charging policy, kinematics and staged changes were preserved. Exact receipt is reviewed in Native `99b2babf4cb2f547fdbf85e6579a578bcf7824e4`. Twenty-four isolated installed-package checks passed; no new remote deployment or physical acceptance is claimed. Native recovery remains available.
+The canonical auth implementation passed the full 470-test Python suite. The installed scoped release passed 18 targeted auth checks, frontend identity verification, JavaScript syntax and service-unit verification. These software checks are distinct from the user-performed collection and do not establish scientific results.
 
-Tank's persistent hum was reproduced through the original factory movement/release/STOP channel despite zero commands. The pinned Lite source's retained PWM at zero target is a supported firmware hypothesis; the live image is not yet identified. Offline source and OEM-preserving candidates exist, but no MCU firmware has been written.
+## Remaining acceptance
 
-A documented reset-release delay allowed read-only ROM identification: bootloader 0x31, PID 0x0413. The flash-size register request was outside the documented ROM-readable System-memory range; its generic error does not prove read protection. Tank then became unreachable after stock-service restoration; causation is not established. Next: restore network access, read the documented application flash, preserve two identical complete mapped-range backups and option-byte observations, verify the exact OEM identity and recovery procedure, then review the minimal repair. Never unprotect, blindly flash a compiler rebuild or invent SDK duty opcodes. The Mac is also currently unreachable; one physical wake/power request is pending.
+The SO101 batch has completed engineering collection/export/intake verification. Remaining work includes actual Mac launcher and retained-browser use, observed Smart project navigation and any separately authorized task or research admission. No full-laboratory, human-study, policy-training or scientific-history completion is claimed.
 
-Native controllers, camera ownership, calibration, datasets, models, STOP/watchdogs and numerical motion limits are preserved. No repository reset, backend replacement or complete-laboratory claim is made. The remaining work is actual attended recording acceptance, final Mac entry verification and a backup-qualified Tank repair.
-
-
-## Resumed work with Tank powered off
-
-Tank is intentionally off by the user. It is not a prerequisite for independent SO101 or ROSMASTER work. The Mac is required only for its final launcher/retained-browser acceptance, not independent implementation or deployed-page checks. The user resumed the active goal.
-
-ROSMASTER's computer was reachable but its inert native agent unit was disabled and inactive. The existing user unit is now enabled and started; linger was already enabled. No acquire or motor command was issued. Native health/camera now return HTTP200, with read-only observation, zero measured velocity and no actuator ownership. The Common charging indication was synchronized to the already active native charging policy; motion remains inhibited.
-
-Actual deployed stationary capture `62721cff10eb46d49f6976eb0fc57cf7` completed 30 seconds, saved and reopened after reload in the native sensor replay. It includes ROSMASTER RGB34/depth37 frames, both lidar streams58 samples each, IMU, servo feedback, odometry and battery. Actor is codex_agent, motion_commands_sent=false, training eligibility=false. Quality remains needs_review: RGB maximum gap2.56s and depth1.533s exceed the existing1.5s diagnostic review threshold. This does not qualify motion, training data or scientific histories. Private receipt: `outputs/verification/rosmaster-stationary-current-2026-12-01T02-56-09.769Z/report.json`.
-
-Ordinary SO101 recovery now keeps the starting state until a positive authoritative native frame count exists; an open writer with zero samples must not prompt the operator to demonstrate. Finish remains available. The added regression and full421-test suite passed. No native driver, watchdog or movement limit changed.
-
-## Ordinary collection and deferred batch validation
-
-The Common adapter previously submitted native dataset-wide validation immediately after every ordinary SO101 raw save. That validator holds the native dataset lease while reading all images, so it can delay or reject the next recording even after the motors have stopped. The native collection workflow records a batch before requesting that validation.
-
-For `demonstrations` cards with `human_motor_demonstration` intent, recovery now retains the exact authoritative save and enables saved-frame review, the observed outcome and the next independent attempt without submitting that job. Its instruction explicitly says native validation has not run. The existing Retry validation action still requests the native batch job. A raw save or an observed success alone earns no technical-pass or successful-motor credit; native training validation and scientific admission remain separate. Technical-check and Smart Swarm routes retain their existing behavior. This is a source change, not a deployment or physical acceptance result.
+Tank remains a separate acceptance boundary. Original firmware is preserved; no MCU firmware was written. The installed factory ROS manual route passed a zero-only consumer, passive camera and cleanup check with unchanged factory controller processes. Nonzero keyboard/UI behavior, physical stopping and audible hum resolution remain unverified. A valid offline firmware candidate does not establish that firmware replacement is necessary.
