@@ -6,6 +6,7 @@ import {useOperatorPage} from './useOperatorPage';
 import {useViewContext} from './useViewContext';
 import {useAction,useOverview,useSession,useTasks,useTaskCard} from './useWorkspace';
 import {taskLink,useTaskLink,rememberTaskLink} from './useTaskLink';
+import {blocksNewControl} from '@/features/controlSession';
 
 export function useOperatorModel() {
  const [page,setPage]=useOperatorPage(); const [chat,setChat]=useState(false);
@@ -19,14 +20,13 @@ export function useOperatorModel() {
  const control=useControl((!owner||controlConnected(owner))&&((page==='Projects'&&!projectHome&&owner?.session_id===session?.session_id)||(page==='Robots'&&view.route!=='Simulation'&&view.section!=='sensors'&&view.robot_id===owner?.robot_id))?owner:null);
  const actions=useAction(session,setSession,data.setError,'homebrain-session',control.ready);
  const controlActions=useAction(target.session,target.setSession,data.setError,'homebrain-control-session',control.ready);
+ const routing=useRef<any>(null);routing.current={control,target,selected,setView,setProjectHome,setPage,setError:data.setError};
  useEffect(()=>{if(session)setProject(session.project_id==='manual-control'?'demonstrations':session.project_id);},[session?.project_id]);
  async function select(card:Task) {
-  control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');
   try {
    const snapshot=await api<any>(`${lab}/select`,{project_id:card.project_id||project,task_id:card.task_id});
-   setView({robot_id:snapshot.robot_id,camera_role:snapshot.robot_id==='so101'?'top':'front',route:'Projects',section:'task'});
-   selected.retain(snapshot);rememberTaskLink(snapshot);setProjectHome(false);
-  }catch(error){data.setError(String(error));}
+   activateTask(routing.current,snapshot);return true;
+  }catch(error){data.setError(String(error));return false;}
  }
  function retainControl(value:any) {
   target.retain(value);if(!value.project_state.control_only)selected.retain(value);
@@ -36,11 +36,34 @@ export function useOperatorModel() {
   setView((old:any)=>({...old,route:value,section:value==='Robots'?'control':undefined}));if(value==='Robots')setChat(false);setPage(value);
   if(value==='Projects')setProjectHome(true);
  }
- useTaskLink({selected,target,overview:data.overview,select,setError:data.setError});
+ useTaskLink({selected,target,overview:data.overview,select,resume:(value:any)=>resumeTask(routing,value),setError:data.setError});
  return {page,setPage,chat,setChat,project,group,setGroup,setProject,view,setView,viewContext,data,selected,session,setSession,task,tasks,projectHome,
-  control,actions,controlActions,owner,controlSession:target.session,retainControl,select,onPage,overview:data.overview,retain:(value:any)=>{selected.retain(value);setProjectHome(false);},
+  control,actions,controlActions,owner,controlSession:target.session,retainControl,select,onPage,overview:data.overview,retain:(value:any)=>resumeTask(routing,value),
   clearControl:()=>{control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');},
   openTask:()=>revealTask({control,target,session,setProjectHome,setPage}),onControlView:()=>{}};
+}
+
+async function resumeTask(routing:any,value:any) {
+ try {
+  if(!value?.session_id)throw new Error('Choose a retained session before resuming.');
+  const snapshot=await api<any>(`${lab}/sessions/${value.session_id}`);
+  if(snapshot.session_id!==value.session_id||snapshot.project_id!==value.project_id||snapshot.task_id!==value.task_id)
+   throw new Error('The retained session changed. Refresh the project before resuming.');
+  activateTask(routing.current,snapshot);return true;
+ }catch(error){routing.current.setError(String(error));return false;}
+}
+
+function activateTask({control,target,selected,setView,setProjectHome,setPage,setError}:any,snapshot:any) {
+ const previous=target.session;
+ if(previous&&previous.session_id!==snapshot.session_id&&blocksNewControl(previous))
+  throw new Error('A different native control session is active or unresolved. Stop or reconcile it before opening this task.');
+ control.clearInputs();
+ if(previous?.session_id!==snapshot.session_id){
+  control.clear();target.setSession(null);localStorage.removeItem('homebrain-control-session');
+ }else target.retain(snapshot);
+ selected.retain(snapshot);rememberTaskLink(snapshot);
+ setView({robot_id:snapshot.robot_id,camera_role:snapshot.robot_id==='so101'?'top':'front',route:'Projects',section:'task'});
+ setProjectHome(false);setPage('Projects');setError('');
 }
 
 function revealTask({control,target,session,setProjectHome,setPage}:any) {
